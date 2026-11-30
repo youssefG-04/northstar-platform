@@ -30,6 +30,5 @@
       "description": "typescript-eslint supports < 6.1 (IMPLEMENTATION_ROADMAP \u00a72)"
     }
   ],
-  "minimumReleaseAge": "14 days",
-  "description": "Pinned versions; a release must be 14 days old before it is proposed (supply-chain cool-down)."
+  "description": "Pinned versions, updated to the latest releases (S0.5 decision: Latest). Exceptions are the packageRules below."
 }

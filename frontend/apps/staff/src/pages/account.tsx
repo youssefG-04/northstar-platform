@@ -86,7 +86,7 @@ export function AcceptInvitationPage() {
     <>
       <h1 className="mb-4 text-heading-lg font-semibold">{t('invitation.title')}</h1>
       {failed || !token ? (
-        <p role="alert" className="rounded-md bg-danger-bg p-3 text-danger">
+        <p role="alert" className="rounded-md border border-danger-border bg-danger-bg p-3 text-danger">
           {t('invitation.invalid')}
         </p>
       ) : (
@@ -132,11 +132,13 @@ export function SecurityPage() {
     <>
       <h1 className="mb-4 text-heading-lg font-semibold">{t('auth.mfaSetup.title')}</h1>
       {required ? (
-        <p className="mb-4 rounded-md bg-warning-bg p-3 text-warning">{t('auth.mfaSetup.required')}</p>
+        <p className="mb-4 rounded-md border border-warning-border bg-warning-bg p-3 text-warning">
+          {t('auth.mfaSetup.required')}
+        </p>
       ) : null}
       {active === null ? <LoadingState rows={2} /> : null}
       {active ? (
-        <p role="status" className="mb-4 rounded-md bg-success-bg p-3 text-success">
+        <p role="status" className="mb-4 rounded-md border border-success-border bg-success-bg p-3 text-success">
           {t('auth.mfaSetup.active')}
         </p>
       ) : null}
@@ -150,7 +152,7 @@ export function SecurityPage() {
             </code>
           </div>
           {failed ? (
-            <p role="alert" className="rounded-md bg-danger-bg p-3 text-danger">
+            <p role="alert" className="rounded-md border border-danger-border bg-danger-bg p-3 text-danger">
               {t('auth.mfa.invalid')}
             </p>
           ) : null}

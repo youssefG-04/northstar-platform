@@ -10,7 +10,7 @@ The tokens are **code-first**: one source of truth, in JSON with the Style Dicti
 
 **Verification status:**
 
-- **Colour:** the tokens live in `frontend/packages/ui/tokens/*.json` (the source of truth). Every allowed text and UI-boundary pair is listed in `tokens/contrast-pairs.json` and checked in CI by `packages/ui/scripts/check-contrast.mjs`: **48/48 pass WCAG AA** (30 Nov 2026; the original 36 plus pairs for the tokens added in S0.5).
+- **Colour:** the tokens live in `frontend/packages/ui/tokens/*.json` (the source of truth). Every allowed text and UI-boundary pair is listed in `tokens/contrast-pairs.json` and checked in **both themes** in CI by `packages/ui/scripts/check-contrast.mjs`: **84/84 pass WCAG AA** (42 pairs × 2 themes; dark mode redesigned in S0.5).
 - **Charts:** the chart palette in §8 is checked in CI by `packages/ui/scripts/check-palette.mjs`, our own implementation of the method (OKLab, Machado 2009 colour-vision simulation, WCAG contrast). It reproduces the figures below exactly. All hard checks pass in both modes; there is one light-mode contrast warning that triggers the relief rule.
 - **Typography:** still to be tested with users (U4).
 
@@ -24,54 +24,69 @@ Colour is semantic; decoration is minimal. Data and status carry the colour, not
 
 Token names are semantic (`color.text.primary`), never raw (`gray-900`). Components reference semantic tokens only.
 
-### 2.1 Light theme
+### 2.1 Theme roles (light and dark)
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `bg.page` | `#F7F7F5` | App background |
-| `bg.surface` | `#FFFFFF` | Cards, panels, grid rows, chart surface |
-| `bg.subtle` | `#F1F0EC` | Zebra rows, side panels, input-group addons |
-| `border.default` | `#E2E1DC` | Dividers, card outlines (decorative) |
-| `border.input` | `#8A8880` | Form-control boundaries (3.55:1 ✓ WCAG 1.4.11) |
-| `text.primary` | `#18181B` | Body, headings (17.72:1) |
-| `text.secondary` | `#52514E` | Secondary labels (7.94:1) |
-| `text.muted` | `#6B6A65` | Meta and help text (5.42:1 surface, 5.05:1 page) |
-| `text.disabled` | `#A1A09A` | Disabled text (exempt from contrast; never the only state cue) |
-| `brand.primary` | `#5B47D6` | Primary buttons, selected nav, focus ring (white text 6.33:1) |
-| `brand.hover` | `#4B39BF` | Hover and pressed (white text 7.96:1); brand-coloured text and links (7.96:1) |
-| `brand.subtle` | `#EEEBFC` | Selected rows and tabs (brand text on it 6.80:1) |
-| `focus.ring` | `#5B47D6` | 2px ring + 2px offset (6.33:1 surface; 5.90:1 page) |
-| `success.text` / `success.bg` | `#0F6B33` / `#E7F5EC` | 5.89:1 |
-| `warning.text` / `warning.bg` | `#7A4E00` / `#FFF4DB` | 6.59:1 |
-| `danger.text` / `danger.bg` | `#B42318` / `#FDECEA` | 5.75:1 (danger text on surface 6.57:1) |
-| `danger.solid` | `#C4321F` | Destructive buttons (white text 5.49:1) |
-| `info.text` / `info.bg` | `#1F5FAD` / `#E8F1FC` | 5.58:1 |
+**Redesigned in S0.5 (decision: redesign dark mode as a system).** Both themes define exactly the same roles; CI fails
+if a role exists in one theme only. Dark mode is a **selected** palette, not an inversion: one warm-neutral ladder where
+each layer is a fixed step lighter than the one below (page → surface → raised; subtle and hover for structure and
+interaction), status colours tuned for dark surfaces, and lighter brand fills with dark text on them.
 
-### 2.2 Dark theme
+The values below are generated from `frontend/packages/ui/tokens/color.*.json`. Every text and UI-boundary pair in
+`tokens/contrast-pairs.json` (42 pairs) is checked in **both** themes in CI: 84/84 pass WCAG AA.
 
-Dark is a **selected** palette, not an automatic inversion.
+| Role | Light | Dark | Use | Lowest checked contrast (light / dark) |
+| --- | --- | --- | --- | --- |
+| `bg.page` | `#F7F7F5` | `#111110` | App background (lowest layer) | — |
+| `bg.surface` | `#FFFFFF` | `#191917` | Cards, panels, grid rows, chart surface | — |
+| `bg.raised` | `#FFFFFF` | `#1F1F1D` | Menus, popovers, dialogs, drawers (highest layer) | — |
+| `bg.subtle` | `#F1F0EC` | `#242422` | Grid header, side panels, input addons, skeletons | — |
+| `bg.hover` | `#EBEAE5` | `#2B2B28` | Hover/pressed background for rows, menu items, ghost buttons | — |
+| `bg.disabled` | `#EFEEEA` | `#262624` | Disabled control fill | — |
+| `bg.overlay` | `rgb(24 24 27 / 0.45)` | `rgb(0 0 0 / 0.62)` | Scrim behind dialogs and drawers | — |
+| `border.default` | `#E2E1DC` | `#30302C` | Decorative dividers and card outlines | — |
+| `border.input` | `#8A8880` | `#76756D` | Form-control and focusable boundaries (WCAG 1.4.11, >= 3:1) | 3.31 / 3.57 (on `bg.page`) |
+| `text.primary` | `#18181B` | `#EDECE8` |  | 14.71 / 12.01 (on `bg.hover`) |
+| `text.secondary` | `#52514E` | `#C4C3BA` |  | 6.59 / 8.02 (on `bg.hover`) |
+| `text.muted` | `#6B6A65` | `#A09F96` |  | 4.75 / 5.85 (on `bg.subtle`) |
+| `text.disabled` | `#A1A09A` | `#65645E` | Exempt from contrast; never the only state cue | — |
+| `brand.primary` | `#5B47D6` | `#9F92F3` | Primary buttons, selected navigation | — |
+| `brand.hover` | `#4B39BF` | `#B1A6F6` |  | — |
+| `brand.pressed` | `#3F2FA6` | `#C3BAF8` |  | — |
+| `brand.subtle` | `#EEEBFC` | `#2A2645` | Selected rows, tabs and navigation | — |
+| `brand.text` | `#4B39BF` | `#BAB0F8` | Brand-coloured text and links | 6.80 / 7.29 (on `brand.subtle`) |
+| `brand.on` | `#FFFFFF` | `#121110` | Text and icons on brand fills | 6.33 / 7.08 (on `brand.primary`) |
+| `focus.ring` | `#5B47D6` | `#BAB0F8` | 2px focus ring with 2px offset | 5.90 / 8.38 (on `bg.page`) |
+| `success.text` | `#0F6B33` | `#5CC98A` |  | 5.89 / 7.32 (on `success.bg`) |
+| `success.bg` | `#E7F5EC` | `#132B1D` |  | — |
+| `success.border` | `#A8D8B9` | `#24563A` |  | — |
+| `warning.text` | `#7A4E00` | `#F2BD45` |  | 6.59 / 8.73 (on `warning.bg`) |
+| `warning.bg` | `#FFF4DB` | `#2F250B` |  | — |
+| `warning.border` | `#EFCF86` | `#5A4614` |  | — |
+| `danger.text` | `#B42318` | `#F4867B` |  | 5.75 / 6.60 (on `danger.bg`) |
+| `danger.bg` | `#FDECEA` | `#351816` |  | — |
+| `danger.border` | `#F2B9B3` | `#6B2A25` |  | — |
+| `danger.solid` | `#C4321F` | `#F4867B` | Destructive buttons | — |
+| `danger.solid-hover` | `#A82A1A` | `#F79E95` |  | — |
+| `danger.on` | `#FFFFFF` | `#121110` | Text on danger.solid | 5.49 / 7.67 (on `danger.solid`) |
+| `info.text` | `#1F5FAD` | `#7DB4F3` |  | 5.58 / 7.14 (on `info.bg`) |
+| `info.bg` | `#E8F1FC` | `#12253D` |  | — |
+| `info.border` | `#AECAEF` | `#224A75` |  | — |
+| `chart.grid` | `#E8E7E2` | `#2C2C29` | Hairline gridlines | — |
+| `chart.axis` | `#6B6A65` | `#A09F96` | Axis labels and ticks (text.muted) | — |
 
-| Token | Value | Check |
-| --- | --- | --- |
-| `bg.page` | `#0F0F0E` | — |
-| `bg.surface` | `#1A1A19` | Chart surface |
-| `bg.subtle` | `#242422` | — |
-| `border.default` | `#2E2E2B` | Decorative |
-| `border.input` | `#6E6D66` | 3.35:1 ✓ |
-| `text.primary` | `#F0EFEC` | 15.15:1 |
-| `text.secondary` | `#C3C2B7` | 9.72:1 |
-| `text.muted` | `#9A998F` | 6.08:1 surface / 6.69:1 page / 5.43:1 subtle |
-| `brand.primary` | `#9A8CF2` | Button background with **dark** text `#0F0F0E` (6.76:1); focus ring 6.14:1 |
-| `brand.text` | `#B3A8F7` | 8.18:1 |
-| `success.text` / `success.bg` | `#4CC27A` / `#11291A` | 6.86:1 (7.72:1 on surface) |
-| `warning.text` / `warning.bg` | `#F0B429` / `#2E2309` | 8.28:1 |
-| `danger.text` / `danger.bg` | `#F4796E` / `#331614` | 6.17:1 |
-| `info.text` / `info.bg` | `#74AEF2` / `#10223A` | 6.92:1 |
-| `brand.hover` | `#B3A8F7` | Dark text on it 9.01:1 (added S0.5) |
-| `brand.subtle` | `#2A2547` | Brand text on it 6.78:1 (added S0.5) |
-| `brand.on` | `#0F0F0E` | Text on `brand.primary` / `brand.hover` |
-| `danger.solid` / `danger.on` | `#F4796E` / `#0F0F0E` | 7.13:1 (added S0.5) |
-| `text.disabled` | `#5E5D57` | Exempt from contrast; never the only state cue (added S0.5) |
+**State rules (both themes):**
+
+| State | Rule |
+| --- | --- |
+| Hover | `bg.hover` behind rows, menu items, ghost and secondary buttons; brand and danger fills use their `hover` role |
+| Pressed | `brand.pressed` for primary; `bg.subtle` for secondary and ghost |
+| Selected | `brand.subtle` background with `brand.text` or `text.primary` |
+| Focus | 2px `focus.ring` with 2px offset, ≥ 3:1 against page, surface and raised |
+| Disabled | `bg.disabled` fill, `text.disabled`, `border.default`; never transparency, so contrast is predictable on any layer |
+| Status | `*.text` on `*.bg` with a `*.border`; icon + label, never colour alone (§2.3) |
+| Dialogs and menus | `bg.raised`, `border.default` hairline and the theme's shadow; the scrim is `bg.overlay` |
+| Tables | Header `bg.subtle`, rows `bg.surface`, row hover `bg.hover`, selected `brand.subtle`, dividers `border.default` |
+| Charts | Surface `bg.surface`, gridlines `chart.grid`, axis text `chart.axis`, series from §8 per theme |
 
 **Rule:** a new colour pair must be added to `frontend/packages/ui/tokens/contrast-pairs.json` and pass in CI before it can be used.
 
@@ -135,12 +150,11 @@ Arabic is set one step larger, with taller line-height, because Arabic counters 
 | `radius.sm` | 4 px | Inputs, badges, chart bar ends (dataviz mark spec) |
 | `radius.md` | 8 px | Cards, buttons, menus |
 | `radius.lg` | 12 px | Dialogs, drawers, portal cards |
-| `elevation.0` | none, plus `border.default` | Flat surfaces (default) |
-| `elevation.1` | `0 1px 2px rgb(0 0 0 / .06)` | Raised cards, sticky headers |
-| `elevation.2` | `0 4px 12px rgb(0 0 0 / .10)` | Menus, popovers |
-| `elevation.3` | `0 12px 32px rgb(0 0 0 / .16)` | Dialogs, command palette |
+| `shadow.1` | light `0 1px 2px rgb(0 0 0 / .06)` · dark `… / .50` | Raised cards, sticky headers |
+| `shadow.2` | light `0 4px 12px rgb(0 0 0 / .10)` · dark `… / .55` | Menus, popovers |
+| `shadow.3` | light `0 12px 32px rgb(0 0 0 / .16)` · dark `… / .60` | Dialogs, command palette |
 
-In dark mode, elevation is expressed with lighter surfaces (`bg.subtle`) plus a hairline border `rgba(255,255,255,.10)` rather than shadows.
+Flat surfaces have no shadow, only `border.default`. In dark mode, elevation is carried mainly by the lighter layer (`bg.raised`) plus the `border.default` hairline; the shadows are deeper only so they stay visible against dark pages.
 
 ## 6. Motion
 

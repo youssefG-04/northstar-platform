@@ -41,7 +41,7 @@ function Notice({ tone = 'info', children }: { tone?: 'info' | 'danger' | 'succe
     success: 'bg-success-bg text-success',
   };
   return (
-    <p role={tone === 'danger' ? 'alert' : 'status'} className={`mb-4 rounded-md p-3 ${classes[tone]}`}>
+    <p role={tone === 'danger' ? 'alert' : 'status'} className={`mb-4 rounded-md border p-3 ${classes[tone]}`}>
       {children}
     </p>
   );

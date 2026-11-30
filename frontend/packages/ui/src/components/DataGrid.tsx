@@ -121,7 +121,7 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
           </thead>
           <tbody>
             {rows.map((row, r) => (
-              <tr key={row.id} aria-rowindex={r + 2} className={cn('border-t border-line', rowHeight)}>
+              <tr key={row.id} aria-rowindex={r + 2} className={cn('border-t border-line hover:bg-hover', rowHeight)}>
                 {row.getAllCells().map((cell, c) => (
                   <td
                     key={cell.id}

@@ -20,15 +20,15 @@ export function Drawer({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
         <RadixDialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col gap-4 border-e border-line bg-surface p-4 text-ink shadow-3"
+          className="fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col gap-4 border-e border-line bg-raised p-4 text-ink shadow-3"
         >
           <div className="flex items-center justify-between">
             <RadixDialog.Title className="text-heading-sm font-semibold">{title}</RadixDialog.Title>
             <RadixDialog.Close
-              className="rounded-md p-1 text-ink-secondary hover:bg-subtle"
+              className="rounded-md p-1 text-ink-secondary hover:bg-hover"
               aria-label={t('common.close')}
             >
               <Icon name="close" size={20} />

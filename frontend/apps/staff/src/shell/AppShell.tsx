@@ -37,7 +37,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             activeOptions={{ exact: true }}
             activeProps={{ 'aria-current': 'page', className: 'bg-brand-subtle text-brand-text' }}
-            inactiveProps={{ className: 'text-ink-secondary hover:bg-subtle hover:text-ink' }}
+            inactiveProps={{ className: 'text-ink-secondary hover:bg-hover hover:text-ink' }}
             className="flex h-10 items-center gap-3 rounded-md px-3 font-medium"
           >
             <Icon name={item.icon} size={18} />

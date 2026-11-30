@@ -7,6 +7,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const UV = process.env.UV ?? 'uv';
+// Baselines are kept per rendering platform (S0.5 decision: macOS AND Linux). Linux baselines always come from the
+// official Playwright image: in CI the job runs inside it; locally `make e2e-linux` runs the browser inside it
+// (PW_REMOTE_WS) and tunnels its localhost back to this machine.
+const REMOTE = process.env.PW_REMOTE_WS;
+const RENDERING = REMOTE ? 'linux' : process.platform;
 const PNPM = process.env.PNPM ?? 'corepack pnpm';
 const API_PORT = 8002;
 const WEB_PORT = 4173;
@@ -14,7 +19,7 @@ const WEB_PORT = 4173;
 export default defineConfig({
   testDir: './tests',
   outputDir: './test-results',
-  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}',
+  snapshotPathTemplate: `{testDir}/__screenshots__/${RENDERING}/{projectName}/{arg}{ext}`,
   globalSetup: './support/global-setup.ts',
   fullyParallel: false,
   workers: 2,
@@ -22,7 +27,11 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   updateSnapshots: 'missing',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
-  use: { baseURL: `http://localhost:${WEB_PORT}`, trace: 'retain-on-failure' },
+  use: {
+    baseURL: `http://localhost:${WEB_PORT}`,
+    trace: 'retain-on-failure',
+    ...(REMOTE ? { connectOptions: { wsEndpoint: REMOTE, exposeNetwork: '<loopback>' } } : {}),
+  },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
@@ -34,7 +43,7 @@ export default defineConfig({
       env: {
         DJANGO_SETTINGS_MODULE: 'northstar.settings.dev',
         NS_DB_NAME: 'northstar_e2e',
-        NS_CACHE_URL: 'redis://127.0.0.1:6379/14',
+        NS_CACHE_URL: process.env.NS_E2E_CACHE_URL ?? 'redis://127.0.0.1:6379/14',
         VIRTUAL_ENV: '',
       },
       url: `http://127.0.0.1:${API_PORT}/api/v1/health`,

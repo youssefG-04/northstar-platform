@@ -1,33 +1,40 @@
-// WCAG contrast for every allowed token pair (DESIGN_SYSTEM §2; ACCEPTANCE_CRITERIA accessibility). Exit 1 on failure.
+// WCAG contrast for every allowed token pair, in BOTH themes (DESIGN_SYSTEM §2). Exit 1 on failure.
+// The two themes must define exactly the same roles, so no state exists in one theme only.
 import { contrast, flatten, load } from './tokens-lib.mjs';
 
-const pairs = load('contrast-pairs');
+const themes = Object.fromEntries(
+  ['light', 'dark'].map((mode) => [
+    mode,
+    Object.fromEntries(flatten(load(`color.${mode}`)).map(([path, value]) => [path.replace(/^color\./, ''), value])),
+  ]),
+);
 let fails = 0;
 let total = 0;
-for (const mode of ['light', 'dark']) {
-  const colors = Object.fromEntries(flatten(load(`color.${mode}`)).map(([p, v]) => [p.replace(/^color\./, ''), v]));
-  const lightNames = Object.keys(
-    Object.fromEntries(flatten(load('color.light')).map(([p]) => [p.replace(/^color\./, ''), 1])),
-  );
-  const missing = lightNames.filter((n) => !(n in colors));
-  if (missing.length) {
-    console.error(`FAIL ${mode}: tokens missing in this theme: ${missing.join(', ')}`);
-    fails += missing.length;
+const [lightKeys, darkKeys] = [Object.keys(themes.light), Object.keys(themes.dark)];
+for (const [mode, missing] of [
+  ['dark', lightKeys.filter((k) => !darkKeys.includes(k))],
+  ['light', darkKeys.filter((k) => !lightKeys.includes(k))],
+]) {
+  for (const key of missing) {
+    console.error(`FAIL role ${key} is missing in the ${mode} theme`);
+    fails += 1;
   }
-  for (const [fg, bg, min] of pairs[mode]) {
+}
+for (const mode of ['light', 'dark']) {
+  for (const [fg, bg, min] of load('contrast-pairs').pairs) {
     total += 1;
+    const colors = themes[mode];
     if (!(fg in colors) || !(bg in colors)) {
       console.error(`FAIL ${mode} ${fg}/${bg}: unknown token`);
       fails += 1;
       continue;
     }
     const ratio = contrast(colors[fg], colors[bg]);
-    const ok = ratio >= min;
-    if (!ok) fails += 1;
+    if (ratio < min) fails += 1;
     console.log(
-      `${ok ? 'PASS' : 'FAIL'} ${ratio.toFixed(2).padStart(5)} (min ${min}) ${mode[0].toUpperCase()} ${fg}/${bg}`,
+      `${ratio >= min ? 'PASS' : 'FAIL'} ${ratio.toFixed(2).padStart(5)} (min ${min}) ${mode[0].toUpperCase()} ${fg}/${bg}`,
     );
   }
 }
-console.log(`${total - fails}/${total} pairs pass`);
+console.log(`${total - Math.min(fails, total)}/${total} pairs pass in both themes`);
 process.exit(fails ? 1 : 0);

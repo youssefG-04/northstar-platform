@@ -15,7 +15,12 @@ export function FormErrorSummary({ items }: { items: SummaryItem[] }) {
   }, [items]);
   if (!items.length) return null;
   return (
-    <div ref={ref} tabIndex={-1} role="alert" className="rounded-md border border-danger bg-danger-bg p-4 text-danger">
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alert"
+      className="rounded-md border border-danger-border bg-danger-bg p-4 text-danger"
+    >
       <p className="font-semibold">{t('form.errorSummary', { count: items.length })}</p>
       <ul className="mt-2 list-disc ps-5">
         {items.map((item) => (

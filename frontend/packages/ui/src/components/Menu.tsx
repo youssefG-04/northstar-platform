@@ -23,13 +23,13 @@ export function Menu({ trigger, label, items }: { trigger: ReactNode; label: str
           align="end"
           sideOffset={6}
           aria-label={label}
-          className="z-50 min-w-48 rounded-md border border-line bg-surface p-1 text-ink shadow-2"
+          className="z-50 min-w-48 rounded-md border border-line bg-raised p-1 text-ink shadow-2"
         >
           {items.map((item) => (
             <Dropdown.Item
               key={item.key}
               onSelect={item.onSelect}
-              className="flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-md outline-none data-[highlighted]:bg-subtle"
+              className="flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-md outline-none data-[highlighted]:bg-hover"
               {...(item.checked !== undefined ? { 'aria-checked': item.checked, role: 'menuitemradio' } : {})}
             >
               {item.label}

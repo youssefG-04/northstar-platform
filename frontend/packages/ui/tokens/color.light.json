@@ -4,29 +4,49 @@
       "page": {
         "$value": "#F7F7F5",
         "$type": "color",
-        "$description": "App background"
+        "$description": "App background (lowest layer)"
       },
       "surface": {
         "$value": "#FFFFFF",
         "$type": "color",
         "$description": "Cards, panels, grid rows, chart surface"
       },
+      "raised": {
+        "$value": "#FFFFFF",
+        "$type": "color",
+        "$description": "Menus, popovers, dialogs, drawers (highest layer)"
+      },
       "subtle": {
         "$value": "#F1F0EC",
         "$type": "color",
-        "$description": "Zebra rows, side panels"
+        "$description": "Grid header, side panels, input addons, skeletons"
+      },
+      "hover": {
+        "$value": "#EBEAE5",
+        "$type": "color",
+        "$description": "Hover/pressed background for rows, menu items, ghost buttons"
+      },
+      "disabled": {
+        "$value": "#EFEEEA",
+        "$type": "color",
+        "$description": "Disabled control fill"
+      },
+      "overlay": {
+        "$value": "rgb(24 24 27 / 0.45)",
+        "$type": "color",
+        "$description": "Scrim behind dialogs and drawers"
       }
     },
     "border": {
       "default": {
         "$value": "#E2E1DC",
         "$type": "color",
-        "$description": "Decorative dividers"
+        "$description": "Decorative dividers and card outlines"
       },
       "input": {
         "$value": "#8A8880",
         "$type": "color",
-        "$description": "Form-control boundaries (WCAG 1.4.11)"
+        "$description": "Form-control and focusable boundaries (WCAG 1.4.11, >= 3:1)"
       }
     },
     "text": {
@@ -52,16 +72,20 @@
       "primary": {
         "$value": "#5B47D6",
         "$type": "color",
-        "$description": "Primary buttons, selected nav"
+        "$description": "Primary buttons, selected navigation"
       },
       "hover": {
         "$value": "#4B39BF",
         "$type": "color"
       },
+      "pressed": {
+        "$value": "#3F2FA6",
+        "$type": "color"
+      },
       "subtle": {
         "$value": "#EEEBFC",
         "$type": "color",
-        "$description": "Selected rows and tabs"
+        "$description": "Selected rows, tabs and navigation"
       },
       "text": {
         "$value": "#4B39BF",
@@ -71,13 +95,14 @@
       "on": {
         "$value": "#FFFFFF",
         "$type": "color",
-        "$description": "Text on brand.primary / brand.hover"
+        "$description": "Text and icons on brand fills"
       }
     },
     "focus": {
       "ring": {
         "$value": "#5B47D6",
-        "$type": "color"
+        "$type": "color",
+        "$description": "2px focus ring with 2px offset"
       }
     },
     "success": {
@@ -88,6 +113,10 @@
       "bg": {
         "$value": "#E7F5EC",
         "$type": "color"
+      },
+      "border": {
+        "$value": "#A8D8B9",
+        "$type": "color"
       }
     },
     "warning": {
@@ -97,6 +126,10 @@
       },
       "bg": {
         "$value": "#FFF4DB",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "#EFCF86",
         "$type": "color"
       }
     },
@@ -109,14 +142,23 @@
         "$value": "#FDECEA",
         "$type": "color"
       },
+      "border": {
+        "$value": "#F2B9B3",
+        "$type": "color"
+      },
       "solid": {
         "$value": "#C4321F",
         "$type": "color",
         "$description": "Destructive buttons"
       },
+      "solid-hover": {
+        "$value": "#A82A1A",
+        "$type": "color"
+      },
       "on": {
         "$value": "#FFFFFF",
-        "$type": "color"
+        "$type": "color",
+        "$description": "Text on danger.solid"
       }
     },
     "info": {
@@ -127,7 +169,37 @@
       "bg": {
         "$value": "#E8F1FC",
         "$type": "color"
+      },
+      "border": {
+        "$value": "#AECAEF",
+        "$type": "color"
       }
+    },
+    "chart": {
+      "grid": {
+        "$value": "#E8E7E2",
+        "$type": "color",
+        "$description": "Hairline gridlines"
+      },
+      "axis": {
+        "$value": "#6B6A65",
+        "$type": "color",
+        "$description": "Axis labels and ticks (text.muted)"
+      }
+    }
+  },
+  "shadow": {
+    "1": {
+      "$value": "0 1px 2px rgb(0 0 0 / 0.06)",
+      "$type": "shadow"
+    },
+    "2": {
+      "$value": "0 4px 12px rgb(0 0 0 / 0.10)",
+      "$type": "shadow"
+    },
+    "3": {
+      "$value": "0 12px 32px rgb(0 0 0 / 0.16)",
+      "$type": "shadow"
     }
   }
 }

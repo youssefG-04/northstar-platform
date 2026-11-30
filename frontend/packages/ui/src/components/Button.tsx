@@ -5,11 +5,12 @@ import { cn } from '../cn';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
+// Every state has its own token in both themes (DESIGN_SYSTEM §2): rest, hover, pressed, disabled.
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-on-brand hover:bg-brand-hover',
-  secondary: 'bg-surface text-ink border border-input hover:bg-subtle',
-  ghost: 'bg-transparent text-ink hover:bg-subtle',
-  danger: 'bg-danger-solid text-on-danger hover:opacity-90',
+  primary: 'bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-pressed',
+  secondary: 'bg-surface text-ink border border-input hover:bg-hover active:bg-subtle',
+  ghost: 'bg-transparent text-ink hover:bg-hover active:bg-subtle',
+  danger: 'bg-danger-solid text-on-danger hover:bg-danger-solid-hover',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -33,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={asChild ? undefined : disabled || busy}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-md px-4 font-medium transition-colors duration-150',
-        'disabled:cursor-not-allowed disabled:opacity-60',
+        'disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-ink-disabled',
         compact ? 'h-8 text-sm' : 'h-9 text-md',
         VARIANTS[variant],
         className,

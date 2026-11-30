@@ -60,12 +60,12 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
     <Dialog open={open} onOpenChange={onOpenChange} title={t('invite.title')}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         {sentTo ? (
-          <p role="status" className="rounded-md bg-success-bg p-3 text-success">
+          <p role="status" className="rounded-md border border-success-border bg-success-bg p-3 text-success">
             {t('invite.sent', { email: sentTo })}
           </p>
         ) : null}
         {failure ? (
-          <p role="alert" className="rounded-md bg-danger-bg p-3 text-danger">
+          <p role="alert" className="rounded-md border border-danger-border bg-danger-bg p-3 text-danger">
             {failure}
           </p>
         ) : null}

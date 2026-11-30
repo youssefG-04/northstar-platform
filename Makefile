@@ -1,7 +1,7 @@
 # Local equivalents of the CI quality gates (docs/quality/QUALITY_GATES.md). Requires: uv, Node 22+/24, Docker.
 UV ?= uv
 PNPM ?= corepack pnpm
-.PHONY: up down e2e frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
 up:            ## start local Postgres 17 / Valkey / MinIO / ElasticMQ
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -25,7 +25,7 @@ api-client:        ## regenerate frontend/packages/api-client from the backend O
 	cd backend && DJANGO_SECRET_KEY=schema-export NS_DB_PASSWORD=x NS_DB_OWNER_PASSWORD=x $(UV) run python -c "import json, django, os; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'northstar.settings.base'); django.setup(); from northstar.api import api; print(json.dumps(api.get_openapi_schema(path_prefix='/api/v1'), indent=2, sort_keys=True))" > ../frontend/packages/api-client/openapi.json
 	cd frontend && $(PNPM) --filter @northstar/api-client generate && $(PNPM) exec prettier --write packages/api-client/src/schema.d.ts packages/api-client/openapi.json >/dev/null
 api-client-check:  ## G-PR-8: the committed client matches the backend contract
-	$(MAKE) api-client && git diff --exit-code -- frontend/packages/api-client
+	$(MAKE) api-client && git diff --exit-code -- frontend/packages/api-client/openapi.json frontend/packages/api-client/src/schema.d.ts
 
 frontend-install:
 	cd frontend && $(PNPM) install --frozen-lockfile
@@ -42,6 +42,14 @@ frontend-checks:   ## DESIGN_SYSTEM §14 (tokens, contrast, palette, logical CSS
 	cd frontend && $(PNPM) check:tokens && $(PNPM) check:css && $(PNPM) check:i18n && $(PNPM) check:bundle
 e2e:               ## G-PR-12/14: Playwright on a fresh e2e database (axe + visual, EN/AR x light/dark x desktop/mobile)
 	cd frontend && UV=$(UV) PNPM="$(PNPM)" $(PNPM) --filter @northstar/e2e test
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.65.1-noble
+e2e-linux:         ## the same suite with the browser in the official Linux image (Linux baselines, identical to CI)
+	docker rm -f ns-playwright >/dev/null 2>&1 || true
+	docker run -d --rm --init --name ns-playwright -p 127.0.0.1:3555:3555 $(PLAYWRIGHT_IMAGE) \
+		/bin/sh -c "npx -y playwright@1.65.1 run-server --port 3555 --host 0.0.0.0" >/dev/null
+	sleep 8
+	cd frontend && UV=$(UV) PNPM="$(PNPM)" PW_REMOTE_WS=ws://127.0.0.1:3555/ $(PNPM) --filter @northstar/e2e test; \
+		status=$$?; docker rm -f ns-playwright >/dev/null 2>&1; exit $$status
 
 semgrep-test:      ## custom rules self-test (must be 14/14)
 	$(UV) tool run semgrep@1.187.0 --test --metrics=off tools/semgrep

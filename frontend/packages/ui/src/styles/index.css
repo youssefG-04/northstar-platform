@@ -24,7 +24,11 @@
 
   --color-page: var(--ns-color-bg-page);
   --color-surface: var(--ns-color-bg-surface);
+  --color-raised: var(--ns-color-bg-raised);
   --color-subtle: var(--ns-color-bg-subtle);
+  --color-hover: var(--ns-color-bg-hover);
+  --color-disabled: var(--ns-color-bg-disabled);
+  --color-overlay: var(--ns-color-bg-overlay);
   --color-line: var(--ns-color-border-default);
   --color-input: var(--ns-color-border-input);
   --color-ink: var(--ns-color-text-primary);
@@ -33,20 +37,28 @@
   --color-ink-disabled: var(--ns-color-text-disabled);
   --color-brand: var(--ns-color-brand-primary);
   --color-brand-hover: var(--ns-color-brand-hover);
+  --color-brand-pressed: var(--ns-color-brand-pressed);
   --color-brand-subtle: var(--ns-color-brand-subtle);
   --color-brand-text: var(--ns-color-brand-text);
   --color-on-brand: var(--ns-color-brand-on);
   --color-focus: var(--ns-color-focus-ring);
   --color-success: var(--ns-color-success-text);
   --color-success-bg: var(--ns-color-success-bg);
+  --color-success-border: var(--ns-color-success-border);
   --color-warning: var(--ns-color-warning-text);
   --color-warning-bg: var(--ns-color-warning-bg);
+  --color-warning-border: var(--ns-color-warning-border);
   --color-danger: var(--ns-color-danger-text);
   --color-danger-bg: var(--ns-color-danger-bg);
+  --color-danger-border: var(--ns-color-danger-border);
   --color-danger-solid: var(--ns-color-danger-solid);
+  --color-danger-solid-hover: var(--ns-color-danger-solid-hover);
   --color-on-danger: var(--ns-color-danger-on);
   --color-info: var(--ns-color-info-text);
   --color-info-bg: var(--ns-color-info-bg);
+  --color-info-border: var(--ns-color-info-border);
+  --color-chart-grid: var(--ns-color-chart-grid);
+  --color-chart-axis: var(--ns-color-chart-axis);
   --color-transparent: transparent;
 
   --text-xs: var(--ns-text-xs-size);
@@ -69,9 +81,9 @@
   --radius-sm: var(--ns-radius-sm);
   --radius-md: var(--ns-radius-md);
   --radius-lg: var(--ns-radius-lg);
-  --shadow-1: var(--ns-elevation-1);
-  --shadow-2: var(--ns-elevation-2);
-  --shadow-3: var(--ns-elevation-3);
+  --shadow-1: var(--ns-shadow-1);
+  --shadow-2: var(--ns-shadow-2);
+  --shadow-3: var(--ns-shadow-3);
   --ease-standard: var(--ns-motion-easing);
 }
 

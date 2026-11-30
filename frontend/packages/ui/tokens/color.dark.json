@@ -2,127 +2,204 @@
   "color": {
     "bg": {
       "page": {
-        "$value": "#0F0F0E",
-        "$type": "color"
+        "$value": "#111110",
+        "$type": "color",
+        "$description": "App background (lowest layer)"
       },
       "surface": {
-        "$value": "#1A1A19",
-        "$type": "color"
+        "$value": "#191917",
+        "$type": "color",
+        "$description": "Cards, panels, grid rows, chart surface"
+      },
+      "raised": {
+        "$value": "#1F1F1D",
+        "$type": "color",
+        "$description": "Menus, popovers, dialogs, drawers (highest layer)"
       },
       "subtle": {
         "$value": "#242422",
-        "$type": "color"
+        "$type": "color",
+        "$description": "Grid header, side panels, input addons, skeletons"
+      },
+      "hover": {
+        "$value": "#2B2B28",
+        "$type": "color",
+        "$description": "Hover/pressed background for rows, menu items, ghost buttons"
+      },
+      "disabled": {
+        "$value": "#262624",
+        "$type": "color",
+        "$description": "Disabled control fill"
+      },
+      "overlay": {
+        "$value": "rgb(0 0 0 / 0.62)",
+        "$type": "color",
+        "$description": "Scrim behind dialogs and drawers"
       }
     },
     "border": {
       "default": {
-        "$value": "#2E2E2B",
-        "$type": "color"
+        "$value": "#30302C",
+        "$type": "color",
+        "$description": "Decorative dividers and card outlines"
       },
       "input": {
-        "$value": "#6E6D66",
-        "$type": "color"
+        "$value": "#76756D",
+        "$type": "color",
+        "$description": "Form-control and focusable boundaries (WCAG 1.4.11, >= 3:1)"
       }
     },
     "text": {
       "primary": {
-        "$value": "#F0EFEC",
+        "$value": "#EDECE8",
         "$type": "color"
       },
       "secondary": {
-        "$value": "#C3C2B7",
+        "$value": "#C4C3BA",
         "$type": "color"
       },
       "muted": {
-        "$value": "#9A998F",
+        "$value": "#A09F96",
         "$type": "color"
       },
       "disabled": {
-        "$value": "#5E5D57",
+        "$value": "#65645E",
         "$type": "color",
-        "$description": "Added S0.5; exempt from contrast"
+        "$description": "Exempt from contrast; never the only state cue"
       }
     },
     "brand": {
       "primary": {
-        "$value": "#9A8CF2",
-        "$type": "color"
+        "$value": "#9F92F3",
+        "$type": "color",
+        "$description": "Primary buttons, selected navigation"
       },
       "hover": {
-        "$value": "#B3A8F7",
-        "$type": "color",
-        "$description": "Added S0.5"
-      },
-      "subtle": {
-        "$value": "#2A2547",
-        "$type": "color",
-        "$description": "Added S0.5"
-      },
-      "text": {
-        "$value": "#B3A8F7",
+        "$value": "#B1A6F6",
         "$type": "color"
       },
-      "on": {
-        "$value": "#0F0F0E",
+      "pressed": {
+        "$value": "#C3BAF8",
+        "$type": "color"
+      },
+      "subtle": {
+        "$value": "#2A2645",
         "$type": "color",
-        "$description": "Dark text on the light-violet button"
+        "$description": "Selected rows, tabs and navigation"
+      },
+      "text": {
+        "$value": "#BAB0F8",
+        "$type": "color",
+        "$description": "Brand-coloured text and links"
+      },
+      "on": {
+        "$value": "#121110",
+        "$type": "color",
+        "$description": "Text and icons on brand fills"
       }
     },
     "focus": {
       "ring": {
-        "$value": "#9A8CF2",
-        "$type": "color"
+        "$value": "#BAB0F8",
+        "$type": "color",
+        "$description": "2px focus ring with 2px offset"
       }
     },
     "success": {
       "text": {
-        "$value": "#4CC27A",
+        "$value": "#5CC98A",
         "$type": "color"
       },
       "bg": {
-        "$value": "#11291A",
+        "$value": "#132B1D",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "#24563A",
         "$type": "color"
       }
     },
     "warning": {
       "text": {
-        "$value": "#F0B429",
+        "$value": "#F2BD45",
         "$type": "color"
       },
       "bg": {
-        "$value": "#2E2309",
+        "$value": "#2F250B",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "#5A4614",
         "$type": "color"
       }
     },
     "danger": {
       "text": {
-        "$value": "#F4796E",
+        "$value": "#F4867B",
         "$type": "color"
       },
       "bg": {
-        "$value": "#331614",
+        "$value": "#351816",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "#6B2A25",
         "$type": "color"
       },
       "solid": {
-        "$value": "#F4796E",
+        "$value": "#F4867B",
         "$type": "color",
-        "$description": "Added S0.5"
+        "$description": "Destructive buttons"
+      },
+      "solid-hover": {
+        "$value": "#F79E95",
+        "$type": "color"
       },
       "on": {
-        "$value": "#0F0F0E",
+        "$value": "#121110",
         "$type": "color",
-        "$description": "Added S0.5"
+        "$description": "Text on danger.solid"
       }
     },
     "info": {
       "text": {
-        "$value": "#74AEF2",
+        "$value": "#7DB4F3",
         "$type": "color"
       },
       "bg": {
-        "$value": "#10223A",
+        "$value": "#12253D",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "#224A75",
         "$type": "color"
       }
+    },
+    "chart": {
+      "grid": {
+        "$value": "#2C2C29",
+        "$type": "color",
+        "$description": "Hairline gridlines"
+      },
+      "axis": {
+        "$value": "#A09F96",
+        "$type": "color",
+        "$description": "Axis labels and ticks (text.muted)"
+      }
+    }
+  },
+  "shadow": {
+    "1": {
+      "$value": "0 1px 2px rgb(0 0 0 / 0.50)",
+      "$type": "shadow"
+    },
+    "2": {
+      "$value": "0 4px 12px rgb(0 0 0 / 0.55)",
+      "$type": "shadow"
+    },
+    "3": {
+      "$value": "0 12px 32px rgb(0 0 0 / 0.60)",
+      "$type": "shadow"
     }
   }
 }

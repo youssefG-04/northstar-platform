@@ -22,15 +22,15 @@ export function Dialog({
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 bg-ink/40" />
+        <RadixDialog.Overlay className="fixed inset-0 bg-overlay" />
         <RadixDialog.Content
-          className="fixed inset-0 m-auto h-fit max-h-[90vh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-line bg-surface p-6 text-ink shadow-3"
+          className="fixed inset-0 m-auto h-fit max-h-[90vh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-line bg-raised p-6 text-ink shadow-3"
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <RadixDialog.Title className="text-heading-md font-semibold">{title}</RadixDialog.Title>
             <RadixDialog.Close
-              className="rounded-md p-1 text-ink-secondary hover:bg-subtle"
+              className="rounded-md p-1 text-ink-secondary hover:bg-hover"
               aria-label={t('common.close')}
             >
               <Icon name="close" size={20} />
