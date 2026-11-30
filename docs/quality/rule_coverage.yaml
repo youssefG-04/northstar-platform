@@ -1,3 +1,9 @@
 # Rules whose tests are REQUIRED to exist and pass (QUALITY_GATES G-PR-6). A rule is added here when the slice that
 # implements it is merged; from then on, CI fails if no test named after the rule ID exists (e.g. test_R_1_..., ruleId R-1).
-enforced: []
+enforced:
+  # S0.3 tenancy kernel (backend/tests/test_rules_tenancy.py)
+  - R-1
+  - R-2
+  - R-3
+  - R-4
+  - R-5

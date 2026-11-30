@@ -18,6 +18,16 @@ These are enforced by CI. They cannot be waived (QUALITY_GATES §5).
 - Rule-ID coverage for enforced rules.
 - No secrets in the repository. No `DEBUG` in deployable settings. No raw HTML outside the sanitizer component.
 
+## Adding a tenant-owned table
+
+1. Subclass `kernel.models.TenantModel`. If you define `Meta`, write `class Meta(TenantModel.Meta)` and keep `*TenantModel.Meta.constraints`.
+2. Point at other tenant tables with `kernel.fields.TenantForeignKey`.
+3. In the migration, add `enable_tenant_rls("<table>")`, and `composite_fk(...)` for each `TenantForeignKey` (`kernel.migration_ops`).
+4. Do tenant work inside `tenant_context(org)`. Requests get it from the middleware; jobs get it from `@tenant_job`.
+5. Give every new route an entry in `FIXTURES` in `backend/tests/test_isolation_generated.py`. CI fails for routes without one.
+
+The architecture tests fail if steps 1–3 are missed.
+
 ## Languages
 
 All UI strings exist in English and Arabic. Layout uses logical CSS properties only (RTL).

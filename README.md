@@ -44,6 +44,6 @@ A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERI
 
 ## Status
 
-**Slice S0.1 (repository and CI) is complete. See [docs/delivery/slices/S0.1.md](docs/delivery/slices/S0.1.md).**
+**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)).
 
 Next: S0.3, the tenancy kernel (row-level security, composite foreign keys, isolation test generator).

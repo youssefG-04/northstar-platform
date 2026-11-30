@@ -7,218 +7,277 @@
 
 rules:
 # ---------------------------------------------------------------- Lead-to-cash (legacy L-rules)
-- {id: L-1, context: crm, release: R1, status: port, level: application, title: Lead duplicate detection,
-   given: a lead with email x@y.com exists in the tenant, when: another lead is created with the same email (case-insensitive) or phone, then: creation is rejected with conflict.duplicate and the existing lead is referenced,
+- {id: L-1, context: crm, release: R1, status: port, level: application, title: "Lead duplicate detection",
+   given: "a lead with email x@y.com exists in the tenant", when: "another lead is created with the same email (case-insensitive) or phone", then: "creation is rejected with conflict.duplicate and the existing lead is referenced",
    legacy_tests: [test_platform.py::test_lead_scope_assignment_conversion_duplicate_and_history]}
-- {id: L-2, context: crm, release: R1, status: port, level: application, title: Owner must belong to team and caller scope,
-   given: a sales rep in team A, when: they create or reassign a lead or opportunity to an owner outside their scope or team, then: request is rejected (policy.forbidden),
+- {id: L-2, context: crm, release: R1, status: port, level: application, title: "Owner must belong to team and caller scope",
+   given: "a sales rep in team A", when: "they create or reassign a lead or opportunity to an owner outside their scope or team", then: "request is rejected (policy.forbidden)",
    legacy_tests: [test_platform.py::test_sales_manager_sees_both_teams_and_employee_does_not, "e2e:sales team scopes and manager comparison enforce separate ownership"]}
-- {id: L-3, context: crm, release: R1, status: port, level: application, title: Lead conversion reuses company and contact and converts once,
-   given: a qualified lead whose company name matches an existing company, when: the lead is converted with confirmation, then: no duplicate company is created, activities move to the opportunity, a second conversion is rejected,
+- {id: L-3, context: crm, release: R1, status: port, level: application, title: "Lead conversion reuses company and contact and converts once",
+   given: "a qualified lead whose company name matches an existing company", when: "the lead is converted with confirmation", then: "no duplicate company is created, activities move to the opportunity, a second conversion is rejected",
    legacy_tests: [test_platform.py::test_lead_scope_assignment_conversion_duplicate_and_history, "e2e:sales lead → deal → won → client contract → approved project"]}
-- {id: L-4, context: crm, release: R1, status: port, level: application, title: Closing an opportunity needs confirmation and lost reason,
-   given: an open opportunity, when: it is moved to a Won or Lost stage, then: confirmation is required, Lost requires a reason, probability follows the stage and actual_close is stamped,
+- {id: L-4, context: crm, release: R1, status: port, level: application, title: "Closing an opportunity needs confirmation and lost reason",
+   given: "an open opportunity", when: "it is moved to a Won or Lost stage", then: "confirmation is required, Lost requires a reason, probability follows the stage and actual_close is stamped",
    legacy_tests: [test_platform.py::test_won_to_contract_to_project_consistency]}
-- {id: L-5, context: crm, release: R1, status: port, level: application, title: Converted opportunity is frozen,
-   given: an opportunity converted to an agreement, when: its company, stage, value or currency is edited, then: the edit is rejected (state.invalid_transition),
+- {id: L-5, context: crm, release: R1, status: port, level: application, title: "Converted opportunity is frozen",
+   given: "an opportunity converted to an agreement", when: "its company, stage, value or currency is edited", then: "the edit is rejected (state.invalid_transition)",
    legacy_tests: [test_platform.py::test_won_to_contract_to_project_consistency]}
-- {id: L-6, context: commercial, release: R1, status: port, level: application, title: Only draft or returned proposals are editable,
-   given: a submitted or approved proposal, when: its lines are edited, then: the edit is rejected and a new version must be created linked to the parent,
+- {id: L-6, context: commercial, release: R1, status: port, level: application, title: "Only draft or returned proposals are editable",
+   given: "a submitted or approved proposal", when: "its lines are edited", then: "the edit is rejected and a new version must be created linked to the parent",
    legacy_tests: [test_platform.py::test_quotation_arithmetic_version_and_pdf, "e2e:quotation line pricing, version history and branded PDF"]}
-- {id: L-7, context: commercial, release: R1, status: generalize, level: application, title: Discount approval by another authorised person,
-   given: a proposal with discount above the tenant threshold, when: the author tries to approve it, then: approval is rejected (policy.sod_violation); a sales manager or owner may approve with a comment,
+- {id: L-7, context: commercial, release: R1, status: generalize, level: application, title: "Discount approval by another authorised person",
+   given: "a proposal with discount above the tenant threshold", when: "the author tries to approve it", then: "approval is rejected (policy.sod_violation); a sales manager or owner may approve with a comment",
    legacy_tests: [test_platform.py::test_quotation_arithmetic_version_and_pdf]}
-- {id: L-8, context: commercial, release: R1, status: generalize, level: e2e, title: Agreement only from approved and client-accepted proposal,
-   given: an approved proposal not yet accepted by the client, when: conversion to agreement is requested, then: it is rejected; after acceptance in the portal it succeeds exactly once, legacy_tests: []}
-- {id: L-9, context: commercial, release: R1, status: port, level: application, title: Only a won opportunity becomes an agreement,
-   given: an open opportunity, when: conversion to agreement is requested, then: it is rejected; a won opportunity converts once and the company becomes a client,
+- {id: L-8, context: commercial, release: R1, status: generalize, level: e2e, title: "Agreement only from approved and client-accepted proposal",
+   given: "an approved proposal not yet accepted by the client", when: "conversion to agreement is requested", then: "it is rejected; after acceptance in the portal it succeeds exactly once",
+   legacy_tests: []}
+- {id: L-9, context: commercial, release: R1, status: port, level: application, title: "Only a won opportunity becomes an agreement",
+   given: "an open opportunity", when: "conversion to agreement is requested", then: "it is rejected; a won opportunity converts once and the company becomes a client",
    legacy_tests: [test_platform.py::test_won_to_contract_to_project_consistency]}
-- {id: L-10, context: commercial, release: R1, status: generalize, level: application, title: Agreement approval and immutable approved terms,
-   given: an approved agreement version, when: value, currency, dates, company or scope are edited, then: the edit is rejected; changes require a change order creating a new version,
+- {id: L-10, context: commercial, release: R1, status: generalize, level: application, title: "Agreement approval and immutable approved terms",
+   given: "an approved agreement version", when: "value, currency, dates, company or scope are edited", then: "the edit is rejected; changes require a change order creating a new version",
    legacy_tests: [test_platform.py::test_won_to_contract_to_project_consistency, test_audit.py::test_invoice_receipts_balances_and_frozen_issued_terms]}
-- {id: L-11, context: delivery, release: R1, status: port, level: application, title: Billable project requires approved agreement of same client,
-   given: an agreement in draft or for another company, when: a billable project is created against it, then: creation is rejected,
+- {id: L-11, context: delivery, release: R1, status: port, level: application, title: "Billable project requires approved agreement of same client",
+   given: "an agreement in draft or for another company", when: "a billable project is created against it", then: "creation is rejected",
    legacy_tests: [test_platform.py::test_project_rejects_unapproved_or_wrong_client]}
-- {id: L-12, context: delivery, release: R1, status: port, level: application, title: Project closes only when work is complete,
-   given: a project with an open task, unapproved deliverable or open milestone, when: it is closed, then: closing is rejected naming the blocking items, legacy_tests: []}
-- {id: L-13, context: finance, release: R1, status: generalize, level: application, title: Issued invoice is immutable,
-   given: an issued invoice, when: any financial field is changed via API or directly in the database, then: the API returns state.invalid_transition and the database trigger blocks the update; corrections use a credit note,
+- {id: L-12, context: delivery, release: R1, status: port, level: application, title: "Project closes only when work is complete",
+   given: "a project with an open task, unapproved deliverable or open milestone", when: "it is closed", then: "closing is rejected naming the blocking items",
+   legacy_tests: []}
+- {id: L-13, context: finance, release: R1, status: generalize, level: application, title: "Issued invoice is immutable",
+   given: "an issued invoice", when: "any financial field is changed via API or directly in the database", then: "the API returns state.invalid_transition and the database trigger blocks the update; corrections use a credit note",
    legacy_tests: [test_audit.py::test_invoice_receipts_balances_and_frozen_issued_terms, "e2e:accountant creates a contract invoice, allocates a receipt and exports the collection record"]}
-- {id: L-14, context: finance, release: R1, status: port, level: application, title: Receipt allocation never exceeds invoice balance,
-   given: an issued invoice with 1000.00 outstanding, when: allocations totalling more than 1000.00 are posted (including concurrently), then: the excess allocation is rejected and the reference is unique per company,
+- {id: L-14, context: finance, release: R1, status: port, level: application, title: "Receipt allocation never exceeds invoice balance",
+   given: "an issued invoice with 1000.00 outstanding", when: "allocations totalling more than 1000.00 are posted (including concurrently)", then: "the excess allocation is rejected and the reference is unique per company",
    legacy_tests: [test_audit.py::test_invoice_receipts_balances_and_frozen_issued_terms]}
-- {id: L-15, context: analytics, release: R1, status: generalize, level: application, title: No invented revenue allocation or profit,
-   given: an agreement funding two projects or a project lacking cost rates, when: project profitability is requested, then: margin is shown as unavailable with the reason, never as an invented number, legacy_tests: []}
-- {id: L-16, context: results, release: R1, status: port, level: application, title: Client media spend is never agency revenue,
-   given: a campaign with media spend 10,000, when: revenue and margin are computed, then: media spend is excluded from revenue and shown separately,
+- {id: L-15, context: analytics, release: R1, status: generalize, level: application, title: "No invented revenue allocation or profit",
+   given: "an agreement funding two projects or a project lacking cost rates", when: "project profitability is requested", then: "margin is shown as unavailable with the reason, never as an invented number",
+   legacy_tests: []}
+- {id: L-16, context: results, release: R1, status: port, level: application, title: "Client media spend is never agency revenue",
+   given: "a campaign with media spend 10,000", when: "revenue and margin are computed", then: "media spend is excluded from revenue and shown separately",
    legacy_tests: [test_platform.py::test_project_costs_ad_budgets_do_not_become_company_revenue]}
 # ---------------------------------------------------------------- Delivery (legacy D-rules)
-- {id: D-1, context: delivery, release: R1, status: port, level: application, title: Team-first task assignment,
-   given: a team lead of team A, when: they assign a task to a member of team B who is not its leader or a shared project member, then: assignment is rejected,
+- {id: D-1, context: delivery, release: R1, status: port, level: application, title: "Team-first task assignment",
+   given: "a team lead of team A", when: "they assign a task to a member of team B who is not its leader or a shared project member", then: "assignment is rejected",
    legacy_tests: [test_platform.py::test_task_team_first_cross_team_leader_and_difficulty, test_work_access.py::test_employee_cannot_assign_to_self_peer_or_foreign_team, test_work_access.py::test_unrelated_cross_team_delegation_is_denied, test_work_access.py::test_assigned_manager_can_assign_project_member_across_teams]}
-- {id: D-2, context: delivery, release: R1, status: port, level: application, title: Tasks with deliverables cannot move assignee or project,
-   given: a task with a linked deliverable, when: its assignee or project is changed, then: the change is rejected to preserve delivery history, legacy_tests: []}
-- {id: D-3, context: delivery, release: R1, status: port, level: application, title: Only responsible supervisors change task planning,
-   given: an employee or unrelated manager, when: they change assignee, due date, estimate or priority of a task, then: the change is rejected without side effects,
+- {id: D-2, context: delivery, release: R1, status: port, level: application, title: "Tasks with deliverables cannot move assignee or project",
+   given: "a task with a linked deliverable", when: "its assignee or project is changed", then: "the change is rejected to preserve delivery history",
+   legacy_tests: []}
+- {id: D-3, context: delivery, release: R1, status: port, level: application, title: "Only responsible supervisors change task planning",
+   given: "an employee or unrelated manager", when: "they change assignee, due date, estimate or priority of a task", then: "the change is rejected without side effects",
    legacy_tests: [test_work_access.py::test_unrelated_task_edit_matrix_is_denied_without_mutations]}
-- {id: D-4, context: delivery, release: R1, status: port, level: domain, title: Dependency integrity,
-   given: task A depends on B, when: A is closed while B is open, or a dependency creating a cycle or crossing projects is added, then: the action is rejected,
+- {id: D-4, context: delivery, release: R1, status: port, level: domain, title: "Dependency integrity",
+   given: "task A depends on B", when: "A is closed while B is open, or a dependency creating a cycle or crossing projects is added", then: "the action is rejected",
    legacy_tests: [test_work_access.py::test_employee_cannot_create_dependencies_and_manager_cannot_cross_projects]}
-- {id: D-5, context: delivery, release: R1, status: port, level: application, title: Quality approval by a different person,
-   given: a task assigned to X, when: X approves its quality, then: rejected; the assigned lead or project manager may approve,
+- {id: D-5, context: delivery, release: R1, status: port, level: application, title: "Quality approval by a different person",
+   given: "a task assigned to X", when: "X approves its quality", then: "rejected; the assigned lead or project manager may approve",
    legacy_tests: [test_work_access.py::test_project_manager_cannot_approve_own_work_in_somebody_else_project]}
-- {id: D-6, context: delivery, release: R1, status: port, level: application, title: Deliverable internal review by someone else with comment,
-   given: a submitted deliverable, when: its contributor reviews it or a reviewer omits a comment, then: the review is rejected; revision requests increment version,
+- {id: D-6, context: delivery, release: R1, status: port, level: application, title: "Deliverable internal review by someone else with comment",
+   given: "a submitted deliverable", when: "its contributor reviews it or a reviewer omits a comment", then: "the review is rejected; revision requests increment version",
    legacy_tests: [test_platform.py::test_project_task_deliverable_review_and_performance_evidence, "e2e:department deliverable review connects project effort to employee evidence"]}
-- {id: D-7, context: delivery, release: R1, status: port, level: domain, title: Deliverable type required fields,
-   given: a deliverable type requiring brief fields, when: it is submitted with an empty required field, then: submission is rejected listing the fields, legacy_tests: []}
-- {id: D-8, context: resourcing, release: R1, status: port, level: application, title: Time logging limits and ownership,
-   given: an assignee with 20h logged on a day, when: 5 more hours are logged or someone other than the assignee or their PM logs time, then: the entry is rejected,
+- {id: D-7, context: delivery, release: R1, status: port, level: domain, title: "Deliverable type required fields",
+   given: "a deliverable type requiring brief fields", when: "it is submitted with an empty required field", then: "submission is rejected listing the fields",
+   legacy_tests: []}
+- {id: D-8, context: resourcing, release: R1, status: port, level: application, title: "Time logging limits and ownership",
+   given: "an assignee with 20h logged on a day", when: "5 more hours are logged or someone other than the assignee or their PM logs time", then: "the entry is rejected",
    legacy_tests: [test_work_access.py::test_foreign_project_membership_does_not_allow_logging_other_people_time]}
-- {id: D-9, context: delivery, release: R1, status: port, level: application, title: Project administration by its manager only; risk owner is a member,
-   given: a project, when: a non-manager edits members, milestones or risks, or a risk owner is not a member, then: rejected,
+- {id: D-9, context: delivery, release: R1, status: port, level: application, title: "Project administration by its manager only; risk owner is a member",
+   given: "a project", when: "a non-manager edits members, milestones or risks, or a risk owner is not a member", then: "rejected",
    legacy_tests: [test_work_access.py::test_project_risk_cannot_be_assigned_to_unrelated_staff, test_platform.py::test_project_template_milestones_risks_and_validation]}
-- {id: D-10, context: results, release: R1, status: port, level: domain, title: Ended active campaign needs extension reason,
-   given: an active campaign past its end date, when: it is saved as active without an extension reason, then: rejected,
+- {id: D-10, context: results, release: R1, status: port, level: domain, title: "Ended active campaign needs extension reason",
+   given: "an active campaign past its end date", when: "it is saved as active without an extension reason", then: "rejected",
    legacy_tests: [test_platform.py::test_campaign_validation_statuses_and_scope]}
 # ---------------------------------------------------------------- Attendance and leave (legacy A-rules)
-- {id: A-1, context: people, release: none, status: retired, level: none, title: Daily check-in/out rules, given: n/a, when: n/a, then: "Attendance clock-in excluded at Gate 3; history archived",
+- {id: A-1, context: people, release: none, status: retired, level: none, title: "Daily check-in/out rules",
+   given: "n/a", when: "n/a", then: "Attendance clock-in excluded at Gate 3; history archived",
    legacy_tests: [test_services.py::test_attendance_checkin_checkout_and_duplicate]}
-- {id: A-2, context: people, release: none, status: retired, level: none, title: Fixed lateness and absence thresholds, given: n/a, when: n/a, then: "Retired; would have been tenant policy if attendance returns",
+- {id: A-2, context: people, release: none, status: retired, level: none, title: "Fixed lateness and absence thresholds",
+   given: "n/a", when: "n/a", then: "Retired; would have been tenant policy if attendance returns",
    legacy_tests: [test_demo_company.py::test_attendance_exact_boundaries_and_timezone]}
-- {id: A-3, context: people, release: none, status: retired, level: none, title: Geofence, given: n/a, when: n/a, then: Retired with attendance, legacy_tests: [test_services.py::test_geofence_remote_exemption_and_office_validation]}
-- {id: A-4, context: people, release: none, status: retired, level: none, title: Missing punch is an indicator not a deduction, given: n/a, when: n/a, then: Retired with attendance, legacy_tests: [test_extended.py::test_absence_indicators_are_scoped_and_not_payroll_deductions]}
-- {id: A-5, context: people, release: none, status: retired, level: none, title: HR absence review, given: n/a, when: n/a, then: Retired with attendance, legacy_tests: [test_demo_company.py::test_only_hr_reviews_absence_and_payroll_waits_for_review]}
-- {id: A-6, context: people, release: none, status: retired, level: none, title: Audited attendance corrections and CSV import, given: n/a, when: n/a, then: Retired with attendance, legacy_tests: [test_audit.py::test_timesheet_import_audits_and_rolls_back_invalid_batch]}
-- {id: A-7, context: people, release: R1, status: generalize, level: application, title: Leave request validation and approver chain,
-   given: an employee with approved leave on 3-4 March, when: they request 4-5 March, or units that do not match the counted days, then: the request is rejected; otherwise the approver chain comes from versioned tenant policy,
+- {id: A-3, context: people, release: none, status: retired, level: none, title: "Geofence",
+   given: "n/a", when: "n/a", then: "Retired with attendance",
+   legacy_tests: [test_services.py::test_geofence_remote_exemption_and_office_validation]}
+- {id: A-4, context: people, release: none, status: retired, level: none, title: "Missing punch is an indicator not a deduction",
+   given: "n/a", when: "n/a", then: "Retired with attendance",
+   legacy_tests: [test_extended.py::test_absence_indicators_are_scoped_and_not_payroll_deductions]}
+- {id: A-5, context: people, release: none, status: retired, level: none, title: "HR absence review",
+   given: "n/a", when: "n/a", then: "Retired with attendance",
+   legacy_tests: [test_demo_company.py::test_only_hr_reviews_absence_and_payroll_waits_for_review]}
+- {id: A-6, context: people, release: none, status: retired, level: none, title: "Audited attendance corrections and CSV import",
+   given: "n/a", when: "n/a", then: "Retired with attendance",
+   legacy_tests: [test_audit.py::test_timesheet_import_audits_and_rolls_back_invalid_batch]}
+- {id: A-7, context: people, release: R1, status: generalize, level: application, title: "Leave request validation and approver chain",
+   given: "an employee with approved leave on 3-4 March", when: "they request 4-5 March, or units that do not match the counted days", then: "the request is rejected; otherwise the approver chain comes from versioned tenant policy",
    legacy_tests: [test_services.py::test_leave_rejection_scope_overlap_and_insufficient_balance, test_extended.py::test_day_leave_cannot_understate_units]}
-- {id: A-8, context: people, release: R1, status: generalize, level: application, title: Sequential leave approval with atomic balance deduction,
-   given: a two-stage chain, when: stage 1 approves, then: balance is unchanged; when the final stage approves the ledger records usage atomically and capacity drops; self-approval is rejected,
+- {id: A-8, context: people, release: R1, status: generalize, level: application, title: "Sequential leave approval with atomic balance deduction",
+   given: "a two-stage chain", when: "stage 1 approves", then: "balance is unchanged; when the final stage approves the ledger records usage atomically and capacity drops; self-approval is rejected",
    legacy_tests: [test_services.py::test_leave_approval_balance_history_and_replay, test_extended.py::test_multistage_leave_chain_deducts_only_after_final_approval]}
-- {id: A-9, context: people, release: none, status: retired, level: none, title: Finalised payroll month locks attendance and leave, given: n/a, when: n/a, then: Retired with payroll (Gate 3),
+- {id: A-9, context: people, release: none, status: retired, level: none, title: "Finalised payroll month locks attendance and leave",
+   given: "n/a", when: "n/a", then: "Retired with payroll (Gate 3)",
    legacy_tests: [test_audit.py::test_pending_absence_blocks_approval_then_recalculates_and_locks]}
 # ---------------------------------------------------------------- Payroll (legacy P-rules) - out of scope (Gate 3); payroll export only
-- {id: P-1, context: people, release: none, status: retired, level: none, title: Payroll preparation, given: n/a, when: n/a, then: "Payroll calculation out of scope; FR-PPL-06 export instead", legacy_tests: [test_services.py::test_payroll_deterministic_components_and_locking]}
-- {id: P-2, context: people, release: none, status: retired, level: none, title: Hourly rate and overtime formula, given: n/a, when: n/a, then: Retired, legacy_tests: [test_services.py::test_payroll_deterministic_components_and_locking]}
-- {id: P-3, context: people, release: none, status: retired, level: none, title: Late arrival not deducted, given: n/a, when: n/a, then: Retired, legacy_tests: []}
-- {id: P-4, context: people, release: none, status: retired, level: none, title: Unauthorised absence deduction, given: n/a, when: n/a, then: Retired, legacy_tests: [test_demo_company.py::test_only_hr_reviews_absence_and_payroll_waits_for_review]}
-- {id: P-5, context: people, release: none, status: retired, level: none, title: Unpaid leave pro-rata, given: n/a, when: n/a, then: "Retired; unpaid leave units exported to payroll provider", legacy_tests: []}
-- {id: P-6, context: people, release: none, status: retired, level: none, title: Approval recalculates then freezes snapshot, given: n/a, when: n/a, then: Retired, legacy_tests: [test_audit.py::test_pending_absence_blocks_approval_then_recalculates_and_locks]}
-- {id: P-7, context: people, release: none, status: retired, level: none, title: Deductions cannot exceed gross, given: n/a, when: n/a, then: Retired, legacy_tests: []}
+- {id: P-1, context: people, release: none, status: retired, level: none, title: "Payroll preparation",
+   given: "n/a", when: "n/a", then: "Payroll calculation out of scope; FR-PPL-06 export instead",
+   legacy_tests: [test_services.py::test_payroll_deterministic_components_and_locking]}
+- {id: P-2, context: people, release: none, status: retired, level: none, title: "Hourly rate and overtime formula",
+   given: "n/a", when: "n/a", then: "Retired",
+   legacy_tests: [test_services.py::test_payroll_deterministic_components_and_locking]}
+- {id: P-3, context: people, release: none, status: retired, level: none, title: "Late arrival not deducted",
+   given: "n/a", when: "n/a", then: "Retired",
+   legacy_tests: []}
+- {id: P-4, context: people, release: none, status: retired, level: none, title: "Unauthorised absence deduction",
+   given: "n/a", when: "n/a", then: "Retired",
+   legacy_tests: [test_demo_company.py::test_only_hr_reviews_absence_and_payroll_waits_for_review]}
+- {id: P-5, context: people, release: none, status: retired, level: none, title: "Unpaid leave pro-rata",
+   given: "n/a", when: "n/a", then: "Retired; unpaid leave units exported to payroll provider",
+   legacy_tests: []}
+- {id: P-6, context: people, release: none, status: retired, level: none, title: "Approval recalculates then freezes snapshot",
+   given: "n/a", when: "n/a", then: "Retired",
+   legacy_tests: [test_audit.py::test_pending_absence_blocks_approval_then_recalculates_and_locks]}
+- {id: P-7, context: people, release: none, status: retired, level: none, title: "Deductions cannot exceed gross",
+   given: "n/a", when: "n/a", then: "Retired",
+   legacy_tests: []}
 # ---------------------------------------------------------------- Evaluations (legacy E-rules) - R3
-- {id: E-1, context: people, release: R3, status: port, level: application, title: Only the assigned leader manages KPIs and never their own manager,
-   given: a team lead whose line manager is in their team, when: they create KPIs or an evaluation for that manager, then: rejected,
+- {id: E-1, context: people, release: R3, status: port, level: application, title: "Only the assigned leader manages KPIs and never their own manager",
+   given: "a team lead whose line manager is in their team", when: "they create KPIs or an evaluation for that manager", then: "rejected",
    legacy_tests: [test_intelligence.py::test_leader_cannot_evaluate_their_manager, test_platform.py::test_kpi_owner_rules_upward_downward_warning_and_audit]}
-- {id: E-2, context: people, release: R3, status: port, level: application, title: Employee can only request review of own KPI,
-   given: an employee viewing their KPI, when: they change target, weight or actual, then: rejected; setting review_requested succeeds,
+- {id: E-2, context: people, release: R3, status: port, level: application, title: "Employee can only request review of own KPI",
+   given: "an employee viewing their KPI", when: "they change target, weight or actual", then: "rejected; setting review_requested succeeds",
    legacy_tests: [test_intelligence.py::test_factors_locked_during_review_and_employee_cannot_record_results]}
-- {id: E-3, context: people, release: R3, status: port, level: application, title: Significant KPI change needs justification and confirmation,
-   given: a KPI target change of 25% with a 20% threshold, when: saved without justification and confirmation, then: rejected with the change details,
+- {id: E-3, context: people, release: R3, status: port, level: application, title: "Significant KPI change needs justification and confirmation",
+   given: "a KPI target change of 25% with a 20% threshold", when: "saved without justification and confirmation", then: "rejected with the change details",
    legacy_tests: [test_platform.py::test_kpi_owner_rules_upward_downward_warning_and_audit]}
-- {id: E-4, context: people, release: R3, status: port, level: domain, title: Weighted score formula,
-   given: factors with achievement and weights, when: an evaluation is submitted, then: score = Σ min(1, achievement)·weight / Σ weight × 100 and the factors are snapshotted,
+- {id: E-4, context: people, release: R3, status: port, level: domain, title: "Weighted score formula",
+   given: "factors with achievement and weights", when: "an evaluation is submitted", then: "score = Σ min(1, achievement)·weight / Σ weight × 100 and the factors are snapshotted",
    legacy_tests: [test_intelligence.py::test_weighted_score_formula]}
-- {id: E-5, context: people, release: R3, status: port, level: application, title: Independent approval and publication,
-   given: a submitted evaluation, when: the writer or the subject tries to approve, then: rejected; an independent approver approves or returns with reason; only published results are visible to the employee,
+- {id: E-5, context: people, release: R3, status: port, level: application, title: "Independent approval and publication",
+   given: "a submitted evaluation", when: "the writer or the subject tries to approve", then: "rejected; an independent approver approves or returns with reason; only published results are visible to the employee",
    legacy_tests: [test_intelligence.py::test_full_evaluation_lifecycle_and_visibility, test_intelligence.py::test_employee_cannot_see_unpublished_or_self_evaluate, test_intelligence.py::test_return_requires_reason_and_allows_resubmission]}
-- {id: E-6, context: people, release: R3, status: port, level: application, title: Independent appeal and preserved reevaluation,
-   given: a published evaluation within the appeal window, when: the employee appeals, then: an independent reviewer decides; a reevaluation creates a new version and the original stays unchanged,
+- {id: E-6, context: people, release: R3, status: port, level: application, title: "Independent appeal and preserved reevaluation",
+   given: "a published evaluation within the appeal window", when: "the employee appeals", then: "an independent reviewer decides; a reevaluation creates a new version and the original stays unchanged",
    legacy_tests: [test_intelligence.py::test_appeal_goes_to_independent_reviewer_and_reevaluation_preserves_original]}
-- {id: E-7, context: people, release: R3, status: port, level: application, title: Factors locked during review publication and appeal,
-   given: an evaluation under review, when: its KPI target or actual is edited, then: rejected (conflict),
+- {id: E-7, context: people, release: R3, status: port, level: application, title: "Factors locked during review publication and appeal",
+   given: "an evaluation under review", when: "its KPI target or actual is edited", then: "rejected (conflict)",
    legacy_tests: [test_intelligence.py::test_factors_locked_during_review_and_employee_cannot_record_results]}
-- {id: E-8, context: ai, release: R1, status: port, level: application, title: AI never scores or decides evaluations,
-   given: any AI conversation or automation, when: it attempts to score, approve, publish or decide an appeal, then: no such tool exists and the attempt is logged,
+- {id: E-8, context: ai, release: R1, status: port, level: application, title: "AI never scores or decides evaluations",
+   given: "any AI conversation or automation", when: "it attempts to score, approve, publish or decide an appeal", then: "no such tool exists and the attempt is logged",
    legacy_tests: [test_intelligence.py::test_ai_cannot_reach_evaluation_or_payroll_decisions, test_intelligence.py::test_evaluation_reminders_never_score]}
 # ---------------------------------------------------------------- Separation-of-duties invariants (USER_ROLES §4)
-- {id: SOD-1, context: platform, release: R1, status: generalize, level: application, title: No self-approval anywhere,
-   given: a user who requested leave, a timesheet, expense, discount, deliverable review, evaluation or role change, when: they approve it (UI, API, AI proposal or import), then: rejected (policy.sod_violation) and the database backstop also rejects,
+- {id: SOD-1, context: platform, release: R1, status: generalize, level: application, title: "No self-approval anywhere",
+   given: "a user who requested leave, a timesheet, expense, discount, deliverable review, evaluation or role change", when: "they approve it (UI, API, AI proposal or import)", then: "rejected (policy.sod_violation) and the database backstop also rejects",
    legacy_tests: [test_work_access.py::test_project_manager_cannot_approve_own_work_in_somebody_else_project, test_intelligence.py::test_development_plan_requires_independent_approval]}
-- {id: SOD-2, context: iam, release: R0, status: new, level: application, title: Only owners grant privileged roles with second-owner confirmation,
-   given: an HR manager or admin, when: they grant Owner, Agency Admin, Finance Manager or HR Manager, then: rejected; an Owner grant notifies all Owners and needs a second Owner when one exists,
-   legacy_tests: [test_audit.py::test_admin_cannot_downgrade_privileged_business_user], note: legacy allowed HR to create owner accounts (Gate 1 TD-04)}
-- {id: SOD-3, context: iam, release: R0, status: new, level: application, title: Cannot grant what you do not hold,
-   given: an admin without COMP, when: they grant COMP to anyone, then: rejected, legacy_tests: []}
-- {id: SOD-4, context: people, release: R3, status: port, level: application, title: Evaluation roles are independent,
-   given: writer W and approver A, when: A equals W, the subject, or someone the subject manages, then: rejected; appeal reviewer is independent of both,
+- {id: SOD-2, context: iam, release: R0, status: new, level: application, title: "Only owners grant privileged roles with second-owner confirmation",
+   given: "an HR manager or admin", when: "they grant Owner, Agency Admin, Finance Manager or HR Manager", then: "rejected; an Owner grant notifies all Owners and needs a second Owner when one exists",
+   legacy_tests: [test_audit.py::test_admin_cannot_downgrade_privileged_business_user], note: "legacy allowed HR to create owner accounts (Gate 1 TD-04)"}
+- {id: SOD-3, context: iam, release: R0, status: new, level: application, title: "Cannot grant what you do not hold",
+   given: "an admin without COMP", when: "they grant COMP to anyone", then: "rejected",
+   legacy_tests: []}
+- {id: SOD-4, context: people, release: R3, status: port, level: application, title: "Evaluation roles are independent",
+   given: "writer W and approver A", when: "A equals W, the subject, or someone the subject manages", then: "rejected; appeal reviewer is independent of both",
    legacy_tests: [test_intelligence.py::test_full_evaluation_lifecycle_and_visibility, test_intelligence.py::test_appeal_goes_to_independent_reviewer_and_reevaluation_preserves_original]}
-- {id: SOD-5, context: finance, release: R1, status: generalize, level: application, title: Financial terms immutable and corrections by finance manager,
-   given: an issued invoice above the tenant approval threshold, when: its creator issues it alone or a non-Finance-Manager creates a credit note, then: rejected,
+- {id: SOD-5, context: finance, release: R1, status: generalize, level: application, title: "Financial terms immutable and corrections by finance manager",
+   given: "an issued invoice above the tenant approval threshold", when: "its creator issues it alone or a non-Finance-Manager creates a credit note", then: "rejected",
    legacy_tests: [test_audit.py::test_invoice_receipts_balances_and_frozen_issued_terms]}
-- {id: SOD-6, context: ai, release: R1, status: port, level: application, title: AI and automations only propose,
-   given: an AI proposal, when: it is executed without confirmation, by another user, after 24h, or against current policy, then: execution is refused; confirmed execution runs with the confirming user's rights,
+- {id: SOD-6, context: ai, release: R1, status: port, level: application, title: "AI and automations only propose",
+   given: "an AI proposal", when: "it is executed without confirmation, by another user, after 24h, or against current policy", then: "execution is refused; confirmed execution runs with the confirming user's rights",
    legacy_tests: [test_intelligence.py::test_write_tools_only_propose_and_require_owner_confirmation, test_intelligence.py::test_recommendation_action_becomes_confirmed_proposal]}
-- {id: SOD-7, context: platform, release: R1, status: new, level: application, title: Vendor support access is tenant-approved time-boxed and visible,
-   given: a platform operator, when: they read tenant data without an approved break-glass grant or after 72h, then: no data is returned and a security event is logged, legacy_tests: []}
-- {id: SOD-8, context: portal, release: R1, status: new, level: contract, title: Client users see only their published items,
-   given: a client user of company C, when: they request another company's items, internal comments, cost fields or unpublished items, then: nothing is returned and the portal schema contains no internal fields, legacy_tests: []}
-- {id: SOD-9, context: iam, release: R0, status: new, level: application, title: Last owner cannot leave and ownership transfer needs re-authentication,
-   given: an organization with one Owner, when: that Owner leaves or demotes themselves, then: rejected; transfer requires step-up, legacy_tests: []}
+- {id: SOD-7, context: platform, release: R1, status: new, level: application, title: "Vendor support access is tenant-approved time-boxed and visible",
+   given: "a platform operator", when: "they read tenant data without an approved break-glass grant or after 72h", then: "no data is returned and a security event is logged",
+   legacy_tests: []}
+- {id: SOD-8, context: portal, release: R1, status: new, level: contract, title: "Client users see only their published items",
+   given: "a client user of company C", when: "they request another company's items, internal comments, cost fields or unpublished items", then: "nothing is returned and the portal schema contains no internal fields",
+   legacy_tests: []}
+- {id: SOD-9, context: iam, release: R0, status: new, level: application, title: "Last owner cannot leave and ownership transfer needs re-authentication",
+   given: "an organization with one Owner", when: "that Owner leaves or demotes themselves", then: "rejected; transfer requires step-up",
+   legacy_tests: []}
 # ---------------------------------------------------------------- Tenancy rules proven by Gate 4 spikes (R-rules)
-- {id: R-1, context: platform, release: R0, status: new, level: isolation, title: Row-level-security fails closed with NULLIF on reset context,
-   given: a pooled connection after a committed tenant transaction, when: a query runs without tenant context, then: it returns zero rows without error, legacy_tests: []}
-- {id: R-2, context: platform, release: R0, status: new, level: isolation, title: Tenant context is transaction-local only,
-   given: two consecutive transactions on one connection, when: the first sets tenant A, then: the second sees nothing of A; session-level SET is blocked by lint, legacy_tests: []}
-- {id: R-3, context: platform, release: R0, status: new, level: isolation, title: Composite tenant foreign keys,
-   given: tenant A context, when: a row references tenant B's parent ID, then: the insert fails on the composite FK; schema introspection finds no single-column FK between tenant tables, legacy_tests: []}
-- {id: R-4, context: platform, release: R0, status: new, level: application, title: Tenant-leading indexes and ANALYZE after bulk loads,
-   given: a bulk import, when: it completes, then: affected tables are analysed and list queries use the tenant-leading index (plan check), legacy_tests: []}
-- {id: R-5, context: platform, release: R0, status: new, level: application, title: Lists filtered in SQL with keyset pagination and query budget,
-   given: list endpoints at page sizes 10, 50 and 200, when: requested, then: query count per request is constant and results respect scope, legacy_tests: []}
-- {id: R-6, context: platform, release: R1, status: new, level: e2e, title: Bilingual PDFs render mixed-direction text correctly,
-   given: an Arabic invoice with Latin codes and Arabic-Indic digits, when: rendered, then: visual baseline matches and text extraction yields correct digits and isolated codes, legacy_tests: [test_report_pipeline.py::test_null_zero_and_multilingual_pdf]}
+- {id: R-1, context: platform, release: R0, status: new, level: isolation, title: "Row-level-security fails closed with NULLIF on reset context",
+   given: "a pooled connection after a committed tenant transaction", when: "a query runs without tenant context", then: "it returns zero rows without error",
+   legacy_tests: []}
+- {id: R-2, context: platform, release: R0, status: new, level: isolation, title: "Tenant context is transaction-local only",
+   given: "two consecutive transactions on one connection", when: "the first sets tenant A", then: "the second sees nothing of A; session-level SET is blocked by lint",
+   legacy_tests: []}
+- {id: R-3, context: platform, release: R0, status: new, level: isolation, title: "Composite tenant foreign keys",
+   given: "tenant A context", when: "a row references tenant B's parent ID", then: "the insert fails on the composite FK; schema introspection finds no single-column FK between tenant tables",
+   legacy_tests: []}
+- {id: R-4, context: platform, release: R0, status: new, level: application, title: "Tenant-leading indexes and ANALYZE after bulk loads",
+   given: "a bulk import", when: "it completes", then: "affected tables are analysed and list queries use the tenant-leading index (plan check)",
+   legacy_tests: []}
+- {id: R-5, context: platform, release: R0, status: new, level: application, title: "Lists filtered in SQL with keyset pagination and query budget",
+   given: "list endpoints at page sizes 10, 50 and 200", when: "requested", then: "query count per request is constant and results respect scope",
+   legacy_tests: []}
+- {id: R-6, context: platform, release: R1, status: new, level: e2e, title: "Bilingual PDFs render mixed-direction text correctly",
+   given: "an Arabic invoice with Latin codes and Arabic-Indic digits", when: "rendered", then: "visual baseline matches and text extraction yields correct digits and isolated codes",
+   legacy_tests: [test_report_pipeline.py::test_null_zero_and_multilingual_pdf]}
 # ---------------------------------------------------------------- New platform rules (N-rules)
-- {id: N-1, context: commercial, release: R1, status: new, level: application, title: Retainer overage billed only under terms or approved change order,
-   given: a retainer period at 110% of allowance, when: the period closes, then: overage appears on the draft invoice only if the agreement has overage terms or an approved change order covers it, legacy_tests: []}
-- {id: N-2, context: commercial, release: R1, status: new, level: domain, title: Allowance rollover follows the agreement rule,
-   given: unused allowance of 6h and a cap-of-4h rollover rule, when: the next period opens, then: exactly 4h roll over, legacy_tests: []}
-- {id: N-3, context: resourcing, release: R1, status: new, level: application, title: Approved timesheet locks entries and reopen is audited,
-   given: an approved timesheet, when: an entry is edited, then: rejected; reopening requires a reason and is audited, legacy_tests: []}
-- {id: N-4, context: portal, release: R1, status: new, level: application, title: Client approval bound to exact version,
-   given: an approval request for deliverable version 3, when: version 4 is uploaded, then: the pending request is superseded and a new request is required, legacy_tests: []}
-- {id: N-5, context: finance, release: R1, status: new, level: application, title: Gap-free invoice numbering under concurrency,
-   given: 50 invoices issued concurrently for one legal entity and series, when: issuing completes, then: numbers are unique and contiguous, legacy_tests: []}
-- {id: N-6, context: finance, release: R1, status: new, level: domain, title: Tax per line reconciles to the minor unit,
-   given: an invoice with lines on different tax codes, when: it is issued, then: line taxes sum exactly to the invoice tax total and totals snapshot the rates, legacy_tests: []}
-- {id: N-7, context: finance, release: R1, status: new, level: domain, title: FX snapshot at issue,
-   given: an invoice in USD for an EGP-based entity, when: issued, then: the rate, source and date are snapshotted and base-currency reports keep the source amount, legacy_tests: []}
-- {id: N-8, context: finance, release: R1, status: new, level: application, title: Rejected e-invoice never final and resubmission idempotent,
-   given: an invoice rejected by the tax authority, when: Finance marks it final or resubmits twice, then: final is refused and duplicate submissions are prevented, legacy_tests: []}
-- {id: N-9, context: finance, release: R1, status: new, level: application, title: Credit note limits,
-   given: an invoice with 800 remaining, when: a credit note of 900 is created or by a non-Finance-Manager, then: rejected, legacy_tests: []}
-- {id: N-10, context: finance, release: R1, status: new, level: application, title: Rebillable expense billed once,
-   given: an approved rebillable expense already on an issued invoice, when: the next invoice run executes, then: it is not billed again, legacy_tests: []}
-- {id: N-11, context: resourcing, release: R1, status: generalize, level: application, title: Tentative demand never mixed into confirmed totals,
-   given: confirmed bookings of 100h and tentative opportunity demand of 40h, when: capacity is reported, then: confirmed shows 100h and tentative 40h separately,
+- {id: N-1, context: commercial, release: R1, status: new, level: application, title: "Retainer overage billed only under terms or approved change order",
+   given: "a retainer period at 110% of allowance", when: "the period closes", then: "overage appears on the draft invoice only if the agreement has overage terms or an approved change order covers it",
+   legacy_tests: []}
+- {id: N-2, context: commercial, release: R1, status: new, level: domain, title: "Allowance rollover follows the agreement rule",
+   given: "unused allowance of 6h and a cap-of-4h rollover rule", when: "the next period opens", then: "exactly 4h roll over",
+   legacy_tests: []}
+- {id: N-3, context: resourcing, release: R1, status: new, level: application, title: "Approved timesheet locks entries and reopen is audited",
+   given: "an approved timesheet", when: "an entry is edited", then: "rejected; reopening requires a reason and is audited",
+   legacy_tests: []}
+- {id: N-4, context: portal, release: R1, status: new, level: application, title: "Client approval bound to exact version",
+   given: "an approval request for deliverable version 3", when: "version 4 is uploaded", then: "the pending request is superseded and a new request is required",
+   legacy_tests: []}
+- {id: N-5, context: finance, release: R1, status: new, level: application, title: "Gap-free invoice numbering under concurrency",
+   given: "50 invoices issued concurrently for one legal entity and series", when: "issuing completes", then: "numbers are unique and contiguous",
+   legacy_tests: []}
+- {id: N-6, context: finance, release: R1, status: new, level: domain, title: "Tax per line reconciles to the minor unit",
+   given: "an invoice with lines on different tax codes", when: "it is issued", then: "line taxes sum exactly to the invoice tax total and totals snapshot the rates",
+   legacy_tests: []}
+- {id: N-7, context: finance, release: R1, status: new, level: domain, title: "FX snapshot at issue",
+   given: "an invoice in USD for an EGP-based entity", when: "issued", then: "the rate, source and date are snapshotted and base-currency reports keep the source amount",
+   legacy_tests: []}
+- {id: N-8, context: finance, release: R1, status: new, level: application, title: "Rejected e-invoice never final and resubmission idempotent",
+   given: "an invoice rejected by the tax authority", when: "Finance marks it final or resubmits twice", then: "final is refused and duplicate submissions are prevented",
+   legacy_tests: []}
+- {id: N-9, context: finance, release: R1, status: new, level: application, title: "Credit note limits",
+   given: "an invoice with 800 remaining", when: "a credit note of 900 is created or by a non-Finance-Manager", then: "rejected",
+   legacy_tests: []}
+- {id: N-10, context: finance, release: R1, status: new, level: application, title: "Rebillable expense billed once",
+   given: "an approved rebillable expense already on an issued invoice", when: "the next invoice run executes", then: "it is not billed again",
+   legacy_tests: []}
+- {id: N-11, context: resourcing, release: R1, status: generalize, level: application, title: "Tentative demand never mixed into confirmed totals",
+   given: "confirmed bookings of 100h and tentative opportunity demand of 40h", when: "capacity is reported", then: "confirmed shows 100h and tentative 40h separately",
    legacy_tests: [test_intelligence.py::test_capacity_forecast_keeps_pipeline_speculative]}
-- {id: N-12, context: resourcing, release: R1, status: generalize, level: application, title: Approved leave reduces capacity and is never a performance signal,
-   given: approved leave of 16h, when: capacity, utilisation and performance are computed, then: capacity drops by 16h and no performance metric changes,
+- {id: N-12, context: resourcing, release: R1, status: generalize, level: application, title: "Approved leave reduces capacity and is never a performance signal",
+   given: "approved leave of 16h", when: "capacity, utilisation and performance are computed", then: "capacity drops by 16h and no performance metric changes",
    legacy_tests: [test_intelligence.py::test_approved_leave_reduces_capacity_without_performance_signal]}
-- {id: N-13, context: people, release: R1, status: new, level: application, title: Cancelling approved leave reverses ledger and restores capacity,
-   given: approved leave that deducted 2 days, when: it is cancelled by an authorised user, then: a reversing ledger entry restores 2 days and capacity returns, legacy_tests: []}
-- {id: N-14, context: people, release: R1, status: new, level: domain, title: Cross-year leave splits units per year,
-   given: leave from 30 Dec to 2 Jan, when: approved, then: ledger usage is posted to each year proportionally to counted days, legacy_tests: []}
-- {id: N-15, context: ai, release: R1, status: new, level: application, title: Forbidden AI actions cannot be registered,
-   given: the tool registry, when: a tool for pay, evaluation decisions, hiring, termination, invoices, payments or role grants is registered, then: registration fails at startup,
+- {id: N-13, context: people, release: R1, status: new, level: application, title: "Cancelling approved leave reverses ledger and restores capacity",
+   given: "approved leave that deducted 2 days", when: "it is cancelled by an authorised user", then: "a reversing ledger entry restores 2 days and capacity returns",
+   legacy_tests: []}
+- {id: N-14, context: people, release: R1, status: new, level: domain, title: "Cross-year leave splits units per year",
+   given: "leave from 30 Dec to 2 Jan", when: "approved", then: "ledger usage is posted to each year proportionally to counted days",
+   legacy_tests: []}
+- {id: N-15, context: ai, release: R1, status: new, level: application, title: "Forbidden AI actions cannot be registered",
+   given: "the tool registry", when: "a tool for pay, evaluation decisions, hiring, termination, invoices, payments or role grants is registered", then: "registration fails at startup",
    legacy_tests: [test_intelligence.py::test_ai_cannot_reach_evaluation_or_payroll_decisions]}
-- {id: N-16, context: ai, release: R2, status: new, level: application, title: Every AI-stated number traces to a source,
-   given: an AI answer or client report narrative, when: it contains a number not present in tool results or source records, then: the numeric checker blocks publication and flags the output, legacy_tests: []}
-- {id: N-17, context: analytics, release: R1, status: generalize, level: application, title: Missing inputs show unavailable never zero,
-   given: a KPI tile whose cost rates are missing, when: rendered, then: it shows unavailable with the reason, legacy_tests: []}
-- {id: N-18, context: people, release: R2, status: generalize, level: domain, title: Unassessed skills are unknown not zero,
-   given: an employee without an assessment for skill S, when: gaps are computed, then: S is unknown and not treated as a weakness,
+- {id: N-16, context: ai, release: R2, status: new, level: application, title: "Every AI-stated number traces to a source",
+   given: "an AI answer or client report narrative", when: "it contains a number not present in tool results or source records", then: "the numeric checker blocks publication and flags the output",
+   legacy_tests: []}
+- {id: N-17, context: analytics, release: R1, status: generalize, level: application, title: "Missing inputs show unavailable never zero",
+   given: "a KPI tile whose cost rates are missing", when: "rendered", then: "it shows unavailable with the reason",
+   legacy_tests: []}
+- {id: N-18, context: people, release: R2, status: generalize, level: domain, title: "Unassessed skills are unknown not zero",
+   given: "an employee without an assessment for skill S", when: "gaps are computed", then: "S is unknown and not treated as a weakness",
    legacy_tests: [test_intelligence.py::test_unassessed_skills_are_unknown_not_weaknesses]}
-- {id: N-19, context: collab, release: R1, status: new, level: application, title: Comments default to internal,
-   given: a new comment without an explicit visibility, when: saved, then: it is internal and never shown in the portal, legacy_tests: []}
-- {id: N-20, context: tenancy, release: R1, status: new, level: application, title: Organisation export needs Owner step-up and expires,
-   given: a non-Owner or an Owner without recent re-authentication, when: an organisation export is requested, then: rejected; a valid export link expires and is audited, legacy_tests: []}
-- {id: N-21, context: tenancy, release: R1, status: new, level: application, title: Effective-dated policies apply to their period,
-   given: a work-week policy changed on 1 June, when: capacity for May is recalculated, then: the May calculation uses the policy in force in May, legacy_tests: []}
-- {id: N-22, context: crm, release: R1, status: port, level: application, title: Imports are all-or-nothing with per-row errors,
-   given: a CSV of 100 rows where row 57 is invalid, when: imported, then: no rows are saved and row 57's error is reported,
+- {id: N-19, context: collab, release: R1, status: new, level: application, title: "Comments default to internal",
+   given: "a new comment without an explicit visibility", when: "saved", then: "it is internal and never shown in the portal",
+   legacy_tests: []}
+- {id: N-20, context: tenancy, release: R1, status: new, level: application, title: "Organisation export needs Owner step-up and expires",
+   given: "a non-Owner or an Owner without recent re-authentication", when: "an organisation export is requested", then: "rejected; a valid export link expires and is audited",
+   legacy_tests: []}
+- {id: N-21, context: tenancy, release: R1, status: new, level: application, title: "Effective-dated policies apply to their period",
+   given: "a work-week policy changed on 1 June", when: "capacity for May is recalculated", then: "the May calculation uses the policy in force in May",
+   legacy_tests: []}
+- {id: N-22, context: crm, release: R1, status: port, level: application, title: "Imports are all-or-nothing with per-row errors",
+   given: "a CSV of 100 rows where row 57 is invalid", when: "imported", then: "no rows are saved and row 57's error is reported",
    legacy_tests: [test_platform.py::test_import_validation_rolls_back_all_rows]}
-- {id: N-23, context: iam, release: R0, status: new, level: application, title: Step-up re-authentication for privileged actions,
-   given: a session authenticated 20 minutes ago, when: a privileged grant, export, break-glass approval, token creation or ownership transfer is attempted, then: auth.step_up_required is returned, legacy_tests: []}
-- {id: N-24, context: migration, release: R1, status: new, level: application, title: Legacy migration accounts for every row and is deterministic,
-   given: a copy of a legacy database, when: the migration transform and validation run twice, then: every source row is migrated, archived, excluded or rejected with reason and outputs are byte-identical, legacy_tests: []}
+- {id: N-23, context: iam, release: R0, status: new, level: application, title: "Step-up re-authentication for privileged actions",
+   given: "a session authenticated 20 minutes ago", when: "a privileged grant, export, break-glass approval, token creation or ownership transfer is attempted", then: "auth.step_up_required is returned",
+   legacy_tests: []}
+- {id: N-24, context: migration, release: R1, status: new, level: application, title: "Legacy migration accounts for every row and is deterministic",
+   given: "a copy of a legacy database", when: "the migration transform and validation run twice", then: "every source row is migrated, archived, excluded or rejected with reason and outputs are byte-identical",
+   legacy_tests: []}

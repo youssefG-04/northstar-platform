@@ -22,13 +22,20 @@ ALLOWED_HOSTS: list[str] = [h for h in env("DJANGO_ALLOWED_HOSTS", "").split(","
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "kernel",
+    "contexts.tenancy",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "kernel.middleware.TenantTransactionMiddleware",
 ]
+
+# Tenancy kernel (S0.3). The resolver maps an authenticated request to its organization; S0.4 adds membership-based
+# resolution. NS_APP_DB_ROLE is the NOBYPASSRLS role that the grants migration gives DML on owner-created tables.
+NS_TENANT_RESOLVER = "kernel.middleware.no_tenant"
+NS_APP_DB_ROLE = env("NS_APP_DB_ROLE", "ns_app")
 
 ROOT_URLCONF = "northstar.urls"
 WSGI_APPLICATION = "northstar.wsgi.application"

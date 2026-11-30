@@ -42,10 +42,16 @@ jobs:
       - name: G-PR-1 format and lint
         working-directory: backend
         run: uv run ruff format --check . && uv run ruff check .
+      - name: G-PR-7 module boundaries (import-linter)
+        working-directory: backend
+        run: uv run lint-imports --no-cache
+      - name: G-PR-10 migrations match models
+        working-directory: backend
+        run: DJANGO_SETTINGS_MODULE=northstar.settings.test uv run python manage.py makemigrations --check --dry-run
       - name: G-PR-2 types (mypy strict)
         working-directory: backend
         run: uv run mypy .
-      - name: G-PR-3 tests
+      - name: G-PR-3/5/7 tests as the application role (unit, isolation R-1..R-5, architecture)
         working-directory: backend
         run: uv run pytest
       - name: G-PR-11 dependency audit

@@ -13,6 +13,8 @@ errors += [f'duplicate id {i}' for i, n in ids.items() if n > 1]
 for r in cat:
     for f in REQ:
         if f not in r or r[f] in (None, ''): errors.append(f'{r.get("id")}: missing {f}')
+    extra = set(r) - set(REQ) - {'note'}
+    if extra: errors.append(f'{r.get("id")}: unknown keys {sorted(map(str, extra))} (unquoted comma in a flow mapping?)')
     if r.get('status') not in {'port', 'generalize', 'new', 'retired'}: errors.append(f'{r["id"]}: bad status {r.get("status")}')
     if r.get('release') not in {'R0', 'R1', 'R2', 'R3', 'none'}: errors.append(f'{r["id"]}: bad release {r.get("release")}')
     if (r.get('status') == 'retired') != (r.get('release') == 'none'): errors.append(f'{r["id"]}: retired rules (only) have release none')

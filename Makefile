@@ -1,7 +1,7 @@
 # Local equivalents of the CI quality gates (docs/quality/QUALITY_GATES.md). Requires: uv, Node 22+/24, Docker.
 UV ?= uv
 PNPM ?= corepack pnpm
-.PHONY: up down backend-install backend-lint backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
 up:            ## start local Postgres 17 / Valkey / MinIO / ElasticMQ
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -10,8 +10,10 @@ down:
 
 backend-install:
 	cd backend && $(UV) sync --frozen
-backend-lint:      ## G-PR-1
-	cd backend && $(UV) run ruff format --check . && $(UV) run ruff check .
+backend-lint:      ## G-PR-1 + G-PR-7 import boundaries
+	cd backend && $(UV) run ruff format --check . && $(UV) run ruff check . && $(UV) run lint-imports --no-cache
+backend-migrations: ## G-PR-10 (models and migrations agree)
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.test $(UV) run python manage.py makemigrations --check --dry-run
 backend-types:     ## G-PR-2
 	cd backend && $(UV) run mypy .
 backend-test:      ## G-PR-3/4 (needs Postgres: make up)
@@ -37,4 +39,4 @@ semgrep:           ## G-PR-11 (SAST, custom rules)
 catalogue:         ## G-PR-6 (catalogue valid + enforced rules have tests)
 	$(UV) run --project backend python docs/quality/check_catalogue.py && $(UV) run --project backend python docs/quality/check_rule_coverage.py
 
-ci: backend-lint backend-types backend-test backend-audit frontend-lint frontend-types frontend-test frontend-build semgrep-test semgrep catalogue
+ci: backend-lint backend-migrations backend-types backend-test backend-audit frontend-lint frontend-types frontend-test frontend-build semgrep-test semgrep catalogue

@@ -17,6 +17,7 @@ dev = [
     "django-stubs[compatible-mypy]>=5.2,<5.3",
     "pip-audit==2.10.1",
     "pyyaml>=6.0.3",
+    "import-linter==2.17",
 ]
 
 [tool.uv]
@@ -33,6 +34,7 @@ ignore = ["S101"]  # assert is the pytest idiom
 [tool.ruff.lint.per-file-ignores]
 "*/settings/dev.py" = ["S105"]
 "*/settings/test.py" = ["S105"]
+"*/migrations/*" = ["RUF012"]  # Django migration class attributes
 
 [tool.mypy]
 strict = true
@@ -45,4 +47,20 @@ django_settings_module = "northstar.settings.test"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "northstar.settings.test"
 addopts = "-q --strict-markers"
+filterwarnings = ["error"]
 testpaths = ["tests"]
+
+[tool.importlinter]
+root_packages = ["kernel", "contexts", "northstar", "tests"]
+
+[[tool.importlinter.contracts]]
+name = "Kernel does not depend on bounded contexts, the composition root or tests"
+type = "forbidden"
+source_modules = ["kernel"]
+forbidden_modules = ["contexts", "northstar", "tests"]
+
+[[tool.importlinter.contracts]]
+name = "Production code never imports test code"
+type = "forbidden"
+source_modules = ["kernel", "contexts", "northstar"]
+forbidden_modules = ["tests"]
