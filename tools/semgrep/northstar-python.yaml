@@ -1,0 +1,116 @@
+rules:
+  - id: ns-tenant-context-session-level
+    message: >-
+      Tenant context must be transaction-local (spike rule R-2): use
+      SELECT set_config('app.org_id', %s, true) inside a transaction. A session-level SET leaked 5,000 rows in spike S1.10.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern-regex: (?i)["']\s*SET\s+(SESSION\s+)?app\.org_id
+      - pattern-regex: (?i)set_config\(\s*'app\.org_id'\s*,[^)]*,\s*false\s*\)
+  - id: ns-sql-string-building
+    message: >-
+      SQL built with string formatting. Use parameters (cursor.execute(sql, params)) or the ORM; dynamic identifiers only via an allowlist.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.execute($Q, ...)
+              - pattern: $C.executemany($Q, ...)
+              - pattern: $M.objects.raw($Q, ...)
+          - metavariable-pattern:
+              metavariable: $Q
+              pattern-either:
+                - pattern: f"..."
+                - pattern: '"..." % $X'
+                - pattern: '"..." + $X'
+                - pattern: '$X + "..."'
+                - pattern: '"...".format(...)'
+      - pattern: $M.objects.extra(...)
+      - pattern: $Q.extra(...)
+  - id: ns-bypassrls-usage
+    message: BYPASSRLS is reserved for ns_owner/ns_maint roles in reviewed migrations (MULTI_TENANCY_DESIGN §3.1). Requires security review.
+    severity: WARNING
+    languages: [python]
+    pattern-regex: (?i)\b(CREATE|ALTER)\s+ROLE\b[^\n"']*\bBYPASSRLS\b
+  - id: ns-mark-safe
+    message: mark_safe/format_html with interpolation bypasses escaping (XSS). Render through templates with autoescape or the sanitizer.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: django.utils.safestring.mark_safe(...)
+      - pattern: mark_safe(...)
+      - pattern: django.utils.html.format_html(f"...", ...)
+  - id: ns-csrf-exempt
+    message: CSRF protection must not be disabled for cookie-authenticated endpoints (SECURITY_ARCHITECTURE §4). Token-auth webhooks use signature verification instead.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: |
+          @csrf_exempt
+          def $F(...): ...
+      - pattern: |
+          @django.views.decorators.csrf.csrf_exempt
+          def $F(...): ...
+  - id: ns-outbound-http-without-timeout
+    message: Outbound HTTP calls must set a timeout (availability, SSRF containment); integrations go through the egress proxy client.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.$M(...)
+              - pattern: httpx.$M(...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: '^(get|post|put|patch|delete|request|head)$'
+          - pattern-not: requests.$M(..., timeout=$T, ...)
+          - pattern-not: httpx.$M(..., timeout=$T, ...)
+      - patterns:
+          - pattern: urllib.request.urlopen(...)
+          - pattern-not: urllib.request.urlopen(..., timeout=$T, ...)
+  - id: ns-unsafe-deserialization
+    message: Unsafe deserialization (pickle / yaml.load without SafeLoader) of untrusted data.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - patterns:
+          - pattern: yaml.load(...)
+          - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+  - id: ns-sensitive-logging
+    message: Do not log secrets or personal data (SECURITY_ARCHITECTURE §6, ADR-0012). Log opaque IDs only.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - patterns:
+          - pattern: $L.$LVL(..., $X, ...)
+          - metavariable-regex:
+              metavariable: $LVL
+              regex: '^(debug|info|warning|error|exception|critical)$'
+          - metavariable-regex:
+              metavariable: $X
+              regex: '(?i).*(password|passwd|secret|token|api_key|national_id|salary).*'
+      - patterns:
+          - pattern: print(..., $X, ...)
+          - metavariable-regex:
+              metavariable: $X
+              regex: '(?i).*(password|passwd|secret|token|api_key|national_id|salary).*'
+  - id: ns-ai-forced-tool-choice
+    message: >-
+      Forced tool_choice ("any"/"tool") returns HTTP 400 on Claude Opus 5.5 (AI_GOVERNANCE §2). Use tool_choice auto with strict tools,
+      or structured outputs (output_config.format).
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: '$F(..., tool_choice={"type": "any", ...}, ...)'
+      - pattern: '$F(..., tool_choice={"type": "tool", ...}, ...)'
+  - id: ns-debug-enabled
+    message: DEBUG must never be enabled in deployable settings modules.
+    severity: ERROR
+    languages: [python]
+    paths:
+      exclude: ["*/settings/dev.py", "*/settings/test.py"]
+    pattern: DEBUG = True

@@ -1,0 +1,119 @@
+# Quality gates (docs/quality/QUALITY_GATES.md). Third-party actions are pinned by commit SHA (ST-SCA-03).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (lint, types, tests, SCA)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres_ci
+          POSTGRES_DB: northstar
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      NS_DB_HOST: 127.0.0.1
+      NS_DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create database roles (MULTI_TENANCY_DESIGN §3.1)
+        env:
+          PGPASSWORD: postgres_ci
+        run: psql -h 127.0.0.1 -U postgres -d northstar -v ON_ERROR_STOP=1 -f infra/postgres-init/01-roles.sql
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - name: Install (locked)
+        working-directory: backend
+        run: uv sync --frozen
+      - name: G-PR-1 format and lint
+        working-directory: backend
+        run: uv run ruff format --check . && uv run ruff check .
+      - name: G-PR-2 types (mypy strict)
+        working-directory: backend
+        run: uv run mypy .
+      - name: G-PR-3 tests
+        working-directory: backend
+        run: uv run pytest
+      - name: G-PR-11 dependency audit
+        working-directory: backend
+        run: uv export --frozen --no-hashes --format requirements-txt -o .venv/audit-requirements.txt && uv run pip-audit -r .venv/audit-requirements.txt --strict
+
+  frontend:
+    name: frontend (lint, format, types, tests, build, SCA)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: G-PR-1 lint and format
+        run: pnpm -r lint && pnpm format:check
+      - name: G-PR-2 typecheck
+        run: pnpm -r typecheck
+      - name: G-PR-3 tests
+        run: pnpm -r test
+      - name: Build
+        run: pnpm -r build
+      - name: G-PR-11 dependency audit
+        run: pnpm audit
+
+  security:
+    name: security (SAST custom rules, secrets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - name: Semgrep custom rules self-test (14/14)
+        run: uvx semgrep@1.187.0 --test --metrics=off tools/semgrep
+      - name: G-PR-11 Semgrep scan
+        run: >-
+          uvx semgrep@1.187.0 --metrics=off --error
+          --config tools/semgrep/northstar-python.yaml --config tools/semgrep/northstar-frontend.yaml
+          backend frontend/apps frontend/packages --exclude .venv --exclude node_modules --exclude dist
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  quality:
+    name: quality (rule catalogue, rule coverage)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - name: G-PR-6 catalogue valid and doc references resolve
+        run: uv run --project backend python docs/quality/check_catalogue.py
+      - name: G-PR-6 enforced rules have tests
+        run: uv run --project backend python docs/quality/check_rule_coverage.py

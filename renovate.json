@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "rangeStrategy": "pin",
+  "labels": ["dependencies"],
+  "packageRules": [
+    { "matchManagers": ["github-actions"], "groupName": "github actions" },
+    { "matchPackageNames": ["django"], "allowedVersions": "<5.3", "description": "Stay on the 5.2 LTS line until the planned LTS upgrade (IMPLEMENTATION_ROADMAP §2)" },
+    { "matchPackageNames": ["typescript"], "allowedVersions": "<6.1", "description": "typescript-eslint supports < 6.1 (IMPLEMENTATION_ROADMAP §2)" }
+  ]
+}

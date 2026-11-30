@@ -1,0 +1,28 @@
+# Architecture decision records
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](ADR-0001-record-architecture-decisions.md) | Record architecture decisions | Accepted (proposal) |
+| [0002](ADR-0002-modular-monolith.md) | Modular monolith first | Accepted (proposal) |
+| [0003](ADR-0003-backend-python-django.md) | Backend: Python + Django + Django Ninja | Accepted (proposal) |
+| [0004](ADR-0004-frontend-react-spa.md) | Frontend: React + TypeScript SPA | Accepted (proposal) |
+| [0005](ADR-0005-postgresql-system-of-record.md) | PostgreSQL as the system of record | Accepted (proposal) |
+| [0006](ADR-0006-multi-tenancy-strategy.md) | Multi-tenancy: shared schema + row-level security + cells | Accepted (proposal) |
+| [0007](ADR-0007-background-jobs-and-events.md) | Jobs (Celery + SQS), outbox, scheduling | Accepted (proposal) |
+| [0008](ADR-0008-cache-and-rate-limiting.md) | Valkey for cache and rate limits | Accepted (proposal) |
+| [0009](ADR-0009-file-storage.md) | S3 file storage with scanning and signed URLs | Accepted (proposal) |
+| [0010](ADR-0010-cloud-hosting-and-cells.md) | AWS with regional cells | Accepted (proposal), legal dependency |
+| [0011](ADR-0011-ci-cd-and-quality-gates.md) | CI/CD and quality gates | Accepted (proposal) |
+| [0012](ADR-0012-observability.md) | Observability | Accepted (proposal) |
+| [0013](ADR-0013-identity-and-authentication.md) | Identity: Django + allauth, MFA; SSO in R3 | Accepted (proposal) |
+| [0014](ADR-0014-authorization-policy-layer.md) | Authorization policy layer | Accepted (proposal) |
+| [0015](ADR-0015-ai-integration.md) | AI integration | Accepted (proposal) |
+| [0016](ADR-0016-search.md) | PostgreSQL full-text search first | Accepted (proposal) |
+| [0017](ADR-0017-analytics-and-read-models.md) | Analytics read models | Accepted (proposal) |
+| [0018](ADR-0018-integrations-buy-vs-build.md) | Integrations: buy or partner vs build | Accepted (proposal), vendors pending |
+| [0019](ADR-0019-api-style.md) | REST + OpenAPI | Accepted (proposal) |
+| [0020](ADR-0020-internationalization.md) | Arabic/English and RTL | Accepted (proposal) |
+| [0021](ADR-0021-money-time-and-numbers.md) | Money, time and numbers | Accepted (proposal) |
+| [0022](ADR-0022-legacy-codebase-disposition.md) | Legacy codebase disposition | Accepted (proposal) |
+
+"Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

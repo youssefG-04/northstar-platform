@@ -1,0 +1,36 @@
+rules:
+  - id: ns-dangerously-set-inner-html
+    message: Raw HTML only through the <SanitizedHtml> component (FRONTEND_ARCHITECTURE §12).
+    severity: ERROR
+    languages: [typescript, javascript]
+    patterns:
+      - pattern: <$EL dangerouslySetInnerHTML={...} />
+      - metavariable-regex:
+          metavariable: $EL
+          regex: '^(?!SanitizedHtml$).*'
+  - id: ns-inner-html-assignment
+    message: Direct innerHTML/outerHTML assignment bypasses React escaping and Trusted Types (legacy TD-13 pattern).
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: $E.innerHTML = $V
+      - pattern: $E.outerHTML = $V
+      - pattern: $E.insertAdjacentHTML(...)
+  - id: ns-token-in-localstorage
+    message: Never store credentials or tokens in web storage; sessions are HttpOnly cookies (FRONTEND_ARCHITECTURE §12).
+    severity: ERROR
+    languages: [typescript, javascript]
+    patterns:
+      - pattern-either:
+          - pattern: localStorage.setItem($K, ...)
+          - pattern: sessionStorage.setItem($K, ...)
+      - metavariable-regex:
+          metavariable: $K
+          regex: '(?i).*(token|session|auth|password|secret).*'
+  - id: ns-eval
+    message: eval/new Function are forbidden (CSP and injection risk).
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)

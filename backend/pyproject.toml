@@ -1,0 +1,48 @@
+[project]
+name = "northstar-backend"
+version = "0.1.0"
+description = "Northstar agency operating system - backend (modular monolith, ADR-0002/0003)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django==5.2.19",
+    "django-ninja==1.8.0",
+    "psycopg[binary]==3.3.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "ruff==0.17.6",
+    "django-stubs[compatible-mypy]>=5.2,<5.3",
+    "pip-audit==2.10.1",
+    "pyyaml>=6.0.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "RUF", "PT"]
+ignore = ["S101"]  # assert is the pytest idiom
+
+[tool.ruff.lint.per-file-ignores]
+"*/settings/dev.py" = ["S105"]
+"*/settings/test.py" = ["S105"]
+
+[tool.mypy]
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["^\\.venv/"]
+
+[tool.django-stubs]
+django_settings_module = "northstar.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "northstar.settings.test"
+addopts = "-q --strict-markers"
+testpaths = ["tests"]

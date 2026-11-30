@@ -1,0 +1,12 @@
+"""Local development: Postgres from infra/docker-compose.yml on 127.0.0.1:5433."""
+
+import os
+
+os.environ.setdefault("DJANGO_SECRET_KEY", "dev-only-not-a-secret")
+os.environ.setdefault("NS_DB_PASSWORD", "ns_app_dev")
+os.environ.setdefault("NS_DB_OWNER_PASSWORD", "ns_owner_dev")
+
+from .base import *  # noqa: F403
+
+DEBUG = True
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]

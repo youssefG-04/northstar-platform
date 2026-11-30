@@ -1,0 +1,266 @@
+# Design system — "Northstar DS" (foundations)
+
+The principles come from [UX_RESEARCH.md §6](UX_RESEARCH.md). Components are specified in [FRONTEND_COMPONENT_SPECIFICATION.md](FRONTEND_COMPONENT_SPECIFICATION.md).
+
+The tokens are **code-first**: one source of truth, in JSON with the Style Dictionary format. It generates:
+
+- CSS custom properties;
+- the Tailwind theme (logical properties only);
+- the Figma variables library.
+
+**Verification status:**
+
+- **Colour:** all text and UI-boundary pairs in §2 were checked with [checks/contrast_check.py](checks/contrast_check.py): **36/36 pass WCAG AA** (run 29 Nov 2026).
+- **Charts:** the chart palette in §8 was validated with the data-visualization validator against our surfaces. All hard checks pass in both modes; there is one light-mode contrast warning that triggers the relief rule.
+- **Typography:** still to be tested with users (U4).
+
+## 1. Brand stance
+
+The look is calm, precise and professional: a neutral canvas, with one brand accent (violet) used **for actions and focus only**. This continues the legacy's charcoal-and-lavender identity in an accessible form.
+
+Colour is semantic; decoration is minimal. Data and status carry the colour, not chrome.
+
+## 2. Colour tokens
+
+Token names are semantic (`color.text.primary`), never raw (`gray-900`). Components reference semantic tokens only.
+
+### 2.1 Light theme
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `bg.page` | `#F7F7F5` | App background |
+| `bg.surface` | `#FFFFFF` | Cards, panels, grid rows, chart surface |
+| `bg.subtle` | `#F1F0EC` | Zebra rows, side panels, input-group addons |
+| `border.default` | `#E2E1DC` | Dividers, card outlines (decorative) |
+| `border.input` | `#8A8880` | Form-control boundaries (3.55:1 ✓ WCAG 1.4.11) |
+| `text.primary` | `#18181B` | Body, headings (17.72:1) |
+| `text.secondary` | `#52514E` | Secondary labels (7.94:1) |
+| `text.muted` | `#6B6A65` | Meta and help text (5.42:1 surface, 5.05:1 page) |
+| `text.disabled` | `#A1A09A` | Disabled text (exempt from contrast; never the only state cue) |
+| `brand.primary` | `#5B47D6` | Primary buttons, selected nav, focus ring (white text 6.33:1) |
+| `brand.hover` | `#4B39BF` | Hover and pressed (white text 7.96:1); brand-coloured text and links (7.96:1) |
+| `brand.subtle` | `#EEEBFC` | Selected rows and tabs (brand text on it 6.80:1) |
+| `focus.ring` | `#5B47D6` | 2px ring + 2px offset (6.33:1 surface; 5.90:1 page) |
+| `success.text` / `success.bg` | `#0F6B33` / `#E7F5EC` | 5.89:1 |
+| `warning.text` / `warning.bg` | `#7A4E00` / `#FFF4DB` | 6.59:1 |
+| `danger.text` / `danger.bg` | `#B42318` / `#FDECEA` | 5.75:1 (danger text on surface 6.57:1) |
+| `danger.solid` | `#C4321F` | Destructive buttons (white text 5.49:1) |
+| `info.text` / `info.bg` | `#1F5FAD` / `#E8F1FC` | 5.58:1 |
+
+### 2.2 Dark theme
+
+Dark is a **selected** palette, not an automatic inversion.
+
+| Token | Value | Check |
+| --- | --- | --- |
+| `bg.page` | `#0F0F0E` | — |
+| `bg.surface` | `#1A1A19` | Chart surface |
+| `bg.subtle` | `#242422` | — |
+| `border.default` | `#2E2E2B` | Decorative |
+| `border.input` | `#6E6D66` | 3.35:1 ✓ |
+| `text.primary` | `#F0EFEC` | 15.15:1 |
+| `text.secondary` | `#C3C2B7` | 9.72:1 |
+| `text.muted` | `#9A998F` | 6.08:1 surface / 6.69:1 page / 5.43:1 subtle |
+| `brand.primary` | `#9A8CF2` | Button background with **dark** text `#0F0F0E` (6.76:1); focus ring 6.14:1 |
+| `brand.text` | `#B3A8F7` | 8.18:1 |
+| `success.text` / `success.bg` | `#4CC27A` / `#11291A` | 6.86:1 (7.72:1 on surface) |
+| `warning.text` / `warning.bg` | `#F0B429` / `#2E2309` | 8.28:1 |
+| `danger.text` / `danger.bg` | `#F4796E` / `#331614` | 6.17:1 |
+| `info.text` / `info.bg` | `#74AEF2` / `#10223A` | 6.92:1 |
+
+**Rule:** a new colour pair must be added to `checks/contrast_check.py` and pass in CI before it can be used.
+
+### 2.3 Status semantics (UI)
+
+| Meaning | Token family | Icon | Examples |
+| --- | --- | --- | --- |
+| Done / healthy / accepted | success | check-circle | Invoice paid, e-invoice accepted, timesheet approved |
+| Attention / due soon / near limit | warning | alert-triangle | Retainer 80%, due in 2 days |
+| Blocked / failed / over limit | danger | x-octagon | E-invoice rejected, budget 110%, overdue |
+| Informational / in progress | info | info / clock | Submitted, syncing |
+| Neutral / draft | text.secondary on bg.subtle | circle-dashed | Draft, not sent |
+
+**A status is never shown by colour alone.** Every status badge has an icon **and** a text label (WCAG 1.4.1).
+
+## 3. Typography
+
+| Item | Decision |
+| --- | --- |
+| Families (proposal, **to confirm in type test U4**) | **IBM Plex Sans Arabic** and **IBM Plex Sans** (SIL Open Font License; designed as one superfamily, so the Arabic and Latin share proportions and weights) |
+| Alternatives in the test | Noto Sans Arabic UI + Noto Sans (recommended for UI controls); Readex Pro (designed around Arabic legibility research) |
+| Fallback stack | `"IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, "Segoe UI", "Noto Sans Arabic", sans-serif` |
+| Figures | **Tabular numerals** (`font-variant-numeric: tabular-nums`) in grids, money, time and KPI tiles; proportional in prose |
+| Weights | 400 regular, 500 medium (UI labels), 600 semibold (headings, emphasis). No more than three |
+| PDFs | The same families embedded (spike R-6), so documents match the UI |
+
+**Type scale** (rem; base 16 px):
+
+| Token | Latin size / line-height | Arabic size / line-height | Use |
+| --- | --- | --- | --- |
+| `text.xs` | 12 / 16 | 13 / 20 | Meta, grid secondary line (avoid for essential content) |
+| `text.sm` | 13 / 18 | 14 / 22 | Dense grids, form help |
+| `text.md` | 14 / 20 | 15 / 24 | **Default UI text** |
+| `text.lg` | 16 / 24 | 17 / 28 | Reading content, portal default |
+| `heading.sm` | 16 / 22, 600 | 17 / 26 | Card titles |
+| `heading.md` | 20 / 28, 600 | 21 / 32 | Page section titles |
+| `heading.lg` | 24 / 32, 600 | 25 / 36 | Page titles |
+| `display` | 32 / 40, 600 | 32 / 44 | KPI hero numbers only |
+
+Arabic is set one step larger, with taller line-height, because Arabic counters are smaller and its ascenders and descenders are deeper (UX_RESEARCH §2). This is applied automatically under `:lang(ar)`.
+
+## 4. Space, layout and density
+
+- **Spacing scale** (4 px base): `0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64`. Components use tokens `space.1…space.11`.
+- **Breakpoints:** `sm 640`, `md 768`, `lg 1024`, `xl 1280`, `2xl 1536`. The layout reflows at `md` (sidebar becomes a drawer) and `sm` (bottom tab bar on PWA).
+- **Grid:** a 12-column fluid content grid, with 24 px gutters at ≥ `lg` and 16 px below. Maximum content width is 1440 px for reading pages; planners and grids use the full width.
+- **Density modes** (per user):
+
+  | Mode | Row height | Control height |
+  | --- | --- | --- |
+  | Comfortable (default) | 44 px | 36 px |
+  | Compact (grids and planners) | 36 px | 32 px |
+
+  Target size never goes below **24 × 24 px** (WCAG 2.5.8).
+- **Container-aware components:** tables and charts respond to their **container** width, not the viewport. This fixes the legacy global table `min-width` defect.
+
+## 5. Shape, elevation and borders
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `radius.sm` | 4 px | Inputs, badges, chart bar ends (dataviz mark spec) |
+| `radius.md` | 8 px | Cards, buttons, menus |
+| `radius.lg` | 12 px | Dialogs, drawers, portal cards |
+| `elevation.0` | none, plus `border.default` | Flat surfaces (default) |
+| `elevation.1` | `0 1px 2px rgb(0 0 0 / .06)` | Raised cards, sticky headers |
+| `elevation.2` | `0 4px 12px rgb(0 0 0 / .10)` | Menus, popovers |
+| `elevation.3` | `0 12px 32px rgb(0 0 0 / .16)` | Dialogs, command palette |
+
+In dark mode, elevation is expressed with lighter surfaces (`bg.subtle`) plus a hairline border `rgba(255,255,255,.10)` rather than shadows.
+
+## 6. Motion
+
+- **Durations:** `fast` 120 ms (hover, press), `base` 200 ms (menus, toasts), `slow` 300 ms (drawers, dialogs). Easing is `cubic-bezier(.2,0,0,1)` (standard).
+- Motion explains spatial change only, never decorates.
+- `prefers-reduced-motion` turns transitions into fades or instant changes.
+- **No motion on data refresh:** numbers update in place, without counting animations, because financial values must not "tick".
+
+## 7. Iconography
+
+- **Set:** [Lucide](https://lucide.dev) (ISC licence), 1.5 px stroke at 16 and 20 px; 24 px for mobile tab icons.
+- **Mirroring registry:** each icon has `mirror: boolean`, default **false**.
+  - **Mirror:** back and forward arrows, chevrons used as "next"/"previous", undo and redo, indent and outdent, list-bullet and text-align icons, "send", and directional progress.
+  - **Never mirror:** clock, refresh (clockwise), media play, checkmarks, brand logos, charts, currency, the physical keyboard.
+
+  The rules follow Material bidirectionality and Wikimedia Codex (UX_RESEARCH §2).
+- Icons always pair with a visible label or an accessible name. Icon-only buttons have tooltips and `aria-label`.
+
+## 8. Data-visualization tokens and rules
+
+These are produced with the data-visualization method. The palette is the validated reference instance, re-validated against **our** surfaces.
+
+**Categorical palette** (fixed order, never cycled):
+
+| Slot | Light | Dark |
+| --- | --- | --- |
+| 1 blue | `#2a78d6` | `#3987e5` |
+| 2 orange | `#eb6834` | `#d95926` |
+| 3 aqua | `#1baf7a` | `#199e70` |
+| 4 yellow | `#eda100` | `#c98500` |
+| 5 magenta | `#e87ba4` | `#d55181` |
+| 6 green | `#008300` | `#0ca30c` |
+| 7 violet | `#6250d6` | `#9085e9` |
+| 8 red | `#e34948` | `#e66767` |
+
+**Validator results:**
+
+| Check | Light (surface `#FFFFFF`) | Dark (surface `#1A1A19`) |
+| --- | --- | --- |
+| Lightness band | PASS | PASS |
+| Chroma floor | PASS | PASS |
+| CVD separation, worst adjacent | PASS, ΔE 9.1 | PASS, ΔE 8.4 |
+| Normal-vision floor | PASS, ΔE 19.6 | PASS, ΔE 19.3 |
+| Contrast vs surface | **WARN**: aqua 2.82, yellow 2.17, magenta 2.69 below 3:1 | PASS, all ≥ 3:1 |
+
+**The light warning is binding:** every chart ships **visible direct labels or a table view**. We require both, as described below.
+
+**Rules:**
+
+- **Series limits:**
+  - At most **8** series on adjacent-pair forms (bars, stacks, lines).
+  - Scatter, bubble and small multiples are capped at **3** series (all-pairs validation). Beyond that, fold into "Other" or facet.
+- **Colour follows the entity**, for example a client keeps its colour across filters.
+- **Sequential** encoding uses a single blue ramp (100→700). **Diverging** uses blue ↔ red with a neutral grey midpoint (light `#F0EFEC`, dark `#383835`).
+- **Chart status colours are reserved** (good `#0ca30c`, warning `#fab219`, serious `#ec835a`, critical `#d03b3b`). They are never used as a series colour, and always come with an icon and label.
+- **Marks:** thin marks; 4 px rounded data-ends anchored to the baseline; 2 px lines; markers ≥ 8 px; a 2 px surface gap between adjacent fills; hairline gridlines; **one y-axis only** (no dual-axis charts).
+- **Text** in charts uses text tokens, never the series colour.
+- **Interaction and accessibility:**
+  - Every chart has a hover or focus tooltip, a legend when it has ≥ 2 series (with direct labels when ≤ 4), and a **"View as table"** toggle.
+  - A texture fill (45° and 135°) is available for print, forced-colours mode and the accessibility setting.
+- **KPI tiles:**
+  - The value uses `display` size with tabular numerals.
+  - Compact formatting applies above 6 digits (for example `1.2M`, `١٫٢ مليون`), with the full value in a tooltip.
+  - A delta shows vs the previous period, with an arrow icon plus colour plus sign.
+  - Long values never wrap; they shrink one step, then abbreviate. This fixes the legacy KPI wrap defect.
+- **RTL charts:** time runs right-to-left in Arabic, pending test U3. The y-axis sits at the logical start.
+
+## 9. Theming and tenant branding
+
+- **Themes:** light, dark and system (user preference).
+- **Tenant branding** applies to the **portal and documents only**: logo plus one accent colour.
+  - The accent is accepted only if it achieves ≥ 4.5:1 with its on-colour text and ≥ 3:1 against the surface. The settings UI computes this and auto-adjusts (darken or lighten) with a preview.
+  - Brand colour never replaces semantic status colours.
+- **Staff app:** Northstar brand only. This keeps one consistent product across tenants and lowers support cost.
+
+## 10. Content and voice
+
+- **Voice:** clear, calm, specific. Say what happened and what to do next. Errors: "We couldn't issue this invoice because the tax code is inactive. Choose an active tax code." Never blame the user.
+- **Bilingual:** Arabic copy is written by native writers in Modern Standard Arabic, with an agency-friendly tone, not literal translation. Technical brand terms (Instagram, ROAS) stay in Latin script where agencies use them that way.
+- **Numbers and money:** always with currency (`EGP 89,718.00` / `٨٩٬٧١٨٫٠٠ ج.م`). Use the user's digit preference. Never mix currencies in one total.
+- **Dates:**
+  - Relative for recent activity ("2h ago").
+  - Absolute for deadlines and finance ("30 Nov 2026").
+  - Optional Hijri secondary display.
+- **Empty states** say what this place is for and offer the first action. **Never show sample data as if it were real**, a principle inherited from the legacy rules.
+
+## 11. Accessibility baseline (WCAG 2.2 AA)
+
+- Contrast per §2 (CI-checked).
+- Visible focus: a 2 px `focus.ring` with offset, **never removed**.
+- Focus is not obscured by sticky elements: scroll padding equals the sticky header height (2.4.11).
+- Keyboard access to everything; roving tab index in grids and planners; documented shortcuts; no keyboard traps.
+- Every drag has a single-pointer and keyboard alternative: a "Move to…" menu and arrow keys (2.5.7).
+- Targets are at least 24 × 24 px (2.5.8).
+- Forms: visible labels (no placeholder-only fields); errors linked with `aria-describedby`; an error summary on submit.
+- Authentication: passkeys and password managers supported, paste allowed, no cognitive tests (3.3.8).
+- Status messages use `aria-live` regions. Toasts don't steal focus.
+- Language: `lang` on the root and on mixed-language fragments; `dir` set correctly.
+
+## 12. RTL rules
+
+1. Logical properties only (lint-enforced): `margin-inline-start`, `inset-inline-end`, `text-align: start`.
+2. Layout mirrors: sidebar on the right, back arrows point right, progress fills right → left.
+3. Inside an RTL interface, numbers, money, codes, emails and URLs are LTR islands (`<bdi>`).
+4. Grids: column order mirrors; numeric columns align at the logical end; checkbox column at the logical start.
+5. Mixed user content uses `dir="auto"` per paragraph or cell.
+6. Visual regression tests cover every page template in {en, ar} × {light, dark} × {desktop, mobile}.
+
+## 13. Standard states (every data surface implements all five)
+
+| State | Pattern |
+| --- | --- |
+| Loading | Skeletons matching the final layout (appear after 100 ms; no layout shift) |
+| Empty | Purpose plus a primary action plus a "learn more" link. Separate variants for "no data yet" and "no results for these filters" (with "Clear filters") |
+| Error | What failed, a retry action, and the request ID (copyable). Partial failures are scoped to the widget, not the page |
+| No permission | "You don't have access to this", plus who can grant it. No data leaks through counts or titles |
+| Plan limit | Explains the entitlement and shows the upgrade path (Owner) or who to ask (others). Never partial data |
+
+## 14. Governance
+
+- **Source of truth:** `packages/ui/tokens/*.json`, built with Style Dictionary into CSS variables, the Tailwind preset and the Figma variables.
+- **CI checks:**
+  - contrast script (§2);
+  - palette validator (§8);
+  - lint rules (logical properties, icon mirroring flag present, no hard-coded colours);
+  - visual regression (§12).
+- **Versioning:** semantic versioning for `packages/ui`, with a changelog. Breaking token changes require a migration note.
+- **Contributions:** design and engineering pair review. A new component needs a spec entry in FRONTEND_COMPONENT_SPECIFICATION, stories with all states, accessibility tests, and RTL screenshots.

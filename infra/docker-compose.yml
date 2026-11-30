@@ -1,0 +1,17 @@
+# Local development dependencies only (object storage and queues are added, pinned, in S0.7 / jobs slices) (ADR-0010: AWS cells come later). Images pinned by major version tag; Renovate bumps.
+name: northstar-local
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres_dev
+      POSTGRES_DB: northstar
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./postgres-init:/docker-entrypoint-initdb.d:ro"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 2s, timeout: 3s, retries: 30}
+  valkey:
+    image: valkey/valkey:8
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: {test: ["CMD", "valkey-cli", "ping"], interval: 2s, timeout: 3s, retries: 30}
+volumes:
+  pgdata: {}
