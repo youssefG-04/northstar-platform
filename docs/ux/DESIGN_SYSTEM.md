@@ -10,8 +10,8 @@ The tokens are **code-first**: one source of truth, in JSON with the Style Dicti
 
 **Verification status:**
 
-- **Colour:** all text and UI-boundary pairs in §2 were checked with [checks/contrast_check.py](checks/contrast_check.py): **36/36 pass WCAG AA** (run 29 Nov 2026).
-- **Charts:** the chart palette in §8 was validated with the data-visualization validator against our surfaces. All hard checks pass in both modes; there is one light-mode contrast warning that triggers the relief rule.
+- **Colour:** the tokens live in `frontend/packages/ui/tokens/*.json` (the source of truth). Every allowed text and UI-boundary pair is listed in `tokens/contrast-pairs.json` and checked in CI by `packages/ui/scripts/check-contrast.mjs`: **48/48 pass WCAG AA** (30 Nov 2026; the original 36 plus pairs for the tokens added in S0.5).
+- **Charts:** the chart palette in §8 is checked in CI by `packages/ui/scripts/check-palette.mjs`, our own implementation of the method (OKLab, Machado 2009 colour-vision simulation, WCAG contrast). It reproduces the figures below exactly. All hard checks pass in both modes; there is one light-mode contrast warning that triggers the relief rule.
 - **Typography:** still to be tested with users (U4).
 
 ## 1. Brand stance
@@ -67,8 +67,13 @@ Dark is a **selected** palette, not an automatic inversion.
 | `warning.text` / `warning.bg` | `#F0B429` / `#2E2309` | 8.28:1 |
 | `danger.text` / `danger.bg` | `#F4796E` / `#331614` | 6.17:1 |
 | `info.text` / `info.bg` | `#74AEF2` / `#10223A` | 6.92:1 |
+| `brand.hover` | `#B3A8F7` | Dark text on it 9.01:1 (added S0.5) |
+| `brand.subtle` | `#2A2547` | Brand text on it 6.78:1 (added S0.5) |
+| `brand.on` | `#0F0F0E` | Text on `brand.primary` / `brand.hover` |
+| `danger.solid` / `danger.on` | `#F4796E` / `#0F0F0E` | 7.13:1 (added S0.5) |
+| `text.disabled` | `#5E5D57` | Exempt from contrast; never the only state cue (added S0.5) |
 
-**Rule:** a new colour pair must be added to `checks/contrast_check.py` and pass in CI before it can be used.
+**Rule:** a new colour pair must be added to `frontend/packages/ui/tokens/contrast-pairs.json` and pass in CI before it can be used.
 
 ### 2.3 Status semantics (UI)
 
@@ -256,7 +261,7 @@ These are produced with the data-visualization method. The palette is the valida
 
 ## 14. Governance
 
-- **Source of truth:** `packages/ui/tokens/*.json`, built with Style Dictionary into CSS variables, the Tailwind preset and the Figma variables.
+- **Source of truth:** `packages/ui/tokens/*.json` (DTCG format, so Style Dictionary can read them). `scripts/build-tokens.mjs` generates the CSS variables (light, dark, system, Arabic type scale); CI fails if the generated file is stale. Tailwind maps its theme onto those variables and its default palette is switched off. The Figma variables export is added when design work starts in Figma.
 - **CI checks:**
   - contrast script (§2);
   - palette validator (§8);

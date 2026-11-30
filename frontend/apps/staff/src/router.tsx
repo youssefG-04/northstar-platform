@@ -1,0 +1,90 @@
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+
+import { AppShell } from './shell/AppShell';
+import { PublicLayout, RequireSignedIn } from './shell/layouts';
+import { AcceptInvitationPage, OrganizationsPage, SecurityPage } from './pages/account';
+import { ForgotPasswordPage, LoginPage, MfaPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/auth';
+import { HomePage, MembersPage } from './pages/work';
+
+const redirectSearch = (search: Record<string, unknown>): { redirect?: string | undefined } => {
+  const value = search.redirect;
+  // Only same-app paths: never an open redirect.
+  return {
+    redirect: typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : undefined,
+  };
+};
+
+const root = createRootRoute({ component: Outlet });
+
+// Signed-out flows. URLs match the backend's e-mail links (HEADLESS_FRONTEND_URLS).
+const publicLayout = createRoute({ getParentRoute: () => root, id: 'public', component: PublicLayout });
+const login = createRoute({
+  getParentRoute: () => publicLayout,
+  path: '/account/login',
+  validateSearch: redirectSearch,
+  component: LoginPage,
+});
+const mfa = createRoute({
+  getParentRoute: () => publicLayout,
+  path: '/account/mfa',
+  validateSearch: redirectSearch,
+  component: MfaPage,
+});
+const signup = createRoute({ getParentRoute: () => publicLayout, path: '/account/signup', component: SignupPage });
+const verify = createRoute({
+  getParentRoute: () => publicLayout,
+  path: '/account/verify-email/$key',
+  component: VerifyEmailPage,
+});
+const forgot = createRoute({
+  getParentRoute: () => publicLayout,
+  path: '/account/password/forgot',
+  component: ForgotPasswordPage,
+});
+const reset = createRoute({
+  getParentRoute: () => publicLayout,
+  path: '/account/password/reset/$key',
+  component: ResetPasswordPage,
+});
+
+// Signed in, no organization or MFA needed yet.
+const signedIn = createRoute({
+  getParentRoute: () => root,
+  id: 'signed-in',
+  component: () => (
+    <RequireSignedIn>
+      <PublicLayout />
+    </RequireSignedIn>
+  ),
+});
+const organizations = createRoute({
+  getParentRoute: () => signedIn,
+  path: '/organizations',
+  component: OrganizationsPage,
+});
+const security = createRoute({ getParentRoute: () => signedIn, path: '/account/security', component: SecurityPage });
+const invitation = createRoute({
+  getParentRoute: () => signedIn,
+  path: '/invitations/accept',
+  validateSearch: (s: Record<string, unknown>) => ({ token: typeof s.token === 'string' ? s.token : undefined }),
+  component: AcceptInvitationPage,
+});
+
+// The application: signed in, organization bound, MFA satisfied.
+const app = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell });
+const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
+const members = createRoute({ getParentRoute: () => app, path: '/settings/members', component: MembersPage });
+
+const routeTree = root.addChildren([
+  publicLayout.addChildren([login, mfa, signup, verify, forgot, reset]),
+  signedIn.addChildren([organizations, security, invitation]),
+  app.addChildren([home, members]),
+]);
+
+export const router = createRouter({ routeTree, defaultPreload: 'intent' });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+
+import { CATALOGS, makeFormatters } from './index';
+
+describe('i18n', () => {
+  it('has the same keys in English and Arabic', () => {
+    expect(Object.keys(CATALOGS.ar).sort()).toEqual(Object.keys(CATALOGS.en).sort());
+  });
+
+  it('formats money with Arabic-Indic digits by default in Arabic and Western digits on request', () => {
+    expect(makeFormatters('ar').money(8971800, 'EGP')).toMatch(/٨٩٬٧١٨٫٠٠/);
+    expect(makeFormatters('ar', 'latn').money(8971800, 'EGP')).toMatch(/89,718\.00/);
+    expect(makeFormatters('en').money(8971800, 'EGP')).toMatch(/89,718\.00/);
+  });
+
+  it('uses Arabic plural categories', () => {
+    const { t } = makeFormatters('ar', 'latn');
+    expect(t('grid.rows', { count: 0 })).not.toEqual(t('grid.rows', { count: 2 }));
+    expect(t('grid.rows', { count: 2 })).not.toEqual(t('grid.rows', { count: 11 }));
+  });
+});

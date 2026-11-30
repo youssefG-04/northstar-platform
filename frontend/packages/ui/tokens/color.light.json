@@ -1,0 +1,133 @@
+{
+  "color": {
+    "bg": {
+      "page": {
+        "$value": "#F7F7F5",
+        "$type": "color",
+        "$description": "App background"
+      },
+      "surface": {
+        "$value": "#FFFFFF",
+        "$type": "color",
+        "$description": "Cards, panels, grid rows, chart surface"
+      },
+      "subtle": {
+        "$value": "#F1F0EC",
+        "$type": "color",
+        "$description": "Zebra rows, side panels"
+      }
+    },
+    "border": {
+      "default": {
+        "$value": "#E2E1DC",
+        "$type": "color",
+        "$description": "Decorative dividers"
+      },
+      "input": {
+        "$value": "#8A8880",
+        "$type": "color",
+        "$description": "Form-control boundaries (WCAG 1.4.11)"
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "#18181B",
+        "$type": "color"
+      },
+      "secondary": {
+        "$value": "#52514E",
+        "$type": "color"
+      },
+      "muted": {
+        "$value": "#6B6A65",
+        "$type": "color"
+      },
+      "disabled": {
+        "$value": "#A1A09A",
+        "$type": "color",
+        "$description": "Exempt from contrast; never the only state cue"
+      }
+    },
+    "brand": {
+      "primary": {
+        "$value": "#5B47D6",
+        "$type": "color",
+        "$description": "Primary buttons, selected nav"
+      },
+      "hover": {
+        "$value": "#4B39BF",
+        "$type": "color"
+      },
+      "subtle": {
+        "$value": "#EEEBFC",
+        "$type": "color",
+        "$description": "Selected rows and tabs"
+      },
+      "text": {
+        "$value": "#4B39BF",
+        "$type": "color",
+        "$description": "Brand-coloured text and links"
+      },
+      "on": {
+        "$value": "#FFFFFF",
+        "$type": "color",
+        "$description": "Text on brand.primary / brand.hover"
+      }
+    },
+    "focus": {
+      "ring": {
+        "$value": "#5B47D6",
+        "$type": "color"
+      }
+    },
+    "success": {
+      "text": {
+        "$value": "#0F6B33",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#E7F5EC",
+        "$type": "color"
+      }
+    },
+    "warning": {
+      "text": {
+        "$value": "#7A4E00",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#FFF4DB",
+        "$type": "color"
+      }
+    },
+    "danger": {
+      "text": {
+        "$value": "#B42318",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#FDECEA",
+        "$type": "color"
+      },
+      "solid": {
+        "$value": "#C4321F",
+        "$type": "color",
+        "$description": "Destructive buttons"
+      },
+      "on": {
+        "$value": "#FFFFFF",
+        "$type": "color"
+      }
+    },
+    "info": {
+      "text": {
+        "$value": "#1F5FAD",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#E8F1FC",
+        "$type": "color"
+      }
+    }
+  }
+}

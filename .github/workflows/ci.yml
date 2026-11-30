@@ -86,12 +86,87 @@ jobs:
         run: pnpm -r lint && pnpm format:check
       - name: G-PR-2 typecheck
         run: pnpm -r typecheck
-      - name: G-PR-3 tests
-        run: pnpm -r test
+      - name: G-PR-3 tests (unit and component; e2e has its own job)
+        run: pnpm -r --filter '!@northstar/e2e' test
       - name: Build
         run: pnpm -r build
+      - name: DESIGN_SYSTEM checks (tokens up to date, 48 contrast pairs, chart palette), logical CSS, i18n, bundle budget
+        run: pnpm check:tokens && pnpm check:css && pnpm check:i18n && pnpm check:bundle
       - name: G-PR-11 dependency audit
         run: pnpm audit
+
+  contract:
+    name: API contract (generated client matches the backend)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: cd backend && uv sync --frozen
+      - run: cd frontend && pnpm install --frozen-lockfile
+      - name: G-PR-8 regenerate the client and fail on drift
+        run: make api-client-check UV=uv PNPM=pnpm
+
+  e2e:
+    name: e2e (Playwright, axe, visual) EN/AR x light/dark x desktop/mobile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres_ci
+          POSTGRES_DB: northstar
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+      valkey:
+        image: valkey/valkey:8
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      NS_DB_HOST: 127.0.0.1
+      NS_DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create database roles
+        env:
+          PGPASSWORD: postgres_ci
+        run: psql -h 127.0.0.1 -U postgres -d northstar -v ON_ERROR_STOP=1 -f infra/postgres-init/01-roles.sql
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: cd backend && uv sync --frozen
+      - run: cd frontend && pnpm install --frozen-lockfile && pnpm --filter @northstar/e2e exec playwright install --with-deps chromium
+      - name: Playwright (linux baselines missing on first run are written and uploaded for review)
+        run: cd frontend && UV=uv PNPM=pnpm pnpm --filter @northstar/e2e test
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            frontend/e2e/playwright-report
+            frontend/e2e/tests/__screenshots__/linux
+          retention-days: 14
 
   security:
     name: security (SAST custom rules, secrets)

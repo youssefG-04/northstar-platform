@@ -14,3 +14,7 @@ SESSION_COOKIE_SECURE = False  # plain http on localhost only
 CSRF_COOKIE_SECURE = False
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True
+
+from .base import INSTALLED_APPS  # noqa: E402
+
+INSTALLED_APPS = [*INSTALLED_APPS, "devtools"]  # e2e_reset and other development-only commands

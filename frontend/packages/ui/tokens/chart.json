@@ -1,0 +1,102 @@
+{
+  "chart": {
+    "categorical": {
+      "light": [
+        {
+          "$value": "#2a78d6",
+          "$type": "color"
+        },
+        {
+          "$value": "#eb6834",
+          "$type": "color"
+        },
+        {
+          "$value": "#1baf7a",
+          "$type": "color"
+        },
+        {
+          "$value": "#eda100",
+          "$type": "color"
+        },
+        {
+          "$value": "#e87ba4",
+          "$type": "color"
+        },
+        {
+          "$value": "#008300",
+          "$type": "color"
+        },
+        {
+          "$value": "#6250d6",
+          "$type": "color"
+        },
+        {
+          "$value": "#e34948",
+          "$type": "color"
+        }
+      ],
+      "dark": [
+        {
+          "$value": "#3987e5",
+          "$type": "color"
+        },
+        {
+          "$value": "#d95926",
+          "$type": "color"
+        },
+        {
+          "$value": "#199e70",
+          "$type": "color"
+        },
+        {
+          "$value": "#c98500",
+          "$type": "color"
+        },
+        {
+          "$value": "#d55181",
+          "$type": "color"
+        },
+        {
+          "$value": "#0ca30c",
+          "$type": "color"
+        },
+        {
+          "$value": "#9085e9",
+          "$type": "color"
+        },
+        {
+          "$value": "#e66767",
+          "$type": "color"
+        }
+      ]
+    },
+    "status": {
+      "good": {
+        "$value": "#0ca30c",
+        "$type": "color"
+      },
+      "warning": {
+        "$value": "#fab219",
+        "$type": "color"
+      },
+      "serious": {
+        "$value": "#ec835a",
+        "$type": "color"
+      },
+      "critical": {
+        "$value": "#d03b3b",
+        "$type": "color"
+      }
+    },
+    "diverging-mid": {
+      "light": {
+        "$value": "#F0EFEC",
+        "$type": "color"
+      },
+      "dark": {
+        "$value": "#383835",
+        "$type": "color"
+      }
+    }
+  }
+}

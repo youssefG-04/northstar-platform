@@ -1,0 +1,289 @@
+{
+  "font": {
+    "family": {
+      "base": {
+        "$value": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans\", system-ui, \"Segoe UI\", \"Noto Sans Arabic\", sans-serif",
+        "$type": "fontFamily",
+        "$description": "Proposal pending type test U4 (DESIGN_SYSTEM §3)"
+      }
+    },
+    "weight": {
+      "regular": {
+        "$value": 400,
+        "$type": "fontWeight"
+      },
+      "medium": {
+        "$value": 500,
+        "$type": "fontWeight"
+      },
+      "semibold": {
+        "$value": 600,
+        "$type": "fontWeight"
+      }
+    }
+  },
+  "text": {
+    "xs": {
+      "size": {
+        "$value": "0.75rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "1.0rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "0.8125rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "1.25rem",
+        "$type": "dimension"
+      }
+    },
+    "sm": {
+      "size": {
+        "$value": "0.8125rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "1.125rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "0.875rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "1.375rem",
+        "$type": "dimension"
+      }
+    },
+    "md": {
+      "size": {
+        "$value": "0.875rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "1.25rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "0.9375rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "1.5rem",
+        "$type": "dimension"
+      }
+    },
+    "lg": {
+      "size": {
+        "$value": "1.0rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "1.5rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "1.0625rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "1.75rem",
+        "$type": "dimension"
+      }
+    },
+    "heading-sm": {
+      "size": {
+        "$value": "1.0rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "1.375rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "1.0625rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "1.625rem",
+        "$type": "dimension"
+      }
+    },
+    "heading-md": {
+      "size": {
+        "$value": "1.25rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "1.75rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "1.3125rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "2.0rem",
+        "$type": "dimension"
+      }
+    },
+    "heading-lg": {
+      "size": {
+        "$value": "1.5rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "2.0rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "1.5625rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "2.25rem",
+        "$type": "dimension"
+      }
+    },
+    "display": {
+      "size": {
+        "$value": "2.0rem",
+        "$type": "dimension"
+      },
+      "line": {
+        "$value": "2.5rem",
+        "$type": "dimension"
+      },
+      "ar-size": {
+        "$value": "2.0rem",
+        "$type": "dimension"
+      },
+      "ar-line": {
+        "$value": "2.75rem",
+        "$type": "dimension"
+      }
+    }
+  },
+  "space": {
+    "0": {
+      "$value": "0",
+      "$type": "dimension"
+    },
+    "1": {
+      "$value": "0.125rem",
+      "$type": "dimension"
+    },
+    "2": {
+      "$value": "0.25rem",
+      "$type": "dimension"
+    },
+    "3": {
+      "$value": "0.5rem",
+      "$type": "dimension"
+    },
+    "4": {
+      "$value": "0.75rem",
+      "$type": "dimension"
+    },
+    "5": {
+      "$value": "1.0rem",
+      "$type": "dimension"
+    },
+    "6": {
+      "$value": "1.25rem",
+      "$type": "dimension"
+    },
+    "7": {
+      "$value": "1.5rem",
+      "$type": "dimension"
+    },
+    "8": {
+      "$value": "2.0rem",
+      "$type": "dimension"
+    },
+    "9": {
+      "$value": "2.5rem",
+      "$type": "dimension"
+    },
+    "10": {
+      "$value": "3.0rem",
+      "$type": "dimension"
+    },
+    "11": {
+      "$value": "4.0rem",
+      "$type": "dimension"
+    }
+  },
+  "radius": {
+    "sm": {
+      "$value": "4px",
+      "$type": "dimension"
+    },
+    "md": {
+      "$value": "8px",
+      "$type": "dimension"
+    },
+    "lg": {
+      "$value": "12px",
+      "$type": "dimension"
+    }
+  },
+  "elevation": {
+    "1": {
+      "$value": "0 1px 2px rgb(0 0 0 / 0.06)",
+      "$type": "shadow"
+    },
+    "2": {
+      "$value": "0 4px 12px rgb(0 0 0 / 0.10)",
+      "$type": "shadow"
+    },
+    "3": {
+      "$value": "0 12px 32px rgb(0 0 0 / 0.16)",
+      "$type": "shadow"
+    }
+  },
+  "motion": {
+    "fast": {
+      "$value": "120ms",
+      "$type": "duration"
+    },
+    "base": {
+      "$value": "200ms",
+      "$type": "duration"
+    },
+    "slow": {
+      "$value": "300ms",
+      "$type": "duration"
+    },
+    "easing": {
+      "$value": "cubic-bezier(0.2, 0, 0, 1)",
+      "$type": "cubicBezier"
+    }
+  },
+  "size": {
+    "row-comfortable": {
+      "$value": "44px",
+      "$type": "dimension"
+    },
+    "row-compact": {
+      "$value": "36px",
+      "$type": "dimension"
+    },
+    "control": {
+      "$value": "36px",
+      "$type": "dimension"
+    },
+    "control-compact": {
+      "$value": "32px",
+      "$type": "dimension"
+    },
+    "target-min": {
+      "$value": "24px",
+      "$type": "dimension"
+    }
+  }
+}

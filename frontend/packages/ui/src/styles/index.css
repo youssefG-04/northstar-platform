@@ -1,0 +1,112 @@
+/* Northstar DS entry stylesheet (DESIGN_SYSTEM). Apps import this once and add their own @source. */
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import 'tailwindcss';
+@import './tokens.css';
+
+@source '../';
+
+/* Only semantic tokens exist: Tailwind's default palette, sizes and shadows are switched off, so a raw colour
+   such as bg-red-500 does not compile (DESIGN_SYSTEM §2: components reference semantic tokens only). */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --shadow-*: initial;
+  --radius-*: initial;
+}
+
+@theme inline {
+  --font-sans: var(--ns-font-family-base);
+
+  --color-page: var(--ns-color-bg-page);
+  --color-surface: var(--ns-color-bg-surface);
+  --color-subtle: var(--ns-color-bg-subtle);
+  --color-line: var(--ns-color-border-default);
+  --color-input: var(--ns-color-border-input);
+  --color-ink: var(--ns-color-text-primary);
+  --color-ink-secondary: var(--ns-color-text-secondary);
+  --color-ink-muted: var(--ns-color-text-muted);
+  --color-ink-disabled: var(--ns-color-text-disabled);
+  --color-brand: var(--ns-color-brand-primary);
+  --color-brand-hover: var(--ns-color-brand-hover);
+  --color-brand-subtle: var(--ns-color-brand-subtle);
+  --color-brand-text: var(--ns-color-brand-text);
+  --color-on-brand: var(--ns-color-brand-on);
+  --color-focus: var(--ns-color-focus-ring);
+  --color-success: var(--ns-color-success-text);
+  --color-success-bg: var(--ns-color-success-bg);
+  --color-warning: var(--ns-color-warning-text);
+  --color-warning-bg: var(--ns-color-warning-bg);
+  --color-danger: var(--ns-color-danger-text);
+  --color-danger-bg: var(--ns-color-danger-bg);
+  --color-danger-solid: var(--ns-color-danger-solid);
+  --color-on-danger: var(--ns-color-danger-on);
+  --color-info: var(--ns-color-info-text);
+  --color-info-bg: var(--ns-color-info-bg);
+  --color-transparent: transparent;
+
+  --text-xs: var(--ns-text-xs-size);
+  --text-xs--line-height: var(--ns-text-xs-line);
+  --text-sm: var(--ns-text-sm-size);
+  --text-sm--line-height: var(--ns-text-sm-line);
+  --text-md: var(--ns-text-md-size);
+  --text-md--line-height: var(--ns-text-md-line);
+  --text-lg: var(--ns-text-lg-size);
+  --text-lg--line-height: var(--ns-text-lg-line);
+  --text-heading-sm: var(--ns-text-heading-sm-size);
+  --text-heading-sm--line-height: var(--ns-text-heading-sm-line);
+  --text-heading-md: var(--ns-text-heading-md-size);
+  --text-heading-md--line-height: var(--ns-text-heading-md-line);
+  --text-heading-lg: var(--ns-text-heading-lg-size);
+  --text-heading-lg--line-height: var(--ns-text-heading-lg-line);
+  --text-display: var(--ns-text-display-size);
+  --text-display--line-height: var(--ns-text-display-line);
+
+  --radius-sm: var(--ns-radius-sm);
+  --radius-md: var(--ns-radius-md);
+  --radius-lg: var(--ns-radius-lg);
+  --shadow-1: var(--ns-elevation-1);
+  --shadow-2: var(--ns-elevation-2);
+  --shadow-3: var(--ns-elevation-3);
+  --ease-standard: var(--ns-motion-easing);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    /* Focus is never hidden under the sticky header (WCAG 2.4.11). */
+    scroll-padding-block-start: 4.5rem;
+  }
+  body {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: var(--text-md--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Visible focus: 2px ring with offset, never removed (DESIGN_SYSTEM §11). */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  /* Direction-sensitive icons (DESIGN_SYSTEM §7) flip in RTL. */
+  [dir='rtl'] .ns-mirror {
+    transform: scaleX(-1);
+  }
+  .ns-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

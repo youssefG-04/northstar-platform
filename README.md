@@ -21,11 +21,25 @@ Requirements: Docker, [uv](https://docs.astral.sh/uv/) 0.13+, Node.js 22.12+ (CI
 
 ```bash
 cp .env.example .env               # local-only values; never commit .env
-make up                            # PostgreSQL 17 on 127.0.0.1:5433 + Valkey
+make up                            # PostgreSQL 17 on 127.0.0.1:5433 + Valkey on 6379
 make backend-install frontend-install
-make ci                            # runs the same quality gates as CI
-cd backend && uv run python manage.py runserver   # API: http://127.0.0.1:8000/api/v1/health  (docs: /api/v1/docs)
-cd frontend && corepack pnpm --filter @northstar/staff dev
+
+# API (development settings; migrations run as the owner role)
+cd backend
+export DJANGO_SETTINGS_MODULE=northstar.settings.dev
+uv run python manage.py migrate --database owner
+uv run python manage.py runserver 127.0.0.1:8001   # http://127.0.0.1:8001/api/v1/docs
+
+# Staff app, in another terminal: Vite forwards /api and /_allauth to the API (same origin, so cookies and CSRF work)
+cd frontend && corepack pnpm --filter @northstar/staff dev   # http://localhost:5173
+```
+
+Sign up at `/account/signup`. The confirmation e-mail is printed in the API terminal; open its link, sign in, then
+create your organization. Owners must turn on two-factor authentication (any authenticator app) before continuing.
+
+```bash
+make ci                            # every quality gate, as CI runs them (includes the e2e suite)
+make e2e                           # Playwright only: fresh northstar_e2e database, axe + visual checks
 ```
 
 ## Quality gates
@@ -38,12 +52,16 @@ cd frontend && corepack pnpm --filter @northstar/staff dev
 - dependency audits;
 - custom Semgrep rules and their self-tests;
 - secret scanning;
-- business-rule catalogue validation and rule-ID coverage.
+- business-rule catalogue validation and rule-ID coverage;
+- tenant isolation and policy-matrix suites generated for every route and role;
+- design-system checks (tokens, contrast, chart palette, logical CSS), translations, bundle budget;
+- the generated API client matches the backend contract;
+- end-to-end tests with axe in English/Arabic × light/dark × desktop/mobile, and visual baselines.
 
 A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERIA §1](docs/quality/ACCEPTANCE_CRITERIA.md)).
 
 ## Status
 
-**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)).
+**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)).
 
-Next: S0.3, the tenancy kernel (row-level security, composite foreign keys, isolation test generator).
+Next: S0.6, the spikes deferred from Gate 6 (chart RTL, scheduler, connection pooler with RLS).

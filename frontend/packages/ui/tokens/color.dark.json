@@ -1,0 +1,128 @@
+{
+  "color": {
+    "bg": {
+      "page": {
+        "$value": "#0F0F0E",
+        "$type": "color"
+      },
+      "surface": {
+        "$value": "#1A1A19",
+        "$type": "color"
+      },
+      "subtle": {
+        "$value": "#242422",
+        "$type": "color"
+      }
+    },
+    "border": {
+      "default": {
+        "$value": "#2E2E2B",
+        "$type": "color"
+      },
+      "input": {
+        "$value": "#6E6D66",
+        "$type": "color"
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "#F0EFEC",
+        "$type": "color"
+      },
+      "secondary": {
+        "$value": "#C3C2B7",
+        "$type": "color"
+      },
+      "muted": {
+        "$value": "#9A998F",
+        "$type": "color"
+      },
+      "disabled": {
+        "$value": "#5E5D57",
+        "$type": "color",
+        "$description": "Added S0.5; exempt from contrast"
+      }
+    },
+    "brand": {
+      "primary": {
+        "$value": "#9A8CF2",
+        "$type": "color"
+      },
+      "hover": {
+        "$value": "#B3A8F7",
+        "$type": "color",
+        "$description": "Added S0.5"
+      },
+      "subtle": {
+        "$value": "#2A2547",
+        "$type": "color",
+        "$description": "Added S0.5"
+      },
+      "text": {
+        "$value": "#B3A8F7",
+        "$type": "color"
+      },
+      "on": {
+        "$value": "#0F0F0E",
+        "$type": "color",
+        "$description": "Dark text on the light-violet button"
+      }
+    },
+    "focus": {
+      "ring": {
+        "$value": "#9A8CF2",
+        "$type": "color"
+      }
+    },
+    "success": {
+      "text": {
+        "$value": "#4CC27A",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#11291A",
+        "$type": "color"
+      }
+    },
+    "warning": {
+      "text": {
+        "$value": "#F0B429",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#2E2309",
+        "$type": "color"
+      }
+    },
+    "danger": {
+      "text": {
+        "$value": "#F4796E",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#331614",
+        "$type": "color"
+      },
+      "solid": {
+        "$value": "#F4796E",
+        "$type": "color",
+        "$description": "Added S0.5"
+      },
+      "on": {
+        "$value": "#0F0F0E",
+        "$type": "color",
+        "$description": "Added S0.5"
+      }
+    },
+    "info": {
+      "text": {
+        "$value": "#74AEF2",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "#10223A",
+        "$type": "color"
+      }
+    }
+  }
+}

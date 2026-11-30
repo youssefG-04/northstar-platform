@@ -1,7 +1,7 @@
 # Local equivalents of the CI quality gates (docs/quality/QUALITY_GATES.md). Requires: uv, Node 22+/24, Docker.
 UV ?= uv
 PNPM ?= corepack pnpm
-.PHONY: up down backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down e2e frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
 up:            ## start local Postgres 17 / Valkey / MinIO / ElasticMQ
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -21,16 +21,27 @@ backend-test:      ## G-PR-3/4 (needs Postgres: make up)
 backend-audit:     ## G-PR-11 (SCA)
 	cd backend && $(UV) export --frozen --no-hashes --format requirements-txt -o .venv/audit-requirements.txt && $(UV) run pip-audit -r .venv/audit-requirements.txt --strict
 
+api-client:        ## regenerate frontend/packages/api-client from the backend OpenAPI document (production settings)
+	cd backend && DJANGO_SECRET_KEY=schema-export NS_DB_PASSWORD=x NS_DB_OWNER_PASSWORD=x $(UV) run python -c "import json, django, os; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'northstar.settings.base'); django.setup(); from northstar.api import api; print(json.dumps(api.get_openapi_schema(path_prefix='/api/v1'), indent=2, sort_keys=True))" > ../frontend/packages/api-client/openapi.json
+	cd frontend && $(PNPM) --filter @northstar/api-client generate && $(PNPM) exec prettier --write packages/api-client/src/schema.d.ts packages/api-client/openapi.json >/dev/null
+api-client-check:  ## G-PR-8: the committed client matches the backend contract
+	$(MAKE) api-client && git diff --exit-code -- frontend/packages/api-client
+
 frontend-install:
 	cd frontend && $(PNPM) install --frozen-lockfile
 frontend-lint:
 	cd frontend && $(PNPM) -r lint && $(PNPM) format:check
 frontend-types:
 	cd frontend && $(PNPM) -r typecheck
-frontend-test:
-	cd frontend && $(PNPM) -r test
+frontend-test:     ## unit and component tests (the e2e package runs in `make e2e`)
+	cd frontend && $(PNPM) -r --filter '!@northstar/e2e' test
 frontend-build:
 	cd frontend && $(PNPM) -r build
+
+frontend-checks:   ## DESIGN_SYSTEM §14 (tokens, contrast, palette, logical CSS), G-PR-13 (i18n), bundle budget (after build)
+	cd frontend && $(PNPM) check:tokens && $(PNPM) check:css && $(PNPM) check:i18n && $(PNPM) check:bundle
+e2e:               ## G-PR-12/14: Playwright on a fresh e2e database (axe + visual, EN/AR x light/dark x desktop/mobile)
+	cd frontend && UV=$(UV) PNPM="$(PNPM)" $(PNPM) --filter @northstar/e2e test
 
 semgrep-test:      ## custom rules self-test (must be 14/14)
 	$(UV) tool run semgrep@1.187.0 --test --metrics=off tools/semgrep
@@ -39,4 +50,4 @@ semgrep:           ## G-PR-11 (SAST, custom rules)
 catalogue:         ## G-PR-6 (catalogue valid + enforced rules have tests)
 	$(UV) run --project backend python docs/quality/check_catalogue.py && $(UV) run --project backend python docs/quality/check_rule_coverage.py
 
-ci: backend-lint backend-migrations backend-types backend-test backend-audit frontend-lint frontend-types frontend-test frontend-build semgrep-test semgrep catalogue
+ci: backend-lint backend-migrations backend-types backend-test backend-audit frontend-lint frontend-types frontend-test frontend-build frontend-checks api-client-check e2e semgrep-test semgrep catalogue

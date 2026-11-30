@@ -8,7 +8,11 @@
   },
   "scripts": {
     "format:check": "prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "check:tokens": "node packages/ui/scripts/build-tokens.mjs --check && node packages/ui/scripts/check-contrast.mjs && node packages/ui/scripts/check-palette.mjs",
+    "check:css": "node tools/check-logical-css.mjs",
+    "check:i18n": "node tools/check-i18n.mjs",
+    "check:bundle": "node tools/check-bundle.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
