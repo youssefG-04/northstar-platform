@@ -21,23 +21,110 @@ ALLOWED_HOSTS: list[str] = [h for h in env("DJANGO_ALLOWED_HOSTS", "").split(","
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "django.contrib.sessions",
     "kernel",
     "contexts.tenancy",
+    "contexts.iam",
+    "allauth",
+    "allauth.account",
+    "allauth.mfa",
+    "allauth.headless",
+    "allauth.usersessions",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "contexts.iam.session.SessionSecurityMiddleware",
     "kernel.middleware.TenantTransactionMiddleware",
+    "contexts.iam.session.ActorMiddleware",
 ]
 
-# Tenancy kernel (S0.3). The resolver maps an authenticated request to its organization; S0.4 adds membership-based
-# resolution. NS_APP_DB_ROLE is the NOBYPASSRLS role that the grants migration gives DML on owner-created tables.
-NS_TENANT_RESOLVER = "kernel.middleware.no_tenant"
+# Tenancy kernel (S0.3) and session binding (S0.4). The resolver reads the membership bound to the session; it is
+# applied to API paths only (authentication endpoints never touch tenant data). NS_APP_DB_ROLE is the NOBYPASSRLS
+# role that the grants migration gives DML on owner-created tables.
+NS_TENANT_RESOLVER = "contexts.iam.session.session_tenant_resolver"
+NS_TENANT_PATH_PREFIXES = ("/api/",)
 NS_APP_DB_ROLE = env("NS_APP_DB_ROLE", "ns_app")
+NS_FRONTEND_URL = env("NS_FRONTEND_URL", "http://localhost:5173")
+
+# Identity (ADR-0013; SECURITY_ARCHITECTURE §4) ------------------------------------------------------------------
+AUTH_USER_MODEL = "iam.Identity"
+AUTHENTICATION_BACKENDS = ["allauth.account.auth_backends.AuthenticationBackend"]
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",  # Argon2id
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",  # verifies hashes imported from elsewhere; rehashed on login
+]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "contexts.iam.passwords.BreachedPasswordValidator"},
+]
+
+# Server-side sessions in PostgreSQL (ADR-0008: never only in the cache). Cookie lifetime = absolute timeout.
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+NS_SESSION_ABSOLUTE_SECONDS = 12 * 3600
+NS_SESSION_IDLE_SECONDS = 8 * 3600
+NS_SESSION_IDLE_SECONDS_PRIVILEGED = 30 * 60
+SESSION_COOKIE_AGE = NS_SESSION_ABSOLUTE_SECONDS
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# Cache, rate limits and short-lived state on Valkey (ADR-0008). Keys are prefixed; nothing here is a system of record.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("NS_CACHE_URL", "redis://127.0.0.1:6379/0"),
+        "KEY_PREFIX": "ns",
+        "TIMEOUT": 300,
+    }
+}
+
+# django-allauth, headless (single-page apps call /_allauth/browser/v1/...).
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_PREVENT_ENUMERATION = True  # ST-AUTHN-03: identical responses for known and unknown addresses
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = True  # both paths send exactly one email (same work, same timing profile)
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 300  # step-up window (N-23)
+# ST-AUTHN-01: failed logins limited to 10/min per IP and 5 per account per 5 min (Valkey, so shared by all instances).
+ACCOUNT_RATE_LIMITS = {"login_failed": "10/m/ip,5/300s/key"}
+ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = False  # the session is rotated instead
+HEADLESS_ONLY = True
+HEADLESS_CLIENTS = ("browser",)
+HEADLESS_FRONTEND_URLS = {
+    "account_confirm_email": NS_FRONTEND_URL + "/account/verify-email/{key}",
+    "account_reset_password_from_key": NS_FRONTEND_URL + "/account/password/reset/{key}",
+    "account_signup": NS_FRONTEND_URL + "/account/signup",
+}
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+MFA_PASSKEY_LOGIN_ENABLED = True
+MFA_TOTP_ISSUER = "Northstar"
+DEFAULT_FROM_EMAIL = env("NS_EMAIL_FROM", "Northstar <no-reply@northstar.invalid>")
 
 ROOT_URLCONF = "northstar.urls"
+# Templates render e-mails only (allauth account e-mails); the UI is the single-page app (ADR-0004).
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    }
+]
 WSGI_APPLICATION = "northstar.wsgi.application"
 ASGI_APPLICATION = "northstar.asgi.application"
 

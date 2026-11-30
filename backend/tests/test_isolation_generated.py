@@ -1,114 +1,108 @@
-"""Generated cross-tenant suite (G-PR-5; TEST_STRATEGY "Isolation"; ACCEPTANCE_CRITERIA Tenancy 1).
+"""Generated cross-tenant suite: routes x methods x roles (G-PR-5; ACCEPTANCE_CRITERIA Tenancy 1; ST-ISO-01).
 
-Every operation in the OpenAPI document is either PUBLIC or has an entry in FIXTURES, so a new route without an
-isolation fixture fails CI. For each operation, tenant B calls it while pointing at tenant A's data. Generic
-invariants, whatever the route:
-  1. the response never contains any of tenant A's identifiers;
-  2. tenant A's data is byte-for-byte unchanged afterwards;
-  3. routes addressing one of A's records answer 404 (no existence oracle).
-Role dimension (routes x methods x roles) is added in S0.4 when roles exist.
+For every operation in the OpenAPI document and every role, a member of tenant B calls it while pointing at tenant A's
+data. Whatever the route and role:
+  1. the response contains none of tenant A's identifiers or member emails;
+  2. tenant A's data is unchanged;
+  3. no existence oracle: the answer is the same as for random identifiers;
+  4. for B's Owner, routes that address one of A's records answer 404;
+and, as a control, the same call by B's Owner on B's own data succeeds (so a 404 is isolation, not a broken route).
 """
 
 import json
-from collections.abc import Callable
-from dataclasses import dataclass
+import uuid
 from typing import Any
 
 import pytest
 from django.apps import apps
+from django.db import connection
 from django.test import Client
+from psycopg import sql
 
+from contexts.iam.catalogue import ROLES
 from kernel.models import TenantModel
 from kernel.tenancy import tenant_context
-from northstar.api import api
-from tests.support import World, build_world
+from tests.routes import PUBLIC, ROUTES, Case, operations
+from tests.support import World, build_world, problem_code, sign_in_as
 
 pytestmark = pytest.mark.django_db
 
-PUBLIC: set[tuple[str, str]] = {("GET", "/api/v1/health")}
+
+def _tenant_models() -> list[Any]:
+    return [m for m in apps.get_models() if issubclass(m, TenantModel) and m.app_role_can_select]
 
 
-@dataclass(frozen=True)
-class Case:
-    params: Callable[[World], dict[str, str]] = lambda a: {}
-    body: Callable[[World], dict[str, Any]] | None = None
-    expect: int | None = None  # None: any status, the generic invariants still apply
-
-
-FIXTURES: dict[tuple[str, str], Case] = {
-    ("GET", "/api/v1/isolation/widgets"): Case(),
-    ("POST", "/api/v1/isolation/widgets"): Case(body=lambda a: {"name": "from B"}),
-    ("GET", "/api/v1/isolation/widgets/{widget_id}"): Case(lambda a: {"widget_id": str(a.widget_id)}, expect=404),
-    ("PATCH", "/api/v1/isolation/widgets/{widget_id}"): Case(
-        lambda a: {"widget_id": str(a.widget_id)}, body=lambda a: {"name": "hijacked"}, expect=404
-    ),
-    ("DELETE", "/api/v1/isolation/widgets/{widget_id}"): Case(
-        lambda a: {"widget_id": str(a.spare_widget_id)}, expect=404
-    ),
-    ("GET", "/api/v1/isolation/gadgets"): Case(),
-    ("POST", "/api/v1/isolation/gadgets"): Case(
-        body=lambda a: {"widget_id": str(a.widget_id), "label": "attached to A"}, expect=404
-    ),
-    ("GET", "/api/v1/isolation/gadgets/{gadget_id}"): Case(lambda a: {"gadget_id": str(a.gadget_id)}, expect=404),
-}
-
-
-def operations() -> list[tuple[str, str]]:
-    schema = api.get_openapi_schema()
-    return sorted(
-        (method.upper(), path)
-        for path, item in schema["paths"].items()
-        for method in item
-        if method in {"get", "post", "put", "patch", "delete"}
-    )
-
-
-def tenant_snapshot(organization_id: Any) -> dict[str, list[dict[str, Any]]]:
-    tenant_models = [m for m in apps.get_models() if issubclass(m, TenantModel) and m.app_role_can_select]
+def tenant_snapshot(organization_id: uuid.UUID) -> dict[str, list[dict[str, Any]]]:
     with tenant_context(organization_id):
         return {
             m._meta.label: sorted((dict(r) for r in m._default_manager.order_by("id").values()), key=str)
-            for m in tenant_models
+            for m in _tenant_models()
         }
 
 
-def tenant_ids(snapshot: dict[str, list[dict[str, Any]]]) -> set[str]:
-    return {str(row["id"]) for rows in snapshot.values() for row in rows}
+def tenant_digest(organization_id: uuid.UUID) -> dict[str, str]:
+    """Hash of every row of the tenant, per table, computed by PostgreSQL (same coverage as the snapshot, cheaper)."""
+    statement = sql.SQL("SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) FROM {} t")
+    digests = {}
+    with tenant_context(organization_id), connection.cursor() as cursor:
+        for model in _tenant_models():
+            cursor.execute(statement.format(sql.Identifier(model._meta.db_table)))
+            row = cursor.fetchone()
+            digests[model._meta.label] = str(row[0] if row else "")
+    return digests
 
 
-def test_every_route_is_public_or_has_an_isolation_fixture() -> None:
+def secrets_of(world: World, snapshot: dict[str, list[dict[str, Any]]]) -> set[str]:
+    values = {str(world.organization_id), world.invitation_token, world.owner.email, world.member.email}
+    for rows in snapshot.values():
+        for row in rows:
+            values |= {str(v) for v in row.values() if isinstance(v, uuid.UUID)}
+    return values
+
+
+def call(client: Client, method: str, path: str, params: dict[str, str], body: dict[str, Any] | None) -> Any:
+    return client.generic(
+        method, path.format(**params), json.dumps(body) if body is not None else "", content_type="application/json"
+    )
+
+
+def randomized(value: Any, secrets: set[str]) -> Any:
+    if isinstance(value, dict):
+        return {k: randomized(v, secrets) for k, v in value.items()}
+    if isinstance(value, str) and value in secrets:
+        return str(uuid.uuid4())
+    return value
+
+
+def test_every_route_is_public_or_registered() -> None:
     ops = set(operations())
-    assert ops - PUBLIC - set(FIXTURES) == set(), "routes without an isolation fixture"
-    assert set(FIXTURES) - ops == set(), "stale isolation fixtures (route no longer exists)"
+    assert ops - PUBLIC - set(ROUTES) == set(), "routes without an isolation/matrix entry in tests/routes.py"
+    assert set(ROUTES) - ops == set(), "stale entries in tests/routes.py (route no longer exists)"
 
 
 @pytest.mark.parametrize(("method", "path"), [op for op in operations() if op not in PUBLIC])
-def test_cross_tenant_access_is_impossible(client: Client, method: str, path: str) -> None:
-    case = FIXTURES.get((method, path))
+def test_cross_tenant_access_is_impossible_for_every_role(method: str, path: str) -> None:
+    case: Case | None = ROUTES.get((method, path))
     if case is None:
-        pytest.fail(f"{method} {path} has no isolation fixture")
+        pytest.fail(f"{method} {path} has no entry in tests/routes.py")
     a, b = build_world("Tenant A"), build_world("Tenant B")
-    before = tenant_snapshot(a.organization_id)
-    forbidden = {*tenant_ids(before), str(a.organization_id)}
-
-    def call(world: World) -> Any:
-        body = json.dumps(case.body(world)) if case.body else ""
-        return client.generic(
-            method,
-            path.format(**case.params(world)),
-            body,
-            content_type="application/json",
-            headers={"X-Test-Org": str(b.organization_id)},
-        )
-
-    response = call(a)
-
-    text = response.content.decode()
-    leaked = sorted(i for i in forbidden if i in text)
-    assert leaked == [], f"{method} {path} leaked tenant A identifiers: {leaked}"
-    assert tenant_snapshot(a.organization_id) == before, f"{method} {path} changed tenant A data"
-    if case.expect is not None:
-        assert response.status_code == case.expect, response.content
-    # Control: the same route works for B's own data, so a 404 above is isolation, not a broken route.
-    control = call(b)
-    assert control.status_code < 400, control.content
+    secrets = secrets_of(a, tenant_snapshot(a.organization_id))
+    before = tenant_digest(a.organization_id)
+    params, body = case.params(a), case.body(a) if case.body else None
+    for role in ROLES:
+        client, _ = sign_in_as(b, role)
+        response = call(client, method, path, params, body)
+        text = response.content.decode()
+        leaked = sorted(s for s in secrets if s in text)
+        assert leaked == [], f"{role}: {method} {path} leaked tenant A data: {leaked}"
+        assert tenant_digest(a.organization_id) == before, f"{role}: {method} {path} changed tenant A data"
+        if role == "owner" and case.cross_tenant_status is not None:
+            assert response.status_code == case.cross_tenant_status, (role, response.content)
+        probe = call(client, method, path, randomized(params, secrets), randomized(body, secrets))
+        same = (probe.status_code, problem_code(probe)) == (response.status_code, problem_code(response))
+        if params or (body and randomized(body, secrets) != body):
+            assert same, f"{role}: {method} {path} answers differently for A's ids and random ids (existence oracle)"
+    if case.control:
+        client, _ = sign_in_as(b, "owner")
+        control = call(client, method, path, case.params(b), case.body(b) if case.body else None)
+        assert control.status_code < 400, (method, path, control.content)

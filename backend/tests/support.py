@@ -1,20 +1,33 @@
-"""Shared test helpers: two-tenant worlds (TEST_STRATEGY §3) and raw role connections for committed-data tests."""
+"""Shared test helpers (TEST_STRATEGY §3): identities, two-tenant worlds, signed-in clients and raw role connections."""
 
 import copy
+import hashlib
+import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
 import psycopg
+from allauth.account.models import EmailAddress
+from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.conf import settings
 from django.db import connections
+from django.http import HttpRequest
+from django.test import Client
 from psycopg import sql
 
-from contexts.tenancy.services import create_organization
+from contexts.iam import session as ns_session
+from contexts.iam.catalogue import ROLES
+from contexts.iam.models import Identity, Membership, MembershipRole, RoleTemplate
+from contexts.iam.policy import load_actor
+from contexts.iam.services import bootstrap_organization, grant_role, invite
 from kernel.tenancy import tenant_context
 from tests.isolation_app.models import Gadget, Widget
+
+PASSWORD = "Nile-sunrise-2027!"
+BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as breached
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
@@ -26,23 +39,121 @@ TENANT_TABLES_DELETE_ORDER = (
 )
 
 
+def fake_pwned_range(prefix: str) -> str:
+    """Stand-in for the Have I Been Pwned range API: knows exactly one breached password."""
+    digest = hashlib.sha1(BREACHED_PASSWORD.encode(), usedforsecurity=False).hexdigest().upper()
+    lines = [f"{'0' * 35}:0"]
+    if digest.startswith(prefix):
+        lines.append(f"{digest[5:]}:4821")
+    return "\r\n".join(lines)
+
+
+def header_resolver(request: HttpRequest) -> uuid.UUID | None:
+    """Used only by the kernel middleware unit test, to exercise the kernel without the identity module."""
+    value = request.headers.get("X-Test-Org")
+    return uuid.UUID(value) if value else None
+
+
+def make_identity(email: str | None = None, *, mfa: bool = True, password: str = PASSWORD) -> Identity:
+    email = email or f"user-{uuid.uuid4().hex[:12]}@example.test"
+    identity = Identity.objects.create_user(email, password)
+    EmailAddress.objects.create(user=identity, email=identity.email, verified=True, primary=True)
+    if mfa:
+        TOTP.activate(identity, generate_totp_secret())
+    return identity
+
+
+def add_member(organization_id: uuid.UUID, role: str | None, *, mfa: bool = True) -> tuple[Identity, uuid.UUID]:
+    identity = make_identity(mfa=mfa)
+    with tenant_context(organization_id):
+        member_type = ROLES[role].member_type if role else "staff"
+        membership = Membership.objects.create(identity=identity, type=member_type)
+        if role:
+            MembershipRole.objects.create(membership=membership, template=RoleTemplate.objects.get(key=role))
+    return identity, membership.id
+
+
 @dataclass
 class World:
-    """One tenant's mirrored data set."""
+    """One tenant's mirrored data set: two Owners, a team member, records, an invitation, a pending grant."""
 
     organization_id: uuid.UUID
+    owner: Identity
+    owner_membership_id: uuid.UUID
+    co_owner_membership_id: uuid.UUID
+    member: Identity
+    member_membership_id: uuid.UUID
     widget_id: uuid.UUID
     gadget_id: uuid.UUID
     spare_widget_id: uuid.UUID  # unreferenced, so it can be deleted
+    invitation_token: str
+    pending_grant_id: uuid.UUID
+    extra: dict[str, Any] = field(default_factory=dict)
 
 
 def build_world(name: str) -> World:
-    organization = create_organization(name)
-    with tenant_context(organization.id):
-        widget = Widget.objects.create(name=f"{name} widget")
+    owner = make_identity()
+    organization, owner_membership = bootstrap_organization(name, owner)
+    org = organization.id
+    _, co_owner_id = add_member(org, "owner")
+    member, member_id = add_member(org, "team_member")
+    with tenant_context(org):
+        actor = load_actor(owner_membership, mfa_enabled=True)
+        widget = Widget.objects.create(name=f"{name} widget", owner_membership_id=owner_membership.id)
         gadget = Gadget.objects.create(widget=widget, label=f"{name} gadget")
-        spare = Widget.objects.create(name=f"{name} spare widget")
-    return World(organization.id, widget.id, gadget.id, spare.id)
+        spare = Widget.objects.create(name=f"{name} spare widget", owner_membership_id=owner_membership.id)
+        _, token = invite(actor, f"invitee-{uuid.uuid4().hex[:8]}@example.test", ["team_member"], "staff")
+        pending = grant_role(actor, member_id, "finance_manager", stepped_up=True)
+    assert pending.request_id is not None
+    return World(
+        org,
+        owner,
+        owner_membership.id,
+        co_owner_id,
+        member,
+        member_id,
+        widget.id,
+        gadget.id,
+        spare.id,
+        token,
+        pending.request_id,
+    )
+
+
+def sign_in(
+    client: Client,
+    identity: Identity,
+    membership_id: uuid.UUID | None = None,
+    organization_id: uuid.UUID | None = None,
+    *,
+    authenticated_ago: float = 0,
+) -> Client:
+    """Signed-in session as after a real login (allauth's authentication record included), bound to a membership."""
+    client.force_login(identity, backend=settings.AUTHENTICATION_BACKENDS[0])
+    store = client.session
+    at = time.time() - authenticated_ago
+    store["account_authentication_methods"] = [{"method": "password", "at": at, "email": identity.email}]
+    store["account_authentication_methods_user"] = str(identity.pk)
+    store[ns_session.STARTED] = at
+    store[ns_session.LAST_SEEN] = time.time()
+    if membership_id is not None and organization_id is not None:
+        with tenant_context(organization_id):
+            version = Membership.objects.values_list("authz_version", flat=True).get(id=membership_id)
+        store[ns_session.MEMBERSHIP] = str(membership_id)
+        store[ns_session.ORGANIZATION] = str(organization_id)
+        store[ns_session.VERSION] = version
+    store.save()
+    return client
+
+
+def sign_in_as(world: World, role: str, *, mfa: bool = True, authenticated_ago: float = 0) -> tuple[Client, uuid.UUID]:
+    """A fresh client signed in to the world's organization with one role ("owner" reuses the world's Owner)."""
+    if role == "owner":
+        identity, membership_id = world.owner, world.owner_membership_id
+    else:
+        identity, membership_id = add_member(world.organization_id, role, mfa=mfa)
+    client = sign_in(Client(), identity, membership_id, world.organization_id, authenticated_ago=authenticated_ago)
+    return client, membership_id
 
 
 def raw_connect(role: Literal["app", "owner"]) -> psycopg.Connection[tuple[object, ...]]:
@@ -93,3 +204,11 @@ def autocommit_owner_alias(alias: str = "owner_autocommit") -> Iterator[str]:
     finally:
         connections[alias].close()
         del connections[alias]
+
+
+def problem_code(response: Any) -> str | None:
+    """The Problem Details code of a response, or None for success bodies (objects or lists)."""
+    if not response.content or not response["Content-Type"].startswith("application/problem+json"):
+        return None
+    code = response.json().get("code")
+    return str(code) if code else None

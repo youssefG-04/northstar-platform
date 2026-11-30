@@ -1,0 +1,96 @@
+"""RFC 9457 Problem Details with stable codes and EN/AR titles (API_SPECIFICATION §4; DoD-3).
+
+Raise Problem(...) anywhere below the API layer; the composition root renders it as application/problem+json.
+Titles are product text: the Arabic strings need native review before release (ACCEPTANCE_CRITERIA, Localization).
+"""
+
+import json
+from typing import Any
+
+from django.http import HttpRequest, HttpResponse
+
+TITLES: dict[str, tuple[int, str, str]] = {
+    # code: (status, English title, Arabic title)
+    "auth.unauthenticated": (401, "Sign in to continue.", "سجّل الدخول للمتابعة."),
+    "auth.no_organization": (401, "Choose an organization to continue.", "اختر مؤسسة للمتابعة."),
+    "auth.session_expired": (401, "Your session has expired. Sign in again.", "انتهت جلستك. سجّل الدخول مرة أخرى."),
+    "auth.mfa_required": (
+        403,
+        "Set up two-factor authentication to continue.",
+        "فعّل التحقق بخطوتين للمتابعة.",
+    ),
+    "auth.step_up_required": (403, "Confirm it is you to continue.", "أكّد هويتك للمتابعة."),
+    "auth.csrf_failed": (
+        403,
+        "The request could not be verified. Reload and try again.",
+        "تعذّر التحقق من الطلب. أعد التحميل وحاول مرة أخرى.",
+    ),
+    "policy.forbidden": (403, "You do not have permission to do this.", "ليست لديك صلاحية للقيام بذلك."),
+    "policy.sod_violation": (
+        403,
+        "This action breaks a separation-of-duties rule.",
+        "هذا الإجراء يخالف قاعدة الفصل بين المهام.",
+    ),
+    "policy.class_required": (
+        403,
+        "This information requires additional access.",
+        "تتطلب هذه المعلومات صلاحية إضافية.",
+    ),
+    "not_found": (404, "Not found.", "غير موجود."),
+    "conflict.duplicate": (409, "This already exists.", "هذا موجود بالفعل."),
+    "conflict.in_use": (409, "This is still in use.", "هذا العنصر ما زال قيد الاستخدام."),
+    "state.invalid_transition": (
+        409,
+        "This action is not possible in the current state.",
+        "هذا الإجراء غير ممكن في الحالة الحالية.",
+    ),
+    "validation.invalid": (422, "Some fields are invalid.", "بعض الحقول غير صالحة."),
+    "rate_limited": (429, "Too many attempts. Try again later.", "محاولات كثيرة جدًا. حاول لاحقًا."),
+    "internal": (500, "Something went wrong.", "حدث خطأ ما."),
+}
+
+
+class Problem(Exception):
+    def __init__(
+        self,
+        code: str,
+        detail: str = "",
+        *,
+        status: int | None = None,
+        errors: list[dict[str, str]] | None = None,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
+        if code not in TITLES:
+            raise ValueError(f"unknown problem code {code!r}")
+        super().__init__(detail or code)
+        self.code = code
+        self.status = status or TITLES[code][0]
+        self.detail = detail
+        self.errors = errors or []
+        self.extra = extra or {}
+
+
+def _language(request: HttpRequest) -> str:
+    header = request.headers.get("Accept-Language", "")
+    return "ar" if header.strip().lower().startswith("ar") else "en"
+
+
+def problem_response(request: HttpRequest, problem: Problem) -> HttpResponse:
+    _, title_en, title_ar = TITLES[problem.code]
+    body: dict[str, Any] = {
+        "type": f"https://docs.northstar.invalid/errors/{problem.code}",
+        "title": title_ar if _language(request) == "ar" else title_en,
+        "status": problem.status,
+        "code": problem.code,
+        **({"detail": problem.detail} if problem.detail else {}),
+        **({"errors": problem.errors} if problem.errors else {}),
+        **problem.extra,
+    }
+    request_id = request.headers.get("X-Request-ID")
+    if request_id:
+        body["request_id"] = request_id[:64]
+    response = HttpResponse(
+        json.dumps(body, ensure_ascii=False), status=problem.status, content_type="application/problem+json"
+    )
+    response["Content-Language"] = _language(request)
+    return response

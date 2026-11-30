@@ -4,9 +4,12 @@ version = "0.1.0"
 description = "Northstar agency operating system - backend (modular monolith, ADR-0002/0003)"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "argon2-cffi==25.1.0",
     "django==5.2.19",
+    "django-allauth[headless,mfa]==65.22.1",
     "django-ninja==1.8.0",
     "psycopg[binary]==3.3.9",
+    "redis==8.1.0",
 ]
 
 [dependency-groups]
@@ -35,11 +38,16 @@ ignore = ["S101"]  # assert is the pytest idiom
 "*/settings/dev.py" = ["S105"]
 "*/settings/test.py" = ["S105"]
 "*/migrations/*" = ["RUF012"]  # Django migration class attributes
+"tests/*" = ["S105", "S106"]  # fixed test passwords
 
 [tool.mypy]
 strict = true
 plugins = ["mypy_django_plugin.main"]
 exclude = ["^\\.venv/"]
+
+[[tool.mypy.overrides]]
+module = ["allauth.*"]  # ships without type information
+ignore_missing_imports = true
 
 [tool.django-stubs]
 django_settings_module = "northstar.settings.test"

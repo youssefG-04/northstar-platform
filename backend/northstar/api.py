@@ -1,10 +1,46 @@
-"""API v1 root (ADR-0019). Context routers are mounted here as slices are delivered."""
+"""API v1 root (ADR-0019): context routers, session authentication with CSRF, and Problem Details errors."""
 
 from django.db import connection
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI, Schema
+from ninja.errors import AuthenticationError, HttpError, ValidationError
+from ninja.security import SessionAuth
 
-api = NinjaAPI(title="Northstar API", version="1", urls_namespace="api-v1")
+from contexts.iam.api import router as iam_router
+from contexts.iam.policy import public
+from kernel.problems import Problem, problem_response
+
+# Default for every operation: a signed-in session, with CSRF on unsafe methods (API_SPECIFICATION §2).
+api = NinjaAPI(title="Northstar API", version="1", urls_namespace="api-v1", auth=SessionAuth())
+
+
+@api.exception_handler(Problem)
+def _problem(request: HttpRequest, exc: Problem) -> HttpResponse:
+    return problem_response(request, exc)
+
+
+@api.exception_handler(AuthenticationError)
+def _unauthenticated(request: HttpRequest, exc: AuthenticationError) -> HttpResponse:
+    return problem_response(request, Problem("auth.unauthenticated"))
+
+
+@api.exception_handler(ValidationError)
+def _invalid(request: HttpRequest, exc: ValidationError) -> HttpResponse:
+    errors = [
+        {"field": ".".join(str(p) for p in e.get("loc", [])[1:]), "code": str(e.get("type", "invalid"))}
+        for e in exc.errors
+    ]
+    return problem_response(request, Problem("validation.invalid", errors=errors))
+
+
+@api.exception_handler(HttpError)
+def _http_error(request: HttpRequest, exc: HttpError) -> HttpResponse:
+    if exc.status_code == 403 and "CSRF" in str(exc):
+        return problem_response(request, Problem("auth.csrf_failed"))
+    code = {404: "not_found", 409: "conflict.in_use", 422: "validation.invalid", 429: "rate_limited"}.get(
+        exc.status_code, "policy.forbidden" if exc.status_code == 403 else "internal"
+    )
+    return problem_response(request, Problem(code, str(exc), status=exc.status_code))
 
 
 class Health(Schema):
@@ -13,8 +49,12 @@ class Health(Schema):
 
 
 @api.get("/health", response=Health, auth=None, tags=["platform"])
+@public()
 def health(request: HttpRequest) -> dict[str, object]:
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
         ok = cursor.fetchone() == (1,)
     return {"status": "ok" if ok else "degraded", "database": ok}
+
+
+api.add_router("/", iam_router)

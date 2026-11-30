@@ -7,3 +7,8 @@ enforced:
   - R-3
   - R-4
   - R-5
+  # S0.4 identity and policy (backend/tests/test_rules_iam.py)
+  - SOD-2
+  - SOD-3
+  - SOD-9
+  - N-23

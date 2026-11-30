@@ -24,9 +24,22 @@ These are enforced by CI. They cannot be waived (QUALITY_GATES §5).
 2. Point at other tenant tables with `kernel.fields.TenantForeignKey`.
 3. In the migration, add `enable_tenant_rls("<table>")`, and `composite_fk(...)` for each `TenantForeignKey` (`kernel.migration_ops`).
 4. Do tenant work inside `tenant_context(org)`. Requests get it from the middleware; jobs get it from `@tenant_job`.
-5. Give every new route an entry in `FIXTURES` in `backend/tests/test_isolation_generated.py`. CI fails for routes without one.
+5. Give every new route an entry in `ROUTES` in `backend/tests/routes.py`. CI fails for routes without one.
 
 The architecture tests fail if steps 1–3 are missed.
+
+## Adding an API operation
+
+1. Decorate the handler, below the router decorator, with exactly one policy decorator from `contexts.iam.policy`:
+   - `permission("<capability>:<action>")`, adding `step_up=True` for privileged commands;
+   - `member()`;
+   - `identity()`;
+   - `public()`.
+
+   CI fails for an operation without one.
+2. Filter lists and lookups with `scope_filter(actor, permission, Model)`. Never filter after loading.
+3. Raise `kernel.problems.Problem("<code>")` for errors, using a stable code with English and Arabic titles.
+4. Add the route to `backend/tests/routes.py`. The isolation suite and the role-matrix suite are then generated for every role.
 
 ## Languages
 

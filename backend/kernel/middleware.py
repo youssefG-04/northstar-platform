@@ -32,7 +32,8 @@ class TenantTransactionMiddleware:
         self.resolve: Resolver = import_string(settings.NS_TENANT_RESOLVER)
 
     def __call__(self, request: HttpRequest) -> HttpResponseBase:
-        organization_id = self.resolve(request)
+        prefixes = tuple(getattr(settings, "NS_TENANT_PATH_PREFIXES", ("/",)))
+        organization_id = self.resolve(request) if request.path.startswith(prefixes) else None
         request.organization_id = organization_id  # type: ignore[attr-defined]
         if organization_id is None:
             return self.get_response(request)

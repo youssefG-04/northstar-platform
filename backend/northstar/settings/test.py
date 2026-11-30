@@ -17,5 +17,21 @@ from .base import DATABASES, INSTALLED_APPS
 
 DATABASES["owner"]["TEST"] = {"MIRROR": "default"}
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.isolation_app"]
-NS_TENANT_RESOLVER = "tests.isolation_app.resolver.header_resolver"  # test-only; trusts a header
-PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed; never used outside tests
+# Speed: tests hash with MD5. tests/test_authn.py asserts the production list (base.PASSWORD_HASHERS) uses Argon2id.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": os.environ.get("NS_TEST_CACHE_URL", "redis://127.0.0.1:6379/15"),  # flushed between tests
+        "KEY_PREFIX": "ns-test",
+    }
+}
+# No network in tests: the breached-password validator gets a fake range fetcher (tests/support.py).
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {
+        "NAME": "contexts.iam.passwords.BreachedPasswordValidator",
+        "OPTIONS": {"fetcher": "tests.support.fake_pwned_range"},
+    },
+]

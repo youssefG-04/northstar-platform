@@ -1,0 +1,116 @@
+"""Registry of every API operation, for the generated isolation (G-PR-5) and policy-matrix (ST-AUTHZ-01) suites.
+
+A new route without an entry here fails CI. `params` and `body` build the call from a World: called with tenant A's
+world they point at A's data (cross-tenant attempt); called with the caller's own world they exercise the route.
+"""
+
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from tests.support import World
+
+PUBLIC: set[tuple[str, str]] = {("GET", "/api/v1/health")}
+
+
+@dataclass(frozen=True)
+class Case:
+    params: Callable[[World], dict[str, str]] = lambda w: {}
+    body: Callable[[World], dict[str, Any]] | None = None
+    cross_tenant_status: int | None = None  # what B's Owner must get when pointing at A's data
+    control: bool = True  # the same call on B's own data succeeds for B's Owner
+
+
+def _member(w: World) -> dict[str, str]:
+    return {"membership_id": str(w.member_membership_id)}
+
+
+ROUTES: dict[tuple[str, str], Case] = {
+    # identity and session
+    ("GET", "/api/v1/me"): Case(),
+    ("GET", "/api/v1/organizations"): Case(),
+    ("POST", "/api/v1/organizations"): Case(body=lambda w: {"name": "Another agency"}),
+    ("POST", "/api/v1/session/organization"): Case(
+        body=lambda w: {"organization_id": str(w.organization_id)}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/session/leave-organization"): Case(control=False),  # an Owner of two leaving is valid, see SOD-9
+    # memberships
+    ("GET", "/api/v1/memberships"): Case(),
+    ("GET", "/api/v1/memberships/{membership_id}"): Case(_member, cross_tenant_status=404),
+    ("POST", "/api/v1/memberships/{membership_id}/roles"): Case(
+        _member, body=lambda w: {"role": "sales_rep"}, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/memberships/{membership_id}/roles/{role}"): Case(
+        lambda w: {**_member(w), "role": "team_member"}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/memberships/{membership_id}/classes"): Case(
+        _member, body=lambda w: {"data_class": "COST"}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/memberships/{membership_id}/suspend"): Case(_member, cross_tenant_status=404),
+    ("POST", "/api/v1/memberships/{membership_id}/reactivate"): Case(_member, cross_tenant_status=404),
+    ("GET", "/api/v1/role-templates"): Case(),
+    # invitations
+    ("POST", "/api/v1/invitations"): Case(
+        body=lambda w: {"email": f"new-{uuid.uuid4().hex[:8]}@example.test", "roles": ["team_member"]}
+    ),
+    ("POST", "/api/v1/invitations/accept"): Case(
+        body=lambda w: {"token": w.invitation_token}, cross_tenant_status=404, control=False
+    ),
+    # privileged grants and ownership
+    ("GET", "/api/v1/privileged-grants"): Case(),
+    ("POST", "/api/v1/privileged-grants/{request_id}/confirm"): Case(
+        lambda w: {"request_id": str(w.pending_grant_id)}, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/privileged-grants/{request_id}/reject"): Case(
+        lambda w: {"request_id": str(w.pending_grant_id)}, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/ownership/transfer"): Case(body=_member, cross_tenant_status=404, control=False),
+    # test-only tenant module (S0.3)
+    ("GET", "/api/v1/isolation/widgets"): Case(),
+    ("POST", "/api/v1/isolation/widgets"): Case(body=lambda w: {"name": "from B"}),
+    ("GET", "/api/v1/isolation/widgets/{widget_id}"): Case(
+        lambda w: {"widget_id": str(w.widget_id)}, cross_tenant_status=404
+    ),
+    ("PATCH", "/api/v1/isolation/widgets/{widget_id}"): Case(
+        lambda w: {"widget_id": str(w.widget_id)}, body=lambda w: {"name": "hijacked"}, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/isolation/widgets/{widget_id}"): Case(
+        lambda w: {"widget_id": str(w.spare_widget_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/isolation/gadgets"): Case(),
+    ("POST", "/api/v1/isolation/gadgets"): Case(
+        body=lambda w: {"widget_id": str(w.widget_id), "label": "attached"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/isolation/gadgets/{gadget_id}"): Case(
+        lambda w: {"gadget_id": str(w.gadget_id)}, cross_tenant_status=404
+    ),
+}
+
+
+def operations() -> list[tuple[str, str]]:
+    from northstar.api import api
+
+    schema = api.get_openapi_schema()
+    return sorted(
+        (method.upper(), path)
+        for path, item in schema["paths"].items()
+        for method in item
+        if method in {"get", "post", "put", "patch", "delete"}
+    )
+
+
+def operation_policies() -> dict[tuple[str, str], Any]:
+    """(method, path) -> the EndpointPolicy declared by the policy decorator (None when missing)."""
+    from contexts.iam.policy import POLICY_ATTR
+    from northstar.api import api
+
+    found: dict[tuple[str, str], Any] = {}
+    for prefix, router in api._routers:
+        for path, path_view in router.path_operations.items():
+            for operation in path_view.operations:
+                full = "/api/v1" + ("/" + prefix.strip("/") if prefix.strip("/") else "") + path
+                full = full.replace("//", "/")
+                for method in operation.methods:
+                    found[(method.upper(), full)] = getattr(operation.view_func, POLICY_ATTR, None)
+    return found

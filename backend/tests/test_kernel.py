@@ -205,7 +205,8 @@ def test_idempotency_replays_and_rejects_key_reuse() -> None:
 
 
 @pytest.mark.django_db
-def test_middleware_rolls_back_error_responses_and_fails_closed_without_tenant() -> None:
+def test_middleware_rolls_back_error_responses_and_fails_closed_without_tenant(settings: Any) -> None:
+    settings.NS_TENANT_RESOLVER = "tests.support.header_resolver"  # the kernel alone, without the identity module
     a = build_world("A")
 
     def handler(request: HttpRequest) -> HttpResponse:
@@ -214,15 +215,15 @@ def test_middleware_rolls_back_error_responses_and_fails_closed_without_tenant()
 
     middleware = TenantTransactionMiddleware(handler)
     factory = RequestFactory(headers={"X-Test-Org": str(a.organization_id)})
-    middleware(factory.get("/kept", {"status": "201"}))
-    middleware(factory.get("/discarded", {"status": "500"}))
+    middleware(factory.get("/api/kept", {"status": "201"}))
+    middleware(factory.get("/api/discarded", {"status": "500"}))
     with tenant_context(a.organization_id):
         names = set(Widget.objects.values_list("name", flat=True))
-    assert "/kept" in names
-    assert "/discarded" not in names
+    assert "/api/kept" in names
+    assert "/api/discarded" not in names
     assert current_organization_id() is None
     with pytest.raises(TenantContextError):
-        middleware(RequestFactory().get("/no-tenant", {"status": "200"}))
+        middleware(RequestFactory().get("/api/no-tenant", {"status": "200"}))
 
 
 @pytest.mark.django_db

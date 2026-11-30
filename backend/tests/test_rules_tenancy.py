@@ -14,7 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from kernel.maintenance import analyze_tables, bulk_load
 from kernel.tenancy import current_organization_id, tenant_context
 from tests.isolation_app.models import Gadget, Widget
-from tests.support import build_world, committed_orgs, insert_committed_org, raw_connect
+from tests.support import build_world, committed_orgs, insert_committed_org, raw_connect, sign_in_as
 
 pytestmark = pytest.mark.django_db
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -172,31 +172,34 @@ def test_R_4_list_query_uses_tenant_leading_index() -> None:
 # R-5 ---------------------------------------------------------------------------------------------------------------
 
 
-def _get(client: Client, org: uuid.UUID, path: str) -> dict[str, Any]:
-    response = client.get(path, headers={"X-Test-Org": str(org)})
+def _get(client: Client, path: str) -> dict[str, Any]:
+    response = client.get(path)
     assert response.status_code == 200, response.content
     body: dict[str, Any] = response.json()
     return body
 
 
-def test_R_5_query_count_constant_across_page_sizes(client: Client) -> None:
+def test_R_5_query_count_constant_across_page_sizes() -> None:
     a, b = build_world("A"), build_world("B")
+    client, _ = sign_in_as(a, "owner")
     for world in (a, b):
         with tenant_context(world.organization_id):
             widgets = Widget.objects.bulk_create([Widget(name=f"w{i}") for i in range(260)])
             Gadget.objects.bulk_create([Gadget(widget=w, label="g") for w in widgets])
+    _get(client, "/api/v1/me")  # warm the session and the cached permissions; then every request costs the same
     for path in ("/api/v1/isolation/widgets", "/api/v1/isolation/gadgets"):
         counts = set()
         for size in (10, 50, 200):
             with CaptureQueriesContext(connections["default"]) as captured:
-                body = _get(client, a.organization_id, f"{path}?limit={size}")
+                body = _get(client, f"{path}?limit={size}")
             assert len(body["items"]) == size
             counts.add(len(captured))
         assert len(counts) == 1, f"{path}: query count varies with page size: {counts}"
 
 
-def test_R_5_keyset_pages_are_complete_ordered_and_scoped(client: Client) -> None:
+def test_R_5_keyset_pages_are_complete_ordered_and_scoped() -> None:
     a, b = build_world("A"), build_world("B")
+    client, _ = sign_in_as(a, "owner")
     with tenant_context(a.organization_id):
         Widget.objects.bulk_create([Widget(name=f"a{i}") for i in range(123)])
         expected = list(Widget.objects.order_by("-id").values_list("id", flat=True))
@@ -206,7 +209,7 @@ def test_R_5_keyset_pages_are_complete_ordered_and_scoped(client: Client) -> Non
     cursor: str | None = None
     while True:
         suffix = f"&cursor={cursor}" if cursor else ""
-        body = _get(client, a.organization_id, f"/api/v1/isolation/widgets?limit=50{suffix}")
+        body = _get(client, f"/api/v1/isolation/widgets?limit=50{suffix}")
         seen += [uuid.UUID(item["id"]) for item in body["items"]]
         cursor = body["next_cursor"]
         if cursor is None:
@@ -217,7 +220,20 @@ def test_R_5_keyset_pages_are_complete_ordered_and_scoped(client: Client) -> Non
 
 
 @pytest.mark.parametrize("bad", ["limit=0", "limit=201", "cursor=not-a-cursor"])
-def test_R_5_list_rejects_unbounded_or_invalid_paging(client: Client, bad: str) -> None:
-    a = build_world("A")
-    response = client.get(f"/api/v1/isolation/widgets?{bad}", headers={"X-Test-Org": str(a.organization_id)})
+def test_R_5_list_rejects_unbounded_or_invalid_paging(bad: str) -> None:
+    client, _ = sign_in_as(build_world("A"), "owner")
+    response = client.get(f"/api/v1/isolation/widgets?{bad}")
     assert response.status_code == 422
+    assert response.json()["code"] == "validation.invalid"
+
+
+def test_R_5_scope_filter_runs_in_sql_for_own_records() -> None:
+    """Team members hold isolation.widgets at scope O: the list is filtered in SQL to their own widgets."""
+    a = build_world("A")
+    client, _ = sign_in_as(a, "team_member")
+    created = client.post("/api/v1/isolation/widgets", {"name": "mine"}, content_type="application/json")
+    assert created.status_code == 201
+    body = _get(client, "/api/v1/isolation/widgets?limit=200")
+    assert [item["name"] for item in body["items"]] == ["mine"]
+    other = client.get(f"/api/v1/isolation/widgets/{a.widget_id}")
+    assert other.status_code == 404

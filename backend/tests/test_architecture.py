@@ -117,3 +117,40 @@ def test_module_boundaries() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# Global (non-tenant) tables, each reviewed (MULTI_TENANCY_DESIGN §3.2). Adding one requires a review and this list.
+GLOBAL_TABLES = {
+    "django_migrations": "platform: migration history",
+    "django_content_type": "framework metadata",
+    "auth_permission": "framework metadata (unused: authorization is the policy module)",
+    "auth_group": "framework (unused)",
+    "auth_group_permissions": "framework (unused)",
+    "django_session": "server-side sessions, keyed by an unguessable id",
+    "iam_identity": "global login (an identity may belong to several organizations)",
+    "account_emailaddress": "allauth: identity e-mail addresses",
+    "account_emailconfirmation": "allauth: e-mail confirmation keys",
+    "mfa_authenticator": "allauth: TOTP, recovery codes and passkeys of an identity",
+    "usersessions_usersession": "allauth: an identity's sessions, for listing and revocation",
+    "tenancy_organization": "the tenant root itself; RLS on id (tested above)",
+}
+
+
+def test_every_table_is_tenant_owned_or_reviewed_global() -> None:
+    tables = {str(r[0]) for r in _rows("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
+    unreviewed = sorted(tables - set(_tenant_tables()) - set(GLOBAL_TABLES))
+    assert unreviewed == [], f"tables with neither organization_id nor a reviewed global entry: {unreviewed}"
+    assert set(GLOBAL_TABLES) <= tables, f"stale entries: {sorted(set(GLOBAL_TABLES) - tables)}"
+
+
+def test_security_definer_functions_are_reviewed_and_hardened() -> None:
+    functions = _rows(
+        "SELECT p.proname, p.proconfig, has_function_privilege('public', p.oid, 'EXECUTE') "
+        "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
+        "WHERE n.nspname = 'public' AND p.prosecdef"
+    )
+    assert [f[0] for f in functions] == ["iam_identity_memberships"]
+    name, config, public_execute = functions[0]
+    settings_list = [str(c) for c in config] if isinstance(config, list) else []
+    assert any(c.startswith("search_path=") for c in settings_list), f"{name}: search_path not pinned"
+    assert public_execute is False, f"{name}: executable by PUBLIC"

@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from django.conf import settings
+from django.core.cache import cache
 from django.db import connections
 from django.test.utils import setup_databases, teardown_databases
 
@@ -45,3 +46,9 @@ def django_db_setup(
         teardown_databases(old_config, verbosity=verbosity)
     # Tests that commit data (committed_orgs) must purge it, or later tests would see foreign rows.
     assert leftover == 0, f"{leftover} committed organizations were left behind by tests"
+
+
+@pytest.fixture(autouse=True)
+def _fresh_cache() -> None:
+    """Rate-limit counters and cached actors live in Valkey (test database 15); every test starts clean."""
+    cache.clear()
