@@ -5,6 +5,8 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from kernel.db import reset_session
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -129,7 +131,21 @@ WSGI_APPLICATION = "northstar.wsgi.application"
 ASGI_APPLICATION = "northstar.asgi.application"
 
 
-def _db(user_var: str, password_var: str, default_user: str) -> dict[str, object]:
+# Connection pooling (ADR-0023): Django's psycopg pool per process, with a reset hook; PgBouncer (transaction mode)
+# in front of PostgreSQL in each cell. Behind PgBouncer, server-side cursors must be off.
+NS_DB_POOL = env("NS_DB_POOL", "1") == "1"
+DISABLE_SERVER_SIDE_CURSORS = env("NS_DB_TRANSACTION_POOLER", "0") == "1"
+
+
+def _db(user_var: str, password_var: str, default_user: str, *, pool: bool) -> dict[str, object]:
+    options: dict[str, object] = {"application_name": "northstar"}
+    if pool:
+        options["pool"] = {
+            "min_size": int(env("NS_DB_POOL_MIN", "2")),
+            "max_size": int(env("NS_DB_POOL_MAX", "10")),
+            "timeout": 10,
+            "reset": reset_session,
+        }
     return {
         "ENGINE": "django.db.backends.postgresql",
         "HOST": env("NS_DB_HOST", "127.0.0.1"),
@@ -137,15 +153,15 @@ def _db(user_var: str, password_var: str, default_user: str) -> dict[str, object
         "NAME": env("NS_DB_NAME", "northstar"),
         "USER": env(user_var, default_user),
         "PASSWORD": env(password_var),
-        "CONN_MAX_AGE": 60,
-        "OPTIONS": {"application_name": "northstar"},
+        "CONN_MAX_AGE": 0 if pool else 60,  # the pool owns connection lifetime
+        "OPTIONS": options,
     }
 
 
 # "default" is the application role (NOBYPASSRLS, owns nothing); "owner" runs migrations (MULTI_TENANCY_DESIGN §3.1).
 DATABASES = {
-    "default": _db("NS_DB_USER", "NS_DB_PASSWORD", "ns_app"),
-    "owner": _db("NS_DB_OWNER_USER", "NS_DB_OWNER_PASSWORD", "ns_owner"),
+    "default": _db("NS_DB_USER", "NS_DB_PASSWORD", "ns_app", pool=NS_DB_POOL),
+    "owner": _db("NS_DB_OWNER_USER", "NS_DB_OWNER_PASSWORD", "ns_owner", pool=False),
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -4,6 +4,7 @@ import copy
 from collections.abc import Iterator
 from typing import Any
 
+import psycopg
 import pytest
 from django.conf import settings
 from django.core.cache import cache
@@ -14,6 +15,8 @@ from django.test.utils import setup_databases, teardown_databases
 def _use_credentials(alias: str, user: str, password: str) -> None:
     connection = connections[alias]
     connection.close()
+    # A pool keeps the credentials it was created with: drop it so the next use builds one with the new role.
+    connection.close_pool()  # type: ignore[attr-defined]  # PostgreSQL backend API
     connection.settings_dict["USER"] = user
     connection.settings_dict["PASSWORD"] = password
 
@@ -32,6 +35,9 @@ def django_db_setup(
         # The mirror shares default's settings dict; give it its own copy that keeps the owner credentials.
         owner_settings = copy.deepcopy(connections["default"].settings_dict)
         owner_settings["TEST"] = {**owner_settings.get("TEST", {}), "MIRROR": "default"}
+        # The owner alias never pools (settings.base): don't inherit default's pool with owner credentials.
+        owner_settings["OPTIONS"] = {k: v for k, v in owner_settings.get("OPTIONS", {}).items() if k != "pool"}
+        owner_settings["CONN_MAX_AGE"] = 0
         connections["owner"].close()
         connections["owner"].settings_dict = owner_settings
         _use_credentials("default", app_user, app_password)
@@ -41,7 +47,11 @@ def django_db_setup(
             cursor.execute("SELECT count(*) FROM tenancy_organization")
             row = cursor.fetchone()
         leftover = row[0] if row else 0
+        test_db = str(connections["default"].settings_dict["NAME"])
         connections.close_all()
+        for alias in ("default", "owner"):
+            connections[alias].close_pool()  # type: ignore[attr-defined]
+        _release_pooler_connections(test_db)
         _use_credentials("default", owner_user, owner_password)
         teardown_databases(old_config, verbosity=verbosity)
     # Tests that commit data (committed_orgs) must purge it, or later tests would see foreign rows.
@@ -52,3 +62,26 @@ def django_db_setup(
 def _fresh_cache() -> None:
     """Rate-limit counters and cached actors live in Valkey (test database 15); every test starts clean."""
     cache.clear()
+
+
+def _release_pooler_connections(database: str) -> None:
+    """Close the application role's remaining sessions on the test database so DROP DATABASE works.
+
+    They are PgBouncer's idle server connections (transaction pooling keeps them) and, with Django's pool, a pooled
+    connection kept after the test transaction's rollback. A role may terminate its own sessions; nothing else is
+    touched.
+    """
+    app = connections["default"].settings_dict
+    with psycopg.connect(
+        host=str(app["HOST"]),
+        port=str(app["PORT"]),
+        dbname="postgres",
+        user=str(app["USER"]),
+        password=str(app["PASSWORD"]),
+        autocommit=True,
+    ) as conn:
+        conn.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+            "WHERE datname = %s AND usename = current_user AND pid <> pg_backend_pid()",
+            (database,),
+        )

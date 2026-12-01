@@ -29,10 +29,24 @@ jobs:
         ports: ["6379:6379"]
         options: >-
           --health-cmd "valkey-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
+      # ADR-0023: the pooler isolation tests run through a transaction-mode PgBouncer, as in each cell.
+      pgbouncer:
+        image: edoburu/pgbouncer:v1.26.1-p0
+        env:
+          DB_HOST: postgres
+          DB_PORT: "5432"
+          DB_USER: ns_app
+          DB_PASSWORD: ns_app_dev
+          AUTH_TYPE: scram-sha-256
+          POOL_MODE: transaction
+          DEFAULT_POOL_SIZE: "4"
+          MAX_PREPARED_STATEMENTS: "200"
+        ports: ["6432:5432"]
     env:
       NS_DB_HOST: 127.0.0.1
       NS_DB_PORT: "5432"
       NS_TEST_CACHE_URL: redis://127.0.0.1:6379/15
+      NS_PGBOUNCER_PORT: "6432"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Create database roles (MULTI_TENANCY_DESIGN §3.1)

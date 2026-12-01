@@ -16,8 +16,8 @@ backend-migrations: ## G-PR-10 (models and migrations agree)
 	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.test $(UV) run python manage.py makemigrations --check --dry-run
 backend-types:     ## G-PR-2
 	cd backend && $(UV) run mypy .
-backend-test:      ## G-PR-3/4 (needs Postgres: make up)
-	cd backend && $(UV) run pytest
+backend-test:      ## G-PR-3/4/5 (needs `make up`: Postgres, Valkey, PgBouncer)
+	cd backend && NS_PGBOUNCER_PORT=6432 $(UV) run pytest
 backend-audit:     ## G-PR-11 (SCA)
 	cd backend && $(UV) export --frozen --no-hashes --format requirements-txt -o .venv/audit-requirements.txt && $(UV) run pip-audit -r .venv/audit-requirements.txt --strict
 

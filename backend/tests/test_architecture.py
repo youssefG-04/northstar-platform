@@ -154,3 +154,8 @@ def test_security_definer_functions_are_reviewed_and_hardened() -> None:
     settings_list = [str(c) for c in config] if isinstance(config, list) else []
     assert any(c.startswith("search_path=") for c in settings_list), f"{name}: search_path not pinned"
     assert public_execute is False, f"{name}: executable by PUBLIC"
+
+
+def test_default_connection_runs_as_the_application_role() -> None:
+    """Guards the test setup itself: with connection pooling, a stale pool could keep owner (BYPASSRLS) connections."""
+    assert _rows("SELECT current_user") == [("ns_app",)]
