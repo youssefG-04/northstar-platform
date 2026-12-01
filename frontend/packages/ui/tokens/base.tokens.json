@@ -2,9 +2,9 @@
   "font": {
     "family": {
       "base": {
-        "$value": "\"IBM Plex Sans Arabic\", \"IBM Plex Sans\", system-ui, \"Segoe UI\", \"Noto Sans Arabic\", sans-serif",
+        "$value": "\"Noto Sans Variable\", \"Noto Sans Arabic Variable\", \"Noto Sans\", \"Noto Sans Arabic\", system-ui, \"Segoe UI\", sans-serif",
         "$type": "fontFamily",
-        "$description": "Proposal pending type test U4 (DESIGN_SYSTEM §3)"
+        "$description": "ADR-0024: Noto Sans for Latin and Western digits, Noto Sans Arabic for Arabic and Arabic-Indic digits (tabular in both); confirmed by type test U4"
       }
     },
     "weight": {

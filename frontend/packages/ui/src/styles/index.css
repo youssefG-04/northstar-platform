@@ -1,10 +1,7 @@
 /* Northstar DS entry stylesheet (DESIGN_SYSTEM). Apps import this once and add their own @source. */
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/500.css';
-@import '@fontsource/ibm-plex-sans/600.css';
-@import '@fontsource/ibm-plex-sans-arabic/400.css';
-@import '@fontsource/ibm-plex-sans-arabic/500.css';
-@import '@fontsource/ibm-plex-sans-arabic/600.css';
+/* ADR-0024: variable fonts, self-hosted; each script loads only when the page uses it (unicode-range). */
+@import '@fontsource-variable/noto-sans';
+@import '@fontsource-variable/noto-sans-arabic';
 @import 'tailwindcss';
 @import './tokens.css';
 

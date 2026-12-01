@@ -4,7 +4,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const load = (name) => JSON.parse(readFileSync(join(ROOT, 'tokens', `${name}.json`), 'utf8'));
+export const load = (name) => {
+  const file = name === 'contrast-pairs' ? `${name}.json` : `${name}.tokens.json`;
+  return JSON.parse(readFileSync(join(ROOT, 'tokens', file), 'utf8'));
+};
 
 /** Flatten {a:{b:{$value}}} into [["a.b", value], ...]. */
 export function flatten(tree, prefix = []) {

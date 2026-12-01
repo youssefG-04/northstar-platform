@@ -1,74 +1,74 @@
 {
   "chart": {
-    "categorical": {
-      "light": [
-        {
+    "series": {
+      "light": {
+        "1": {
           "$value": "#2a78d6",
           "$type": "color"
         },
-        {
+        "2": {
           "$value": "#eb6834",
           "$type": "color"
         },
-        {
+        "3": {
           "$value": "#1baf7a",
           "$type": "color"
         },
-        {
+        "4": {
           "$value": "#eda100",
           "$type": "color"
         },
-        {
+        "5": {
           "$value": "#e87ba4",
           "$type": "color"
         },
-        {
+        "6": {
           "$value": "#008300",
           "$type": "color"
         },
-        {
+        "7": {
           "$value": "#6250d6",
           "$type": "color"
         },
-        {
+        "8": {
           "$value": "#e34948",
           "$type": "color"
         }
-      ],
-      "dark": [
-        {
+      },
+      "dark": {
+        "1": {
           "$value": "#3987e5",
           "$type": "color"
         },
-        {
+        "2": {
           "$value": "#d95926",
           "$type": "color"
         },
-        {
+        "3": {
           "$value": "#199e70",
           "$type": "color"
         },
-        {
+        "4": {
           "$value": "#c98500",
           "$type": "color"
         },
-        {
+        "5": {
           "$value": "#d55181",
           "$type": "color"
         },
-        {
+        "6": {
           "$value": "#0ca30c",
           "$type": "color"
         },
-        {
+        "7": {
           "$value": "#9085e9",
           "$type": "color"
         },
-        {
+        "8": {
           "$value": "#e66767",
           "$type": "color"
         }
-      ]
+      }
     },
     "status": {
       "good": {

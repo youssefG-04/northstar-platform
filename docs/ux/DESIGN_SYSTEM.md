@@ -10,9 +10,9 @@ The tokens are **code-first**: one source of truth, in JSON with the Style Dicti
 
 **Verification status:**
 
-- **Colour:** the tokens live in `frontend/packages/ui/tokens/*.json` (the source of truth). Every allowed text and UI-boundary pair is listed in `tokens/contrast-pairs.json` and checked in **both themes** in CI by `packages/ui/scripts/check-contrast.mjs`: **84/84 pass WCAG AA** (42 pairs × 2 themes; dark mode redesigned in S0.5).
+- **Colour:** the tokens live in `frontend/packages/ui/tokens/*.tokens.json` (DTCG 2025.10; the source of truth). Every allowed text and UI-boundary pair is listed in `tokens/contrast-pairs.json` and checked in **both themes** in CI by `packages/ui/scripts/check-contrast.mjs`: **84/84 pass WCAG AA** (42 pairs × 2 themes; dark mode redesigned in S0.5).
 - **Charts:** the chart palette in §8 is checked in CI by `packages/ui/scripts/check-palette.mjs`, our own implementation of the method (OKLab, Machado 2009 colour-vision simulation, WCAG contrast). It reproduces the figures below exactly. All hard checks pass in both modes; there is one light-mode contrast warning that triggers the relief rule.
-- **Typography:** still to be tested with users (U4).
+- **Typography:** Noto Sans Arabic + Noto Sans (ADR-0024), chosen by measurement; type test U4 confirms with users.
 
 ## 1. Brand stance
 
@@ -31,7 +31,7 @@ if a role exists in one theme only. Dark mode is a **selected** palette, not an 
 each layer is a fixed step lighter than the one below (page → surface → raised; subtle and hover for structure and
 interaction), status colours tuned for dark surfaces, and lighter brand fills with dark text on them.
 
-The values below are generated from `frontend/packages/ui/tokens/color.*.json`. Every text and UI-boundary pair in
+The values below are generated from `frontend/packages/ui/tokens/color.*.tokens.json`. Every text and UI-boundary pair in
 `tokens/contrast-pairs.json` (42 pairs) is checked in **both** themes in CI: 84/84 pass WCAG AA.
 
 | Role | Light | Dark | Use | Lowest checked contrast (light / dark) |
@@ -106,9 +106,8 @@ The values below are generated from `frontend/packages/ui/tokens/color.*.json`. 
 
 | Item | Decision |
 | --- | --- |
-| Families (proposal, **to confirm in type test U4**) | **IBM Plex Sans Arabic** and **IBM Plex Sans** (SIL Open Font License; designed as one superfamily, so the Arabic and Latin share proportions and weights) |
-| Alternatives in the test | Noto Sans Arabic UI + Noto Sans (recommended for UI controls); Readex Pro (designed around Arabic legibility research) |
-| Fallback stack | `"IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, "Segoe UI", "Noto Sans Arabic", sans-serif` |
+| Families (ADR-0024; confirmed with users in type test U4) | **Noto Sans Arabic** and **Noto Sans**, variable fonts, self-hosted (SIL Open Font License). Chosen in S0.6 by measurement: the only candidate whose Arabic-Indic **and** Western digits are tabular, so money and grid columns align in both digit systems. IBM Plex Sans Arabic (the earlier proposal) has 10 different Arabic-Indic digit widths |
+| Fallback stack | `"Noto Sans Variable", "Noto Sans Arabic Variable", "Noto Sans", "Noto Sans Arabic", system-ui, "Segoe UI", sans-serif`: Latin and Western digits from Noto Sans, Arabic and Arabic-Indic digits from Noto Sans Arabic |
 | Figures | **Tabular numerals** (`font-variant-numeric: tabular-nums`) in grids, money, time and KPI tiles; proportional in prose |
 | Weights | 400 regular, 500 medium (UI labels), 600 semibold (headings, emphasis). No more than three |
 | PDFs | The same families embedded (spike R-6), so documents match the UI |
@@ -275,7 +274,7 @@ These are produced with the data-visualization method. The palette is the valida
 
 ## 14. Governance
 
-- **Source of truth:** `packages/ui/tokens/*.json` (DTCG format, so Style Dictionary can read them). `scripts/build-tokens.mjs` generates the CSS variables (light, dark, system, Arabic type scale); CI fails if the generated file is stale. Tailwind maps its theme onto those variables and its default palette is switched off. The Figma variables export is added when design work starts in Figma.
+- **Source of truth:** `packages/ui/tokens/*.tokens.json` (DTCG 2025.10). **Style Dictionary 5** (ADR-0027) builds the CSS variables (light, dark, system, Arabic type scale) through `scripts/build-tokens.mjs`; CI fails if the generated file is stale. Tailwind maps its theme onto those variables and its default palette is switched off. The Figma variables path uses standard DTCG tooling (Tokens Studio or a Figma-variables exporter) when design work starts in Figma.
 - **CI checks:**
   - contrast script (§2);
   - palette validator (§8);

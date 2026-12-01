@@ -51,6 +51,27 @@ for (const locale of LOCALES) {
 test.describe('shell behaviour', () => {
   test.use({ storageState: OWNER_STATE });
 
+  test('numbers line up in tables in both digit systems (ADR-0024: tabular figures)', async ({ page }) => {
+    await prefer(page, 'ar', 'light');
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const widths = await page.evaluate(async () => {
+      const cell = (text: string) => {
+        const span = document.createElement('span');
+        span.className = 'ns-tabular';
+        span.style.font = 'inherit';
+        span.textContent = text;
+        document.querySelector('main')?.append(span);
+        return span;
+      };
+      const samples = ['١١١٬١١١٫١١', '٨٨٨٬٨٨٨٫٨٨', '111,111.11', '888,888.88'].map(cell);
+      await document.fonts.ready;
+      return samples.map((s) => Math.round(s.getBoundingClientRect().width * 10) / 10);
+    });
+    expect(widths[0]).toBe(widths[1]); // Arabic-Indic digits
+    expect(widths[2]).toBe(widths[3]); // Western digits
+  });
+
   test('the sidebar sits at the logical start and the skip link reaches main', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'the sidebar is a drawer on mobile');
     for (const locale of LOCALES) {
