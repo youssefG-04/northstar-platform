@@ -27,7 +27,7 @@
 | [0023](ADR-0023-connection-pooling-and-rls.md) | Connection pooling: PgBouncer (transaction mode) + Django pool, with RLS | Accepted |
 | [0024](ADR-0024-ui-fonts.md) | UI fonts: Noto Sans Arabic + Noto Sans | Accepted |
 | [0025](ADR-0025-charts.md) | Charts: visx + design-system components, adaptive RTL | Accepted |
-| [0026](ADR-0026-scheduler-and-gantt.md) | Scheduler, Gantt and calendar views (hybrid, free only) | Accepted; Gantt engine by spike |
+| [0026](ADR-0026-scheduler-and-gantt.md) | Scheduler, Gantt and calendar views (hybrid, free only); Gantt built (SVAR failed RTL) | Accepted |
 | [0027](ADR-0027-design-token-pipeline.md) | Design tokens with Style Dictionary; palette checker kept | Accepted |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

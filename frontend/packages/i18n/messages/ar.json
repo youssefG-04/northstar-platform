@@ -108,5 +108,11 @@
   "form.errorSummary": "{count, plural, zero {لا توجد مشكلات} one {توجد مشكلة واحدة في هذا النموذج} two {توجد مشكلتان في هذا النموذج} few {توجد # مشكلات في هذا النموذج} many {توجد # مشكلة في هذا النموذج} other {توجد # مشكلة في هذا النموذج}}",
   "form.required": "أدخل قيمة.",
   "form.invalidEmail": "أدخل بريدًا إلكترونيًا مثل name@agency.com.",
-  "form.passwordTooShort": "استخدم ١٢ حرفًا على الأقل."
+  "form.passwordTooShort": "استخدم ١٢ حرفًا على الأقل.",
+  "chart.viewTable": "عرض كجدول",
+  "chart.viewChart": "عرض كمخطط",
+  "chart.legend": "مفتاح المخطط",
+  "chart.category": "الفئة",
+  "chart.date": "التاريخ",
+  "chart.timeLeftToRight": "الزمن من اليسار إلى اليمين ←"
 }

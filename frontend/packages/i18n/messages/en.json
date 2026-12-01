@@ -108,5 +108,11 @@
   "form.errorSummary": "{count, plural, one {There is # problem with this form} other {There are # problems with this form}}",
   "form.required": "Enter a value.",
   "form.invalidEmail": "Enter an email address like name@agency.com.",
-  "form.passwordTooShort": "Use at least 12 characters."
+  "form.passwordTooShort": "Use at least 12 characters.",
+  "chart.viewTable": "View as table",
+  "chart.viewChart": "View as chart",
+  "chart.legend": "Legend",
+  "chart.category": "Category",
+  "chart.date": "Date",
+  "chart.timeLeftToRight": "Time runs left to right →"
 }

@@ -62,6 +62,6 @@ A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERI
 
 ## Status
 
-**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)).
+**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)).
 
-Next: S0.6, the spikes deferred from Gate 6 (chart RTL, scheduler, connection pooler with RLS).
+Next: S0.7 per the roadmap.

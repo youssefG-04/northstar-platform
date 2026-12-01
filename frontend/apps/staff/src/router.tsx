@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from '@tanstack/react-router';
 
 import { AppShell } from './shell/AppShell';
 import { PublicLayout, RequireSignedIn } from './shell/layouts';
@@ -75,10 +75,18 @@ const app = createRoute({ getParentRoute: () => root, id: 'app', component: AppS
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
 const members = createRoute({ getParentRoute: () => app, path: '/settings/members', component: MembersPage });
 
+// Development-only playgrounds (component spikes); the production build drops them.
+const devCharts = createRoute({
+  getParentRoute: () => root,
+  path: '/dev/charts',
+  component: lazyRouteComponent(() => import('./pages/dev-charts'), 'DevChartsPage'),
+});
+
 const routeTree = root.addChildren([
   publicLayout.addChildren([login, mfa, signup, verify, forgot, reset]),
   signedIn.addChildren([organizations, security, invitation]),
   app.addChildren([home, members]),
+  ...(import.meta.env.DEV ? [devCharts] : []), // lazy: never in the production bundle
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
