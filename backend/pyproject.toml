@@ -5,11 +5,14 @@ description = "Northstar agency operating system - backend (modular monolith, AD
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "argon2-cffi==25.1.0",
+    "boto3==1.44.17",
+    "celery[sqs]==5.7.0",
     "django==5.2.19",
     "django-allauth[headless,mfa]==65.23.0",
     "django-ninja==1.8.0",
     "psycopg-pool==3.3.3",
     "psycopg[binary]==3.3.9",
+    "puremagic==2.3.0",
     "redis==8.2.0",
 ]
 
@@ -22,6 +25,7 @@ dev = [
     "pip-audit==2.10.1",
     "pyyaml>=6.0.3",
     "import-linter==2.17",
+    "httpx==0.29.0",
 ]
 
 [tool.uv]
@@ -47,8 +51,12 @@ plugins = ["mypy_django_plugin.main"]
 exclude = ["^\\.venv/"]
 
 [[tool.mypy.overrides]]
-module = ["allauth.*"]  # ships without type information
+module = ["allauth.*", "celery.*", "kombu.*", "boto3.*", "botocore.*"]  # ship without type information
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["kernel.events", "kernel.mail", "kernel.jobs", "contexts.files.tasks", "tests.test_worker"]
+disallow_untyped_decorators = false  # Celery's task decorators are untyped
 
 [tool.django-stubs]
 django_settings_module = "northstar.settings.test"
@@ -56,7 +64,12 @@ django_settings_module = "northstar.settings.test"
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "northstar.settings.test"
 addopts = "-q --strict-markers"
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # kombu 5.7.0's SQS transport calls pycurl APIs deprecated in pycurl 7.49 (IOCTLFUNCTION, socket_all):
+    # upstream code, scoped to that one module.
+    "ignore::DeprecationWarning:kombu.asynchronous.http.curl",
+]
 testpaths = ["tests"]
 
 [tool.importlinter]

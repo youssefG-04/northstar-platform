@@ -22,13 +22,13 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import IntegrityError, connection, transaction
 from django.db.models import F
 
 from contexts.tenancy.models import Organization
 from contexts.tenancy.services import create_organization
 from kernel import audit, clock, outbox
+from kernel.emails import send_templated
 from kernel.problems import Problem
 from kernel.tenancy import as_organization_id, tenant_context
 
@@ -348,13 +348,10 @@ def invite(actor: Actor, email: str, role_keys: list[str], member_type: str) -> 
     token = base64.urlsafe_b64encode(actor.organization_id.bytes + secret).rstrip(b"=").decode()
     link = f"{settings.NS_FRONTEND_URL}/invitations/accept?token={token}"
     organization = Organization.objects.get(id=actor.organization_id)
+    # The invitee's language is unknown: one message in both languages (kernel.emails), delivered by the worker.
     transaction.on_commit(
-        lambda: send_mail(
-            f"Invitation to {organization.name} | دعوة للانضمام إلى {organization.name}",
-            f"You have been invited to {organization.name}. Accept: {link}\n\n"
-            f"تمت دعوتك للانضمام إلى {organization.name}. للقبول: {link}\n",
-            None,
-            [invitation.email],
+        lambda: send_templated(
+            [invitation.email], "iam_invitation", {"organization": organization.name, "link": link}, "both"
         )
     )
     audit.record("invitation.created", "invitation", invitation.id, {"roles": role_keys}, actor_id=actor.identity_id)

@@ -1,0 +1,5 @@
+A second Owner confirmed a privileged role grant.
+
+View members: {{ link }}
+
+You received this because of your role in an organization on Northstar.

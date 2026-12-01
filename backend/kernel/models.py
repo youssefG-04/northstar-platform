@@ -113,3 +113,20 @@ class AuditEvent(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.action} {self.target_type}:{self.target_id}"
+
+
+class ProcessedEvent(TenantModel):
+    """(event, handler) pairs already applied: makes at-least-once delivery effectively once per handler."""
+
+    event_id = models.UUIDField()
+    handler = models.CharField(max_length=200)
+    processed_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "event_id", "handler"], name="kernel_processedevent_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.event_id} {self.handler}"

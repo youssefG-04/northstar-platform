@@ -6,8 +6,10 @@ from ninja import NinjaAPI, Schema
 from ninja.errors import AuthenticationError, HttpError, ValidationError
 from ninja.security import SessionAuth
 
+from contexts.files.api import router as files_router
 from contexts.iam.api import router as iam_router
 from contexts.iam.policy import public
+from contexts.notifications.api import router as notifications_router
 from kernel.problems import Problem, problem_response
 
 # Default for every operation: a signed-in session, with CSRF on unsafe methods (API_SPECIFICATION §2).
@@ -58,3 +60,5 @@ def health(request: HttpRequest) -> dict[str, object]:
 
 
 api.add_router("/", iam_router)
+api.add_router("/", files_router)
+api.add_router("/", notifications_router)

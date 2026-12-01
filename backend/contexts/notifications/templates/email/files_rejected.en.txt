@@ -1,0 +1,5 @@
+We could not accept the file “{{ name }}”: its content does not match an allowed file type or limit.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

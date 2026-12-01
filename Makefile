@@ -1,12 +1,16 @@
 # Local equivalents of the CI quality gates (docs/quality/QUALITY_GATES.md). Requires: uv, Node 22+/24, Docker.
 UV ?= uv
 PNPM ?= corepack pnpm
-.PHONY: up down e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down worker relay e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
-up:            ## start local Postgres 17 / Valkey / MinIO / ElasticMQ
+up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
 down:
 	docker compose -f infra/docker-compose.yml down
+worker:        ## Celery worker for all queues (ADR-0007); e-mail lands in Mailpit: http://127.0.0.1:8025
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run celery -A northstar worker -Q default,notify,files -l info
+relay:         ## outbox relay: committed domain events -> broker (safe to run several)
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py run_outbox_relay
 
 backend-install:
 	cd backend && $(UV) sync --frozen

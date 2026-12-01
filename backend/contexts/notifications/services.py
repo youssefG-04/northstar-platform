@@ -1,0 +1,36 @@
+"""Notification delivery: in-app rows plus e-mail in each recipient's language (BACKEND_ARCHITECTURE §9).
+Idempotent per (recipient, event, kind), so a redelivered event never notifies twice."""
+
+import uuid
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from django.conf import settings
+
+from contexts.iam.models import Membership
+from kernel.emails import send_templated
+
+from .models import Notification
+
+
+def notify(
+    recipients: Iterable[uuid.UUID | str],
+    kind: str,
+    params: Mapping[str, Any],
+    *,
+    event_id: uuid.UUID,
+    link: str = "",
+    email: bool = True,
+) -> int:
+    ids = list(dict.fromkeys(str(r) for r in recipients))
+    members = list(Membership.objects.select_related("identity").filter(id__in=ids, status=Membership.Status.ACTIVE))
+    created = Notification.objects.bulk_create(
+        [Notification(recipient=m, kind=kind, params=dict(params), link=link, event_id=event_id) for m in members],
+        ignore_conflicts=True,
+    )
+    if email:
+        for member in members:
+            language = member.identity.locale if member.identity.locale in ("en", "ar") else "en"
+            context = {**params, "link": f"{settings.NS_FRONTEND_URL}{link}" if link else settings.NS_FRONTEND_URL}
+            send_templated([member.identity.email], kind.replace(".", "_"), context, language)  # type: ignore[arg-type]
+    return len(created)

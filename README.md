@@ -21,21 +21,26 @@ Requirements: Docker, [uv](https://docs.astral.sh/uv/) 0.13+, Node.js 22.12+ (CI
 
 ```bash
 cp .env.example .env               # local-only values; never commit .env
-make up                            # PostgreSQL 17 on 127.0.0.1:5433 + Valkey on 6379
+make up                            # PostgreSQL 17, PgBouncer, Valkey, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit (ADR-0028)
 make backend-install frontend-install
 
 # API (development settings; migrations run as the owner role)
 cd backend
 export DJANGO_SETTINGS_MODULE=northstar.settings.dev
 uv run python manage.py migrate --database owner
+uv run python manage.py dev_bucket                 # creates the local S3 bucket once
 uv run python manage.py runserver 127.0.0.1:8001   # http://127.0.0.1:8001/api/v1/docs
 
 # Staff app, in another terminal: Vite forwards /api and /_allauth to the API (same origin, so cookies and CSRF work)
 cd frontend && corepack pnpm --filter @northstar/staff dev   # http://localhost:5173
+
+# Background work, each in its own terminal (from the repository root)
+make worker                        # Celery worker: e-mail, file scans, event handlers
+make relay                         # outbox relay: committed domain events -> queue
 ```
 
-Sign up at `/account/signup`. The confirmation e-mail is printed in the API terminal; open its link, sign in, then
-create your organization. Owners must turn on two-factor authentication (any authenticator app) before continuing.
+Sign up at `/account/signup`. E-mail is sent by the worker to **Mailpit**, a local mail catcher: open
+http://127.0.0.1:8025, follow the confirmation link, sign in, then create your organization. Owners must turn on two-factor authentication (any authenticator app) before continuing.
 
 ```bash
 make ci                            # every quality gate, as CI runs them (includes the e2e suite)
@@ -62,6 +67,6 @@ A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERI
 
 ## Status
 
-**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)).
+**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)); S0.7 files and notifications ([report](docs/delivery/slices/S0.7.md)).
 
-Next: S0.7 per the roadmap.
+Next: S0.8 per the roadmap.

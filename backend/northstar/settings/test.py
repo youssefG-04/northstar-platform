@@ -11,6 +11,9 @@ os.environ.setdefault("NS_DB_USER", "ns_app")
 os.environ.setdefault("NS_DB_PASSWORD", "ns_app_dev")
 os.environ.setdefault("NS_DB_OWNER_USER", "ns_owner")
 os.environ.setdefault("NS_DB_OWNER_PASSWORD", "ns_owner_dev")
+os.environ.setdefault("NS_S3_ACCESS_KEY", "ns-dev-access")
+os.environ.setdefault("NS_S3_SECRET_KEY", "ns-dev-secret-not-for-production")
+os.environ.setdefault("NS_S3_BUCKET", f"ns-test-{os.getpid()}")  # created and emptied by tests/conftest.py
 
 from .base import *  # noqa: F403
 from .base import DATABASES, INSTALLED_APPS
@@ -19,6 +22,11 @@ DATABASES["owner"]["TEST"] = {"MIRROR": "default"}
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.isolation_app"]
 # Speed: tests hash with MD5. tests/test_authn.py asserts the production list (base.PASSWORD_HASHERS) uses Argon2id.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+# Tasks run inline in tests (same thread and transaction). tests/test_worker.py exercises the real broker path.
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {**CELERY_BROKER_TRANSPORT_OPTIONS, "queue_name_prefix": "ns-test-"}  # noqa: F405
+NS_EMAIL_DELIVERY_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",

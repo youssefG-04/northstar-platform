@@ -29,5 +29,22 @@ services:
       MAX_PREPARED_STATEMENTS: "200"
     ports: ["127.0.0.1:6432:5432"]
     depends_on: [postgres]
+  # S0.7 (ADR-0007, ADR-0009). Local stand-ins for the cell services; all free: SeaweedFS (Apache-2.0) for S3,
+  # ElasticMQ (Apache-2.0) for SQS, ClamAV (GPL-2.0, separate service) for malware scanning, Mailpit (MIT) for SMTP.
+  s3:
+    image: chrislusf/seaweedfs:4.56
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=64 -volume.max=50
+    volumes: ["./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro", "s3data:/data"]
+    ports: ["127.0.0.1:8333:8333"]
+  sqs:
+    image: softwaremill/elasticmq-native:1.7.1
+    ports: ["127.0.0.1:9324:9324"]
+  clamav:
+    image: clamav/clamav:1.5.5-debian  # multi-arch; non-_base tag: virus signatures are bundled, no download at start
+    ports: ["127.0.0.1:3310:3310"]
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
 volumes:
   pgdata: {}
+  s3data: {}

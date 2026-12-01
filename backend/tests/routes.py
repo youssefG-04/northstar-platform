@@ -66,6 +66,20 @@ ROUTES: dict[tuple[str, str], Case] = {
         lambda w: {"request_id": str(w.pending_grant_id)}, cross_tenant_status=404, control=False
     ),
     ("POST", "/api/v1/ownership/transfer"): Case(body=_member, cross_tenant_status=404, control=False),
+    # files (S0.7)
+    ("POST", "/api/v1/files/upload-intents"): Case(
+        body=lambda w: {"name": "brief.pdf", "content_type": "application/pdf", "size": 1000}
+    ),
+    ("POST", "/api/v1/files/{file_id}/complete"): Case(
+        lambda w: {"file_id": str(w.file_id)},
+        cross_tenant_status=404,
+        control=False,  # already scanned
+    ),
+    ("GET", "/api/v1/files/{file_id}"): Case(lambda w: {"file_id": str(w.file_id)}, cross_tenant_status=404),
+    ("GET", "/api/v1/files/{file_id}/download"): Case(lambda w: {"file_id": str(w.file_id)}, cross_tenant_status=404),
+    # notifications (S0.7)
+    ("GET", "/api/v1/notifications"): Case(),
+    ("POST", "/api/v1/notifications/read"): Case(body=lambda w: {"ids": [str(w.notification_id)]}),
     # test-only tenant module (S0.3)
     ("GET", "/api/v1/isolation/widgets"): Case(),
     ("POST", "/api/v1/isolation/widgets"): Case(body=lambda w: {"name": "from B"}),

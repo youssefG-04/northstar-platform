@@ -1,0 +1,5 @@
+You have been invited to join {{ organization }} on Northstar.
+
+Accept the invitation: {{ link }}
+
+You received this because of your role in an organization on Northstar.

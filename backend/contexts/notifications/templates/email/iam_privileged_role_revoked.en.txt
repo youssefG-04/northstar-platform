@@ -1,0 +1,5 @@
+The {{ role_name_en }} role was removed from a member of your organization.
+
+View members: {{ link }}
+
+You received this because of your role in an organization on Northstar.

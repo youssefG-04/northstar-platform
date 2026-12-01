@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     "kernel",
     "contexts.tenancy",
     "contexts.iam",
+    "contexts.files",
+    "contexts.notifications",
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -38,6 +40,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",  # Accept-Language: e-mails and messages in the user's language
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -116,6 +119,56 @@ MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_TOTP_ISSUER = "Northstar"
 DEFAULT_FROM_EMAIL = env("NS_EMAIL_FROM", "Northstar <no-reply@northstar.invalid>")
+
+# E-mail goes through the worker (kernel.mail); the worker delivers over SMTP (Mailpit locally, SES SMTP in cells).
+EMAIL_BACKEND = "kernel.mail.QueuedEmailBackend"
+NS_EMAIL_DELIVERY_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("NS_SMTP_HOST", "127.0.0.1")
+EMAIL_PORT = int(env("NS_SMTP_PORT", "1025"))
+EMAIL_HOST_USER = env("NS_SMTP_USER", "")
+EMAIL_HOST_PASSWORD = env("NS_SMTP_PASSWORD", "")
+EMAIL_USE_TLS = env("NS_SMTP_TLS", "0") == "1"
+EMAIL_TIMEOUT = 10
+
+# Files (ADR-0009): S3-compatible storage (SeaweedFS locally; S3 + SSE-KMS in cells), ClamAV scanning.
+NS_S3_ENDPOINT_URL = env("NS_S3_ENDPOINT_URL", "http://127.0.0.1:8333")  # empty in cells: AWS endpoints
+NS_S3_REGION = env("NS_S3_REGION", "us-east-1")
+NS_S3_BUCKET = env("NS_S3_BUCKET", "northstar-dev")
+NS_S3_ACCESS_KEY = env("NS_S3_ACCESS_KEY", "")  # empty in cells: the task role's credentials
+NS_S3_SECRET_KEY = env("NS_S3_SECRET_KEY", "")
+NS_S3_SSE = env("NS_S3_SSE", "")  # "aws:kms" in cells
+NS_S3_KMS_KEY_ID = env("NS_S3_KMS_KEY_ID", "")
+NS_CLAMAV_HOST = env("NS_CLAMAV_HOST", "127.0.0.1")
+NS_CLAMAV_PORT = int(env("NS_CLAMAV_PORT", "3310"))
+NS_FILE_MAX_BYTES = int(env("NS_FILE_MAX_BYTES", str(25 * 1024 * 1024)))  # per-plan limits come with entitlements
+NS_FILE_UPLOAD_SECONDS = 600
+NS_FILE_DOWNLOAD_SECONDS = 300  # ADR-0009: at most 5 minutes (also capped in code)
+NS_FILE_ZIP_MAX_UNCOMPRESSED = 200 * 1024 * 1024
+NS_FILE_ZIP_MAX_RATIO = 100
+NS_FILE_ZIP_MAX_ENTRIES = 10_000
+
+# Background jobs (ADR-0007): Celery over SQS (ElasticMQ locally). JSON only; acks after the task finishes so a
+# crashed worker's task is redelivered (tasks are idempotent); one message prefetched at a time.
+CELERY_BROKER_URL = env("NS_BROKER_URL", "sqs://local:local@127.0.0.1:9324")
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "region": env("NS_SQS_REGION", "elasticmq"),
+    "is_secure": env("NS_SQS_SECURE", "0") == "1",
+    "queue_name_prefix": env("NS_QUEUE_PREFIX", "ns-dev-"),
+    "visibility_timeout": 900,
+    "wait_time_seconds": 10,
+    "polling_interval": 1,
+}
+CELERY_TASK_DEFAULT_QUEUE = "default"
+NS_QUEUES = ("default", "notify", "files")  # BACKEND_ARCHITECTURE §8 queues in use so far; `files` runs the scans
+CELERY_TASK_ROUTES = {"files.*": {"queue": "files"}, "notify.*": {"queue": "notify"}}  # by task-name prefix
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_RESULT_BACKEND = None
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 
 ROOT_URLCONF = "northstar.urls"
 # Templates render e-mails only (allauth account e-mails); the UI is the single-page app (ADR-0004).

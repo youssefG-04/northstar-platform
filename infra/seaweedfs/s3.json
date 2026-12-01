@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "northstar-dev",
+      "credentials": [{ "accessKey": "ns-dev-access", "secretKey": "ns-dev-secret-not-for-production" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

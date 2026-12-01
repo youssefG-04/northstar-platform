@@ -85,3 +85,17 @@ def _release_pooler_connections(database: str) -> None:
             "WHERE datname = %s AND usename = current_user AND pid <> pg_backend_pid()",
             (database,),
         )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _test_bucket() -> Iterator[str]:
+    """A bucket per test run in the local S3 (SeaweedFS; `make up`), emptied and removed afterwards."""
+    from contexts.files import storage
+
+    s3, name = storage.client(), storage.bucket()
+    s3.create_bucket(Bucket=name)
+    yield name
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=name):
+        for item in page.get("Contents", []):
+            s3.delete_object(Bucket=name, Key=item["Key"])
+    s3.delete_bucket(Bucket=name)

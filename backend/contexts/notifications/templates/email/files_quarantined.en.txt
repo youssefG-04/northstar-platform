@@ -1,0 +1,5 @@
+We blocked the file “{{ name }}” because the malware scan found a threat. It cannot be downloaded.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

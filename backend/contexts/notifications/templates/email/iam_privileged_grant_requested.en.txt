@@ -1,0 +1,5 @@
+Another Owner asked to grant the {{ role_name_en }} role. A second Owner must confirm it before it takes effect.
+
+Review the request: {{ link }}
+
+You received this because of your role in an organization on Northstar.

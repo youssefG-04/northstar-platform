@@ -18,11 +18,13 @@ from django.http import HttpRequest
 from django.test import Client
 from psycopg import sql
 
+from contexts.files.models import File
 from contexts.iam import session as ns_session
 from contexts.iam.catalogue import ROLES
 from contexts.iam.models import Identity, Membership, MembershipRole, RoleTemplate
 from contexts.iam.policy import load_actor
 from contexts.iam.services import bootstrap_organization, grant_role, invite
+from contexts.notifications.models import Notification
 from kernel.tenancy import tenant_context
 from tests.isolation_app.models import Gadget, Widget
 
@@ -31,6 +33,9 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "notifications_notification",
+    "files_file",
+    "kernel_processedevent",
     "isolation_app_gadget",
     "isolation_app_widget",
     "kernel_outboxevent",
@@ -88,6 +93,8 @@ class World:
     spare_widget_id: uuid.UUID  # unreferenced, so it can be deleted
     invitation_token: str
     pending_grant_id: uuid.UUID
+    file_id: uuid.UUID
+    notification_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -104,6 +111,23 @@ def build_world(name: str) -> World:
         spare = Widget.objects.create(name=f"{name} spare widget", owner_membership_id=owner_membership.id)
         _, token = invite(actor, f"invitee-{uuid.uuid4().hex[:8]}@example.test", ["team_member"], "staff")
         pending = grant_role(actor, member_id, "finance_manager", stepped_up=True)
+        file = File(
+            context="personal",
+            original_name=f"{name} brief.pdf",
+            extension="pdf",
+            declared_type="application/pdf",
+            detected_type="application/pdf",
+            max_bytes=1000,
+            size_bytes=900,
+            storage_key=f"org/{org}/personal/{uuid.uuid4()}",
+            status=File.Status.AVAILABLE,
+            uploaded_by_id=owner_membership.id,
+        )
+        file.save(force_insert=True)
+        note = Notification(
+            recipient_id=owner_membership.id, kind="iam.privileged_grant_requested", params={}, event_id=uuid.uuid4()
+        )
+        note.save(force_insert=True)
     assert pending.request_id is not None
     return World(
         org,
@@ -117,6 +141,8 @@ def build_world(name: str) -> World:
         spare.id,
         token,
         pending.request_id,
+        file.id,
+        note.id,
     )
 
 
