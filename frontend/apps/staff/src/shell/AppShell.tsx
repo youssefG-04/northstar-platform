@@ -14,7 +14,18 @@ import { usePreferences, type Theme } from '../app/preferences';
 import { FullPageLoading, LanguageToggle, RedirectTo } from './layouts';
 
 interface NavItem {
-  to: '/' | '/clients' | '/pipeline' | '/leads' | '/sales' | '/settings/sales' | '/settings/members';
+  to:
+    | '/'
+    | '/clients'
+    | '/pipeline'
+    | '/leads'
+    | '/proposals'
+    | '/agreements'
+    | '/sales'
+    | '/settings/sales'
+    | '/settings/commercial'
+    | '/settings/finance'
+    | '/settings/members';
   label: MessageKey;
   icon: IconName;
   permission?: string;
@@ -26,8 +37,12 @@ const NAV: NavItem[] = [
   { to: '/clients', label: 'shell.nav.clients', icon: 'building', permission: 'crm.companies:read' },
   { to: '/pipeline', label: 'shell.nav.pipeline', icon: 'kanban', permission: 'crm.pipeline:read' },
   { to: '/leads', label: 'shell.nav.leads', icon: 'target', permission: 'crm.pipeline:read' },
+  { to: '/proposals', label: 'shell.nav.proposals', icon: 'fileText', permission: 'commercial.proposals:read' },
+  { to: '/agreements', label: 'shell.nav.agreements', icon: 'fileSignature', permission: 'commercial.contracts:read' },
   { to: '/sales', label: 'shell.nav.sales', icon: 'network', permission: 'sales.reports:read' },
   { to: '/settings/sales', label: 'shell.nav.salesSettings', icon: 'settings', permission: 'crm.settings:manage' },
+  { to: '/settings/commercial', label: 'shell.nav.catalogue', icon: 'briefcase', permission: 'catalogue:read' },
+  { to: '/settings/finance', label: 'shell.nav.finance', icon: 'settings', permission: 'finance.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 

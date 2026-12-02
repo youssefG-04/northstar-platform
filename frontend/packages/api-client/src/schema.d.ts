@@ -57,6 +57,371 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Agreements */
+        get: operations["contexts_commercial_api_routes_list_agreements"];
+        put?: never;
+        /** Create Agreement */
+        post: operations["contexts_commercial_api_routes_create_agreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agreements/{agreement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agreement */
+        get: operations["contexts_commercial_api_routes_get_agreement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Agreement */
+        patch: operations["contexts_commercial_api_routes_update_agreement"];
+        trace?: never;
+    };
+    "/api/v1/agreements/{agreement_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Agreement */
+        post: operations["contexts_commercial_api_routes_activate_agreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agreements/{agreement_id}/change-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Change Orders */
+        get: operations["contexts_commercial_api_routes_list_change_orders"];
+        put?: never;
+        /** Create Change Order */
+        post: operations["contexts_commercial_api_routes_create_change_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agreements/{agreement_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Agreement */
+        post: operations["contexts_commercial_api_routes_review_agreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agreements/{agreement_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Agreement */
+        post: operations["contexts_commercial_api_routes_submit_agreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Change Order */
+        get: operations["contexts_commercial_api_routes_get_change_order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Change Order */
+        post: operations["contexts_commercial_api_routes_apply_change_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Change Lines */
+        put: operations["contexts_commercial_api_routes_set_change_lines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Change Order Pdf */
+        get: operations["contexts_commercial_api_routes_change_order_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Change Order */
+        post: operations["contexts_commercial_api_routes_review_change_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Change Order */
+        post: operations["contexts_commercial_api_routes_send_change_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/change-orders/{change_order_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Change Order */
+        post: operations["contexts_commercial_api_routes_submit_change_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/cost-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cost Rates */
+        get: operations["contexts_commercial_api_routes_list_cost_rates"];
+        put?: never;
+        /** Save Cost Rate */
+        post: operations["contexts_commercial_api_routes_save_cost_rate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/job-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Job Roles */
+        get: operations["contexts_commercial_api_routes_list_job_roles"];
+        put?: never;
+        /** Create Job Role */
+        post: operations["contexts_commercial_api_routes_create_job_role"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/job-roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Job Role */
+        patch: operations["contexts_commercial_api_routes_update_job_role"];
+        trace?: never;
+    };
+    "/api/v1/commercial/rate-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rate Cards */
+        get: operations["contexts_commercial_api_routes_list_rate_cards"];
+        put?: never;
+        /** Create Rate Card */
+        post: operations["contexts_commercial_api_routes_create_rate_card"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/rate-cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Rate Card */
+        put: operations["contexts_commercial_api_routes_update_rate_card"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Services */
+        get: operations["contexts_commercial_api_routes_list_services"];
+        put?: never;
+        /** Create Service */
+        post: operations["contexts_commercial_api_routes_create_service"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Service */
+        put: operations["contexts_commercial_api_routes_update_service"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["contexts_commercial_api_routes_get_settings"];
+        /** Update Settings */
+        put: operations["contexts_commercial_api_routes_update_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies": {
         parameters: {
             query?: never;
@@ -471,6 +836,76 @@ export interface paths {
         /** Download File */
         get: operations["contexts_files_api_download_file"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/legal-entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entities */
+        get: operations["contexts_finance_api_routes_list_entities"];
+        put?: never;
+        /** Create Entity */
+        post: operations["contexts_finance_api_routes_create_entity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/legal-entities/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Entity */
+        patch: operations["contexts_finance_api_routes_update_entity"];
+        trace?: never;
+    };
+    "/api/v1/finance/tax-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tax Codes */
+        get: operations["contexts_finance_api_routes_list_tax_codes"];
+        put?: never;
+        /** Create Tax Code */
+        post: operations["contexts_finance_api_routes_create_tax_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/tax-codes/{tax_code_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Tax Code */
+        put: operations["contexts_finance_api_routes_update_tax_code"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1126,6 +1561,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Proposals */
+        get: operations["contexts_commercial_api_routes_list_proposals"];
+        put?: never;
+        /** Create Proposal */
+        post: operations["contexts_commercial_api_routes_create_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Proposal */
+        get: operations["contexts_commercial_api_routes_get_proposal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Proposal */
+        patch: operations["contexts_commercial_api_routes_update_proposal"];
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Proposal Lines */
+        put: operations["contexts_commercial_api_routes_set_proposal_lines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/new-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New Proposal Version */
+        post: operations["contexts_commercial_api_routes_new_proposal_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proposal Pdf */
+        get: operations["contexts_commercial_api_routes_proposal_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Proposal
+         * @description Server-computed totals for lines being edited (nothing is saved).
+         */
+        post: operations["contexts_commercial_api_routes_preview_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Proposal */
+        post: operations["contexts_commercial_api_routes_review_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Proposal
+         * @description E-mails a single-use decision link to the client. The link is never returned to the sender.
+         */
+        post: operations["contexts_commercial_api_routes_send_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Proposal */
+        post: operations["contexts_commercial_api_routes_submit_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/decisions/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View Decision */
+        get: operations["contexts_commercial_api_public_view_decision"];
+        put?: never;
+        /** Decide */
+        post: operations["contexts_commercial_api_public_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/decisions/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Decision Pdf */
+        get: operations["contexts_commercial_api_public_decision_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/role-templates": {
         parameters: {
             query?: never;
@@ -1330,6 +1961,237 @@ export interface components {
             /** Subject */
             subject?: string | null;
         };
+        /**
+         * AgreementIn
+         * @description From an accepted proposal (L-8) or a won opportunity (L-9); exactly one of the two.
+         */
+        AgreementIn: {
+            /**
+             * Confirm Won
+             * @default false
+             */
+            confirm_won?: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fixed" | "tm" | "retainer";
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
+            /** Opportunity Id */
+            opportunity_id?: string | null;
+            /** Proposal Id */
+            proposal_id?: string | null;
+        };
+        /** AgreementLineIn */
+        AgreementLineIn: {
+            /** Allowance */
+            allowance?: boolean | null;
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar?: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en?: string;
+            /**
+             * Discount Bp
+             * @default 0
+             */
+            discount_bp?: number;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number | string;
+            /** Service Id */
+            service_id?: string | null;
+            /** Tax Code Id */
+            tax_code_id?: string | null;
+            /** Unit */
+            unit?: ("hour" | "day" | "deliverable" | "month" | "item") | null;
+            /** Unit Price Minor */
+            unit_price_minor?: number | null;
+        };
+        /** AgreementLineOut */
+        AgreementLineOut: {
+            /** Allowance */
+            allowance: boolean;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /** Discount Bp */
+            discount_bp: number;
+            /** Quantity */
+            quantity: string;
+            /** Service Id */
+            service_id: string | null;
+            /** Tax Bp */
+            tax_bp: number;
+            /** Tax Code Id */
+            tax_code_id: string | null;
+            /** Total Minor */
+            total_minor: number;
+            /** Unit */
+            unit: string;
+            /** Unit Price Minor */
+            unit_price_minor: number;
+        };
+        /** AgreementOut */
+        AgreementOut: {
+            /** Can Activate */
+            can_activate: boolean;
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Change */
+            can_change: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /** Current Version */
+            current_version: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Lock */
+            lock: number;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Opportunity Id */
+            opportunity_id: string | null;
+            /** Owner Name */
+            owner_name: string;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /** Status */
+            status: string;
+            /** Versions */
+            versions: components["schemas"]["VersionOut"][];
+        };
+        /** AgreementPatch */
+        AgreementPatch: {
+            /** Auto Renew */
+            auto_renew?: boolean | null;
+            /** Billing */
+            billing?: components["schemas"]["BillingSchema"][] | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["AgreementLineIn"][] | null;
+            /** Name */
+            name?: string | null;
+            /** Overage Rate Minor */
+            overage_rate_minor?: number | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Renewal Notice Days */
+            renewal_notice_days?: number | null;
+            /** Retainer Fee Minor */
+            retainer_fee_minor?: number | null;
+            /** Rollover Cap */
+            rollover_cap?: number | string | null;
+            /** Rollover Rule */
+            rollover_rule?: ("none" | "full" | "cap") | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Terms Ar */
+            terms_ar?: string | null;
+            /** Terms En */
+            terms_en?: string | null;
+        };
+        /** AgreementReviewIn */
+        AgreementReviewIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "return";
+        };
+        /** AgreementRowOut */
+        AgreementRowOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /** Current Version */
+            current_version: number;
+            /** End Date */
+            end_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Owner Name */
+            owner_name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Status */
+            status: string;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /** BillingSchema */
+        BillingSchema: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+        };
         /** BindIn */
         BindIn: {
             /**
@@ -1360,6 +2222,132 @@ export interface components {
              */
             pipeline_id: string;
         };
+        /** ChangeLineIn */
+        ChangeLineIn: {
+            /** Allowance */
+            allowance?: boolean | null;
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar?: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en?: string;
+            /** Quantity Delta */
+            quantity_delta: number | string;
+            /** Service Id */
+            service_id?: string | null;
+            /** Tax Code Id */
+            tax_code_id?: string | null;
+            /** Unit */
+            unit?: ("hour" | "day" | "deliverable" | "month" | "item") | null;
+            /** Unit Price Minor */
+            unit_price_minor?: number | null;
+        };
+        /** ChangeLineOut */
+        ChangeLineOut: {
+            /** Allowance */
+            allowance: boolean;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /** Quantity Delta */
+            quantity_delta: string;
+            /** Service Id */
+            service_id: string | null;
+            /** Unit */
+            unit: string;
+            /** Unit Price Minor */
+            unit_price_minor: number;
+        };
+        /** ChangeLinesIn */
+        ChangeLinesIn: {
+            /** Billing Date */
+            billing_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["ChangeLineIn"][];
+        };
+        /** ChangeOrderIn */
+        ChangeOrderIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /** Title */
+            title: string;
+        };
+        /** ChangeOrderOut */
+        ChangeOrderOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Applied Version */
+            applied_version: number | null;
+            /** Base Version */
+            base_version: number;
+            /** Billing Date */
+            billing_date: string | null;
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Decided By Name */
+            decided_by_name: string;
+            /** Delta Total Minor */
+            delta_total_minor: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["ChangeLineOut"][];
+            /** Lock */
+            lock: number;
+            /** Number */
+            number: string;
+            /** Reason */
+            reason: string;
+            /** Review Comment */
+            review_comment: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** ChangeReviewIn */
+        ChangeReviewIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+        };
+        /** ChangeSendIn */
+        ChangeSendIn: {
+            /** Email */
+            email: string;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "ar";
+        };
         /** ClassIn */
         ClassIn: {
             /** Data Class */
@@ -1370,6 +2358,16 @@ export interface components {
             member: components["schemas"]["PersonOut"];
             /** Unit Id */
             unit_id: string | null;
+        };
+        /** CommercialSettingsIn */
+        CommercialSettingsIn: {
+            /** Discount Threshold Bp */
+            discount_threshold_bp: number;
+        };
+        /** CommercialSettingsOut */
+        CommercialSettingsOut: {
+            /** Discount Threshold Bp */
+            discount_threshold_bp: number;
         };
         /** CompanyIn */
         CompanyIn: {
@@ -1657,6 +2655,45 @@ export interface components {
              */
             opportunity_id: string;
         };
+        /** CostRateIn */
+        CostRateIn: {
+            /** Cost Minor */
+            cost_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Job Role Id
+             * Format: uuid
+             */
+            job_role_id: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /** CostRateOut */
+        CostRateOut: {
+            /** Cost Minor */
+            cost_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Job Role Id
+             * Format: uuid
+             */
+            job_role_id: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
         /** CustomFieldIn */
         CustomFieldIn: {
             /** Archived */
@@ -1731,6 +2768,50 @@ export interface components {
             /** Required */
             required: boolean;
         };
+        /** DecisionIn */
+        DecisionIn: {
+            /** Accept */
+            accept: boolean;
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /** Name */
+            name: string;
+        };
+        /** DecisionLineOut */
+        DecisionLineOut: {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: string;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /** DecisionOut */
+        DecisionOut: {
+            /** Client Name */
+            client_name: string;
+            /** Currency */
+            currency: string;
+            /** Kind */
+            kind: string;
+            /** Language */
+            language: string;
+            /** Lines */
+            lines: components["schemas"]["DecisionLineOut"][];
+            /** Number */
+            number: string;
+            /** Organization Name */
+            organization_name: string;
+            /** Title */
+            title: string;
+            /** Total Minor */
+            total_minor: number;
+            /** Valid Until */
+            valid_until: string | null;
+        };
         /** DelegationIn */
         DelegationIn: {
             /**
@@ -1743,6 +2824,87 @@ export interface components {
              * Format: uuid
              */
             membership_id: string;
+        };
+        /** EffortSchema */
+        EffortSchema: {
+            /**
+             * Job Role Id
+             * Format: uuid
+             */
+            job_role_id: string;
+            /** Minutes Per Unit */
+            minutes_per_unit: number;
+        };
+        /** EntityIn */
+        EntityIn: {
+            /**
+             * Address
+             * @default
+             */
+            address?: string;
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Base Currency
+             * @default
+             */
+            base_currency?: string;
+            /**
+             * Country
+             * @default
+             */
+            country?: string;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default?: boolean;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /**
+             * Prefix
+             * @default
+             */
+            prefix?: string;
+            /**
+             * Tax Registration
+             * @default
+             */
+            tax_registration?: string;
+        };
+        /** EntityOut */
+        EntityOut: {
+            /** Address */
+            address: string;
+            /** Archived */
+            archived: boolean;
+            /** Base Currency */
+            base_currency: string;
+            /** Country */
+            country: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Prefix */
+            prefix: string;
+            /** Tax Registration */
+            tax_registration: string;
         };
         /** FieldOptionSchema */
         FieldOptionSchema: {
@@ -1900,6 +3062,35 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** JobRoleIn */
+        JobRoleIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+        };
+        /** JobRoleOut */
+        JobRoleOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
         };
         /** LeadIn */
         LeadIn: {
@@ -2096,6 +3287,82 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /** LineIn */
+        LineIn: {
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar?: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en?: string;
+            /**
+             * Discount Bp
+             * @default 0
+             */
+            discount_bp?: number;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number | string;
+            /** Service Id */
+            service_id?: string | null;
+            /** Tax Code Id */
+            tax_code_id?: string | null;
+            /** Unit */
+            unit?: ("hour" | "day" | "deliverable" | "month" | "item") | null;
+            /** Unit Price Minor */
+            unit_price_minor?: number | null;
+        };
+        /** LineOut */
+        LineOut: {
+            /** Custom Price */
+            custom_price: boolean;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /** Discount Bp */
+            discount_bp: number;
+            /** Discount Minor */
+            discount_minor: number;
+            /** Gross Minor */
+            gross_minor: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** List Price Minor */
+            list_price_minor: number | null;
+            /** Position */
+            position: number;
+            /** Quantity */
+            quantity: string;
+            /** Service Id */
+            service_id: string | null;
+            /** Tax Bp */
+            tax_bp: number;
+            /** Tax Code Id */
+            tax_code_id: string | null;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Unit */
+            unit: string;
+            /** Unit Price Minor */
+            unit_price_minor: number;
+        };
+        /** LinesIn */
+        LinesIn: {
+            /** Lines */
+            lines: components["schemas"]["LineIn"][];
         };
         /** MeOut */
         MeOut: {
@@ -2501,6 +3768,40 @@ export interface components {
              */
             records?: "follow" | "keep";
         };
+        /** PreviewLineOut */
+        PreviewLineOut: {
+            /** Discount Minor */
+            discount_minor: number;
+            /** Gross Minor */
+            gross_minor: number;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Unit Price Minor */
+            unit_price_minor: number;
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Discount Minor */
+            discount_minor: number;
+            /** Effective Discount Bp */
+            effective_discount_bp: number;
+            /** Gross Minor */
+            gross_minor: number;
+            /** Lines */
+            lines: components["schemas"]["PreviewLineOut"][];
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Taxes */
+            taxes: {
+                [key: string]: number;
+            };
+            /** Total Minor */
+            total_minor: number;
+        };
         /** PrivilegedGrantOut */
         PrivilegedGrantOut: {
             /**
@@ -2522,6 +3823,214 @@ export interface components {
             role: string;
             /** Status */
             status: string;
+        };
+        /** ProposalIn */
+        ProposalIn: {
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "ar";
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
+            /**
+             * Opportunity Id
+             * Format: uuid
+             */
+            opportunity_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Valid Days
+             * @default 30
+             */
+            valid_days?: number;
+        };
+        /** ProposalOut */
+        ProposalOut: {
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Contact Id */
+            contact_id: string | null;
+            /** Currency */
+            currency: string;
+            /** Decided By Name */
+            decided_by_name: string;
+            /** Decision Comment */
+            decision_comment: string;
+            /** Discount Minor */
+            discount_minor: number;
+            /** Effective Discount Bp */
+            effective_discount_bp: number;
+            /** Gross Minor */
+            gross_minor: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Language */
+            language: string;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
+            /** Lock */
+            lock: number;
+            /** Margin Bp */
+            margin_bp: number | null;
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Number */
+            number: string;
+            /**
+             * Opportunity Id
+             * Format: uuid
+             */
+            opportunity_id: string;
+            /** Owner Name */
+            owner_name: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number;
+            /** Review Comment */
+            review_comment: string;
+            /** Status */
+            status: string;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Taxes */
+            taxes: {
+                [key: string]: number;
+            };
+            /** Terms Ar */
+            terms_ar: string;
+            /** Terms En */
+            terms_en: string;
+            /** Threshold Bp */
+            threshold_bp: number;
+            /** Title */
+            title: string;
+            /** Total Minor */
+            total_minor: number;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /** Version */
+            version: number;
+        };
+        /** ProposalPatch */
+        ProposalPatch: {
+            /** Contact Id */
+            contact_id?: string | null;
+            /** Language */
+            language?: ("en" | "ar") | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Terms Ar */
+            terms_ar?: string | null;
+            /** Terms En */
+            terms_en?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
+        /** RateCardIn */
+        RateCardIn: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived?: boolean;
+            /** Company Id */
+            company_id?: string | null;
+            /** Currency */
+            currency: string;
+            /** Lines */
+            lines?: components["schemas"]["RateLineSchema"][];
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid To */
+            valid_to?: string | null;
+        };
+        /** RateCardOut */
+        RateCardOut: {
+            /** Archived */
+            archived: boolean;
+            /** Company Id */
+            company_id: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["RateLineSchema"][];
+            /** Name */
+            name: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid To */
+            valid_to: string | null;
+        };
+        /** RateLineSchema */
+        RateLineSchema: {
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /** Price Minor */
+            price_minor: number;
+            /** Service Id */
+            service_id?: string | null;
+        };
+        /** RateSchema */
+        RateSchema: {
+            /** Rate Bp */
+            rate_bp: number;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
         };
         /** ReadIn */
         ReadIn: {
@@ -2557,6 +4066,19 @@ export interface components {
             id: string;
             name: components["schemas"]["NameOut"];
         };
+        /** ReviewIn */
+        ReviewIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "return";
+        };
         /** RoleIn */
         RoleIn: {
             /** Role */
@@ -2585,6 +4107,76 @@ export interface components {
             field: string;
             /** Row */
             row: number;
+        };
+        /** SendIn */
+        SendIn: {
+            /** Email */
+            email: string;
+        };
+        /** ServiceIn */
+        ServiceIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Category
+             * @default
+             */
+            category?: string;
+            /** Default Deliverables */
+            default_deliverables?: string[];
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar?: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en?: string;
+            /** Effort */
+            effort?: components["schemas"]["EffortSchema"][];
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "hour" | "day" | "deliverable" | "month" | "item";
+        };
+        /** ServiceOut */
+        ServiceOut: {
+            /** Archived */
+            archived: boolean;
+            /** Category */
+            category: string;
+            /** Default Deliverables */
+            default_deliverables: string[];
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /** Effort */
+            effort: components["schemas"]["EffortSchema"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Unit */
+            unit: string;
         };
         /** SourceIn */
         SourceIn: {
@@ -2719,6 +4311,55 @@ export interface components {
             /** Unit Id */
             unit_id?: string | null;
         };
+        /** TaxCodeIn */
+        TaxCodeIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Code
+             * @default
+             */
+            code?: string;
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Rates */
+            rates?: components["schemas"]["RateSchema"][];
+        };
+        /** TaxCodeOut */
+        TaxCodeOut: {
+            /** Archived */
+            archived: boolean;
+            /** Code */
+            code: string;
+            /** Current Rate Bp */
+            current_rate_bp: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Rates */
+            rates: components["schemas"]["RateSchema"][];
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -2839,6 +4480,54 @@ export interface components {
             };
             /** Url */
             url: string;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Approved By Name */
+            approved_by_name: string;
+            /** Auto Renew */
+            auto_renew: boolean;
+            /** Billing */
+            billing: components["schemas"]["BillingSchema"][];
+            /** Change Order Id */
+            change_order_id: string | null;
+            /** Discount Minor */
+            discount_minor: number;
+            /** End Date */
+            end_date: string | null;
+            /** Gross Minor */
+            gross_minor: number;
+            /** Lines */
+            lines: components["schemas"]["AgreementLineOut"][];
+            /** Number */
+            number: number;
+            /** Overage Rate Minor */
+            overage_rate_minor: number | null;
+            /** Payment Terms Days */
+            payment_terms_days: number;
+            /** Renewal Notice Days */
+            renewal_notice_days: number;
+            /** Retainer Fee Minor */
+            retainer_fee_minor: number | null;
+            /** Rollover Cap */
+            rollover_cap: string | null;
+            /** Rollover Rule */
+            rollover_rule: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Status */
+            status: string;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Terms Ar */
+            terms_ar: string;
+            /** Terms En */
+            terms_en: string;
+            /** Total Minor */
+            total_minor: number;
         };
     };
     responses: never;
@@ -2976,6 +4665,705 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_agreements: {
+        parameters: {
+            query?: {
+                "filter[company_id]"?: string | null;
+                "filter[status]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementRowOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_create_agreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_get_agreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_update_agreement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_activate_agreement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_change_orders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_create_change_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_review_agreement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_submit_agreement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_get_change_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_apply_change_order: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_set_change_lines: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeLinesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_change_order_pdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ar";
+            };
+            header?: never;
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_review_change_order: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_send_change_order: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeSendIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_submit_change_order: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                change_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeOrderOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_cost_rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRateOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_save_cost_rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRateOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_job_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRoleOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_create_job_role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobRoleIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRoleOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_update_job_role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobRoleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRoleOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_rate_cards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_create_rate_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateCardIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_update_rate_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateCardIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_services: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_create_service: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_update_service: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialSettingsOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_update_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommercialSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialSettingsOut"];
                 };
             };
         };
@@ -3736,6 +6124,148 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_finance_api_routes_list_entities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityOut"][];
+                };
+            };
+        };
+    };
+    contexts_finance_api_routes_create_entity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityOut"];
+                };
+            };
+        };
+    };
+    contexts_finance_api_routes_update_entity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityOut"];
+                };
+            };
+        };
+    };
+    contexts_finance_api_routes_list_tax_codes: {
+        parameters: {
+            query?: {
+                legal_entity_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxCodeOut"][];
+                };
+            };
+        };
+    };
+    contexts_finance_api_routes_create_tax_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxCodeOut"];
+                };
+            };
+        };
+    };
+    contexts_finance_api_routes_update_tax_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tax_code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxCodeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxCodeOut"];
+                };
             };
         };
     };
@@ -4776,6 +7306,353 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_commercial_api_routes_list_proposals: {
+        parameters: {
+            query?: {
+                "filter[status]"?: string;
+                "filter[opportunity_id]"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_create_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_get_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_update_proposal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_set_proposal_lines: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_new_proposal_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_proposal_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_preview_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_review_proposal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_send_proposal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_routes_submit_proposal: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_public_view_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_public_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+        };
+    };
+    contexts_commercial_api_public_decision_pdf: {
+        parameters: {
+            query?: {
+                lang?: ("en" | "ar") | null;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
             };
         };
     };

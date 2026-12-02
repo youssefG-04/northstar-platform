@@ -31,5 +31,6 @@
 | [0027](ADR-0027-design-token-pipeline.md) | Design tokens with Style Dictionary; palette checker kept | Accepted |
 | [0028](ADR-0028-local-service-stand-ins.md) | Local and CI stand-ins: SeaweedFS (S3), ElasticMQ (SQS), ClamAV, Mailpit (SES) | Accepted |
 | [0029](ADR-0029-sales-hierarchy-and-hierarchical-scopes.md) | Sales hierarchy: organizational units, hierarchical scopes (T, D), separate reassign and export permissions | Accepted |
+| [0030](ADR-0030-pdf-rendering.md) | PDF rendering: WeasyPrint in the kernel, bundled Noto fonts, R-6 template rules | Accepted |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

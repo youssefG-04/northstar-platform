@@ -128,6 +128,43 @@ const client = createRoute({
   component: lazyRouteComponent(() => import('./pages/clients/record'), 'ClientPage'),
 });
 
+const proposals = createRoute({
+  getParentRoute: () => app,
+  path: '/proposals',
+  component: lazyRouteComponent(() => import('./pages/commercial/proposals'), 'ProposalsPage'),
+});
+const proposal = createRoute({
+  getParentRoute: () => app,
+  path: '/proposals/$proposalId',
+  component: lazyRouteComponent(() => import('./pages/commercial/proposals'), 'ProposalPage'),
+});
+const agreements = createRoute({
+  getParentRoute: () => app,
+  path: '/agreements',
+  component: lazyRouteComponent(() => import('./pages/commercial/agreements'), 'AgreementsPage'),
+});
+const agreement = createRoute({
+  getParentRoute: () => app,
+  path: '/agreements/$agreementId',
+  component: lazyRouteComponent(() => import('./pages/commercial/agreements'), 'AgreementPage'),
+});
+const commercialSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/commercial',
+  component: lazyRouteComponent(() => import('./pages/settings/commercial'), 'CommercialSettingsPage'),
+});
+const financeSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/finance',
+  component: lazyRouteComponent(() => import('./pages/settings/commercial'), 'FinanceSettingsPage'),
+});
+// The client's decision link (no sign-in; S1.4 until the client portal).
+const decide = createRoute({
+  getParentRoute: () => publicLayout,
+  path: '/decide/$token',
+  component: lazyRouteComponent(() => import('./pages/decide'), 'DecisionPage'),
+});
+
 // Development-only playgrounds (component spikes); the production build drops them.
 const devCharts = createRoute({
   getParentRoute: () => root,
@@ -136,9 +173,26 @@ const devCharts = createRoute({
 });
 
 const routeTree = root.addChildren([
-  publicLayout.addChildren([login, mfa, signup, verify, forgot, reset]),
+  publicLayout.addChildren([login, mfa, signup, verify, forgot, reset, decide]),
   signedIn.addChildren([organizations, security, invitation]),
-  app.addChildren([home, clients, client, pipeline, opportunity, leads, lead, sales, salesSettings, members]),
+  app.addChildren([
+    home,
+    clients,
+    client,
+    pipeline,
+    opportunity,
+    leads,
+    lead,
+    sales,
+    proposals,
+    proposal,
+    agreements,
+    agreement,
+    salesSettings,
+    commercialSettings,
+    financeSettings,
+    members,
+  ]),
   ...(import.meta.env.DEV ? [devCharts] : []), // lazy: never in the production bundle
 ]);
 

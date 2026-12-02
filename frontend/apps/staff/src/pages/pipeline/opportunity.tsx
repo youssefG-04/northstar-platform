@@ -7,6 +7,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 
 import { problemMessage } from '../../app/forms';
+import { OpportunityCommercial } from '../commercial/proposals';
 import { OpportunityDialog } from './board';
 import { ActivitiesPanel, CloseDialog, CustomFieldValues, nameIn, OUTCOME_TONE, type Opportunity } from './shared';
 
@@ -162,6 +163,7 @@ export function OpportunityPage() {
             <CustomFieldValues entity="opportunities" values={o.custom} />
           </dl>
         </section>
+        <OpportunityCommercial opportunityId={o.id} outcome={o.stage.outcome} frozen={o.frozen} />
         <ActivitiesPanel links={{ opportunity_id: o.id }} canAdd={o.can_edit} />
       </div>
       {editing ? <OpportunityDialog opportunity={o} onClose={() => setEditing(false)} /> : null}

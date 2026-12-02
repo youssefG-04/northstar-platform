@@ -327,6 +327,678 @@
         "title": "ActivityPatch",
         "type": "object"
       },
+      "AgreementIn": {
+        "description": "From an accepted proposal (L-8) or a won opportunity (L-9); exactly one of the two.",
+        "properties": {
+          "confirm_won": {
+            "default": false,
+            "title": "Confirm Won",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": ["fixed", "tm", "retainer"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
+          "opportunity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Id"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          }
+        },
+        "required": ["kind"],
+        "title": "AgreementIn",
+        "type": "object"
+      },
+      "AgreementLineIn": {
+        "properties": {
+          "allowance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowance"
+          },
+          "description_ar": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description En",
+            "type": "string"
+          },
+          "discount_bp": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Discount Bp",
+            "type": "integer"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Quantity"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "enum": ["hour", "day", "deliverable", "month", "item"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Minor"
+          }
+        },
+        "title": "AgreementLineIn",
+        "type": "object"
+      },
+      "AgreementLineOut": {
+        "properties": {
+          "allowance": {
+            "title": "Allowance",
+            "type": "boolean"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "discount_bp": {
+            "title": "Discount Bp",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "tax_bp": {
+            "title": "Tax Bp",
+            "type": "integer"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "service_id",
+          "description_en",
+          "description_ar",
+          "unit",
+          "quantity",
+          "unit_price_minor",
+          "discount_bp",
+          "tax_code_id",
+          "tax_bp",
+          "total_minor",
+          "allowance"
+        ],
+        "title": "AgreementLineOut",
+        "type": "object"
+      },
+      "AgreementOut": {
+        "properties": {
+          "can_activate": {
+            "title": "Can Activate",
+            "type": "boolean"
+          },
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "company_name_ar": {
+            "title": "Company Name Ar",
+            "type": "string"
+          },
+          "company_name_en": {
+            "title": "Company Name En",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "lock": {
+            "title": "Lock",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Id"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "company_id",
+          "company_name_en",
+          "company_name_ar",
+          "legal_entity_id",
+          "opportunity_id",
+          "proposal_id",
+          "kind",
+          "currency",
+          "status",
+          "current_version",
+          "owner_name",
+          "versions",
+          "lock",
+          "can_edit",
+          "can_approve",
+          "can_activate",
+          "can_change"
+        ],
+        "title": "AgreementOut",
+        "type": "object"
+      },
+      "AgreementPatch": {
+        "properties": {
+          "auto_renew": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Renew"
+          },
+          "billing": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BillingSchema"
+                },
+                "maxItems": 120,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AgreementLineIn"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "overage_rate_minor": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overage Rate Minor"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "renewal_notice_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renewal Notice Days"
+          },
+          "retainer_fee_minor": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retainer Fee Minor"
+          },
+          "rollover_cap": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover Cap"
+          },
+          "rollover_rule": {
+            "anyOf": [
+              {
+                "enum": ["none", "full", "cap"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover Rule"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "terms_ar": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Ar"
+          },
+          "terms_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms En"
+          }
+        },
+        "title": "AgreementPatch",
+        "type": "object"
+      },
+      "AgreementReviewIn": {
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          },
+          "decision": {
+            "enum": ["approve", "return"],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": ["decision"],
+        "title": "AgreementReviewIn",
+        "type": "object"
+      },
+      "AgreementRowOut": {
+        "properties": {
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "company_name_ar": {
+            "title": "Company Name Ar",
+            "type": "string"
+          },
+          "company_name_en": {
+            "title": "Company Name En",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "company_id",
+          "company_name_en",
+          "company_name_ar",
+          "kind",
+          "currency",
+          "status",
+          "current_version",
+          "start_date",
+          "end_date",
+          "total_minor",
+          "owner_name"
+        ],
+        "title": "AgreementRowOut",
+        "type": "object"
+      },
+      "BillingSchema": {
+        "properties": {
+          "amount_minor": {
+            "minimum": 0,
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          }
+        },
+        "required": ["due_date", "amount_minor"],
+        "title": "BillingSchema",
+        "type": "object"
+      },
       "BindIn": {
         "properties": {
           "organization_id": {
@@ -386,6 +1058,343 @@
         "title": "BoardOut",
         "type": "object"
       },
+      "ChangeLineIn": {
+        "properties": {
+          "allowance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowance"
+          },
+          "description_ar": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description En",
+            "type": "string"
+          },
+          "quantity_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity Delta"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "enum": ["hour", "day", "deliverable", "month", "item"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_price_minor": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Minor"
+          }
+        },
+        "required": ["quantity_delta"],
+        "title": "ChangeLineIn",
+        "type": "object"
+      },
+      "ChangeLineOut": {
+        "properties": {
+          "allowance": {
+            "title": "Allowance",
+            "type": "boolean"
+          },
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "quantity_delta": {
+            "title": "Quantity Delta",
+            "type": "string"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "service_id",
+          "description_en",
+          "description_ar",
+          "unit",
+          "quantity_delta",
+          "unit_price_minor",
+          "amount_minor",
+          "allowance"
+        ],
+        "title": "ChangeLineOut",
+        "type": "object"
+      },
+      "ChangeLinesIn": {
+        "properties": {
+          "billing_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeLineIn"
+            },
+            "maxItems": 200,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": ["lines"],
+        "title": "ChangeLinesIn",
+        "type": "object"
+      },
+      "ChangeOrderIn": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": ["title"],
+        "title": "ChangeOrderIn",
+        "type": "object"
+      },
+      "ChangeOrderOut": {
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "applied_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Version"
+          },
+          "base_version": {
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "billing_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Date"
+          },
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "decided_by_name": {
+            "title": "Decided By Name",
+            "type": "string"
+          },
+          "delta_total_minor": {
+            "title": "Delta Total Minor",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "lock": {
+            "title": "Lock",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "review_comment": {
+            "title": "Review Comment",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agreement_id",
+          "number",
+          "base_version",
+          "title",
+          "reason",
+          "status",
+          "delta_total_minor",
+          "billing_date",
+          "review_comment",
+          "decided_by_name",
+          "applied_version",
+          "lock",
+          "lines",
+          "can_edit",
+          "can_approve"
+        ],
+        "title": "ChangeOrderOut",
+        "type": "object"
+      },
+      "ChangeReviewIn": {
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          },
+          "decision": {
+            "enum": ["approve", "reject"],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": ["decision"],
+        "title": "ChangeReviewIn",
+        "type": "object"
+      },
+      "ChangeSendIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "enum": ["en", "ar"],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": ["email"],
+        "title": "ChangeSendIn",
+        "type": "object"
+      },
       "ClassIn": {
         "properties": {
           "data_class": {
@@ -417,6 +1426,30 @@
         },
         "required": ["member", "unit_id"],
         "title": "ColleagueOut",
+        "type": "object"
+      },
+      "CommercialSettingsIn": {
+        "properties": {
+          "discount_threshold_bp": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Discount Threshold Bp",
+            "type": "integer"
+          }
+        },
+        "required": ["discount_threshold_bp"],
+        "title": "CommercialSettingsIn",
+        "type": "object"
+      },
+      "CommercialSettingsOut": {
+        "properties": {
+          "discount_threshold_bp": {
+            "title": "Discount Threshold Bp",
+            "type": "integer"
+          }
+        },
+        "required": ["discount_threshold_bp"],
+        "title": "CommercialSettingsOut",
         "type": "object"
       },
       "CompanyIn": {
@@ -1139,6 +2172,64 @@
         "title": "ConvertOut",
         "type": "object"
       },
+      "CostRateIn": {
+        "properties": {
+          "cost_minor": {
+            "minimum": 0,
+            "title": "Cost Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "job_role_id": {
+            "format": "uuid",
+            "title": "Job Role Id",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["job_role_id", "currency", "cost_minor", "valid_from"],
+        "title": "CostRateIn",
+        "type": "object"
+      },
+      "CostRateOut": {
+        "properties": {
+          "cost_minor": {
+            "title": "Cost Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_role_id": {
+            "format": "uuid",
+            "title": "Job Role Id",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["id", "job_role_id", "currency", "cost_minor", "valid_from"],
+        "title": "CostRateOut",
+        "type": "object"
+      },
       "CustomFieldIn": {
         "properties": {
           "archived": {
@@ -1263,6 +2354,117 @@
         "title": "CustomFieldOut",
         "type": "object"
       },
+      "DecisionIn": {
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["accept", "name"],
+        "title": "DecisionIn",
+        "type": "object"
+      },
+      "DecisionLineOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": ["description", "quantity", "total_minor"],
+        "title": "DecisionLineOut",
+        "type": "object"
+      },
+      "DecisionOut": {
+        "properties": {
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "organization_name": {
+            "title": "Organization Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "kind",
+          "number",
+          "title",
+          "organization_name",
+          "client_name",
+          "language",
+          "currency",
+          "total_minor",
+          "valid_until",
+          "lines"
+        ],
+        "title": "DecisionOut",
+        "type": "object"
+      },
       "DelegationIn": {
         "properties": {
           "ends_at": {
@@ -1278,6 +2480,140 @@
         },
         "required": ["membership_id", "ends_at"],
         "title": "DelegationIn",
+        "type": "object"
+      },
+      "EffortSchema": {
+        "properties": {
+          "job_role_id": {
+            "format": "uuid",
+            "title": "Job Role Id",
+            "type": "string"
+          },
+          "minutes_per_unit": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "title": "Minutes Per Unit",
+            "type": "integer"
+          }
+        },
+        "required": ["job_role_id", "minutes_per_unit"],
+        "title": "EffortSchema",
+        "type": "object"
+      },
+      "EntityIn": {
+        "properties": {
+          "address": {
+            "default": "",
+            "title": "Address",
+            "type": "string"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "base_currency": {
+            "default": "",
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "country": {
+            "default": "",
+            "title": "Country",
+            "type": "string"
+          },
+          "is_default": {
+            "default": false,
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name_ar": {
+            "default": "",
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "default": "",
+            "title": "Name En",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "tax_registration": {
+            "default": "",
+            "title": "Tax Registration",
+            "type": "string"
+          }
+        },
+        "title": "EntityIn",
+        "type": "object"
+      },
+      "EntityOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "tax_registration": {
+            "title": "Tax Registration",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name_en",
+          "name_ar",
+          "country",
+          "base_currency",
+          "tax_registration",
+          "address",
+          "prefix",
+          "is_default",
+          "archived"
+        ],
+        "title": "EntityOut",
         "type": "object"
       },
       "FieldOptionSchema": {
@@ -1562,6 +2898,59 @@
         },
         "required": ["id", "expires_at"],
         "title": "InvitationOut",
+        "type": "object"
+      },
+      "JobRoleIn": {
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "name_ar": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "title": "JobRoleIn",
+        "type": "object"
+      },
+      "JobRoleOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name_en", "name_ar", "archived"],
+        "title": "JobRoleOut",
         "type": "object"
       },
       "LeadIn": {
@@ -2096,6 +3485,222 @@
         },
         "required": ["id", "member", "kind", "starts_at", "ends_at"],
         "title": "LeaderOut",
+        "type": "object"
+      },
+      "LineIn": {
+        "properties": {
+          "description_ar": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description En",
+            "type": "string"
+          },
+          "discount_bp": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Discount Bp",
+            "type": "integer"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Quantity"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "enum": ["hour", "day", "deliverable", "month", "item"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Minor"
+          }
+        },
+        "title": "LineIn",
+        "type": "object"
+      },
+      "LineOut": {
+        "properties": {
+          "custom_price": {
+            "title": "Custom Price",
+            "type": "boolean"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "discount_bp": {
+            "title": "Discount Bp",
+            "type": "integer"
+          },
+          "discount_minor": {
+            "title": "Discount Minor",
+            "type": "integer"
+          },
+          "gross_minor": {
+            "title": "Gross Minor",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "list_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Price Minor"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "tax_bp": {
+            "title": "Tax Bp",
+            "type": "integer"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "service_id",
+          "description_en",
+          "description_ar",
+          "unit",
+          "quantity",
+          "unit_price_minor",
+          "list_price_minor",
+          "custom_price",
+          "discount_bp",
+          "tax_code_id",
+          "tax_bp",
+          "gross_minor",
+          "discount_minor",
+          "tax_minor",
+          "total_minor"
+        ],
+        "title": "LineOut",
+        "type": "object"
+      },
+      "LinesIn": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineIn"
+            },
+            "maxItems": 200,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": ["lines"],
+        "title": "LinesIn",
         "type": "object"
       },
       "MeOut": {
@@ -3046,6 +4651,87 @@
         "title": "PlaceIn",
         "type": "object"
       },
+      "PreviewLineOut": {
+        "properties": {
+          "discount_minor": {
+            "title": "Discount Minor",
+            "type": "integer"
+          },
+          "gross_minor": {
+            "title": "Gross Minor",
+            "type": "integer"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "unit_price_minor": {
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": ["gross_minor", "discount_minor", "tax_minor", "total_minor", "unit_price_minor"],
+        "title": "PreviewLineOut",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "properties": {
+          "discount_minor": {
+            "title": "Discount Minor",
+            "type": "integer"
+          },
+          "effective_discount_bp": {
+            "title": "Effective Discount Bp",
+            "type": "integer"
+          },
+          "gross_minor": {
+            "title": "Gross Minor",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "taxes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Taxes",
+            "type": "object"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gross_minor",
+          "discount_minor",
+          "tax_minor",
+          "total_minor",
+          "taxes",
+          "effective_discount_bp",
+          "needs_approval",
+          "lines"
+        ],
+        "title": "PreviewOut",
+        "type": "object"
+      },
       "PrivilegedGrantOut": {
         "properties": {
           "id": {
@@ -3074,6 +4760,536 @@
         },
         "required": ["id", "membership_id", "role", "requested_by", "status"],
         "title": "PrivilegedGrantOut",
+        "type": "object"
+      },
+      "ProposalIn": {
+        "properties": {
+          "language": {
+            "default": "en",
+            "enum": ["en", "ar"],
+            "title": "Language",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
+          "opportunity_id": {
+            "format": "uuid",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          },
+          "valid_days": {
+            "default": 30,
+            "maximum": 365,
+            "minimum": 1,
+            "title": "Valid Days",
+            "type": "integer"
+          }
+        },
+        "required": ["opportunity_id"],
+        "title": "ProposalIn",
+        "type": "object"
+      },
+      "ProposalOut": {
+        "properties": {
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "company_name_ar": {
+            "title": "Company Name Ar",
+            "type": "string"
+          },
+          "company_name_en": {
+            "title": "Company Name En",
+            "type": "string"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "decided_by_name": {
+            "title": "Decided By Name",
+            "type": "string"
+          },
+          "decision_comment": {
+            "title": "Decision Comment",
+            "type": "string"
+          },
+          "discount_minor": {
+            "title": "Discount Minor",
+            "type": "integer"
+          },
+          "effective_discount_bp": {
+            "title": "Effective Discount Bp",
+            "type": "integer"
+          },
+          "gross_minor": {
+            "title": "Gross Minor",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "format": "date",
+            "title": "Issue Date",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "lock": {
+            "title": "Lock",
+            "type": "integer"
+          },
+          "margin_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Bp"
+          },
+          "needs_approval": {
+            "title": "Needs Approval",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "format": "uuid",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "payment_terms_days": {
+            "title": "Payment Terms Days",
+            "type": "integer"
+          },
+          "review_comment": {
+            "title": "Review Comment",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "taxes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Taxes",
+            "type": "object"
+          },
+          "terms_ar": {
+            "title": "Terms Ar",
+            "type": "string"
+          },
+          "terms_en": {
+            "title": "Terms En",
+            "type": "string"
+          },
+          "threshold_bp": {
+            "title": "Threshold Bp",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "valid_until": {
+            "format": "date",
+            "title": "Valid Until",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "version",
+          "parent_id",
+          "opportunity_id",
+          "company_id",
+          "company_name_en",
+          "company_name_ar",
+          "contact_id",
+          "legal_entity_id",
+          "currency",
+          "language",
+          "title",
+          "status",
+          "issue_date",
+          "valid_until",
+          "terms_en",
+          "terms_ar",
+          "payment_terms_days",
+          "gross_minor",
+          "discount_minor",
+          "tax_minor",
+          "total_minor",
+          "taxes",
+          "effective_discount_bp",
+          "threshold_bp",
+          "needs_approval",
+          "review_comment",
+          "decided_by_name",
+          "decision_comment",
+          "owner_name",
+          "lines",
+          "margin_bp",
+          "lock",
+          "can_edit",
+          "can_approve"
+        ],
+        "title": "ProposalOut",
+        "type": "object"
+      },
+      "ProposalPatch": {
+        "properties": {
+          "contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": ["en", "ar"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "terms_ar": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Ar"
+          },
+          "terms_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms En"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "title": "ProposalPatch",
+        "type": "object"
+      },
+      "RateCardIn": {
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RateLineSchema"
+            },
+            "maxItems": 500,
+            "title": "Lines",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "required": ["currency", "valid_from"],
+        "title": "RateCardIn",
+        "type": "object"
+      },
+      "RateCardOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RateLineSchema"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "required": ["id", "name", "currency", "company_id", "valid_from", "valid_to", "archived", "lines"],
+        "title": "RateCardOut",
+        "type": "object"
+      },
+      "RateLineSchema": {
+        "properties": {
+          "job_role_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Role Id"
+          },
+          "price_minor": {
+            "minimum": 0,
+            "title": "Price Minor",
+            "type": "integer"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          }
+        },
+        "required": ["price_minor"],
+        "title": "RateLineSchema",
+        "type": "object"
+      },
+      "RateSchema": {
+        "properties": {
+          "rate_bp": {
+            "title": "Rate Bp",
+            "type": "integer"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["rate_bp", "valid_from"],
+        "title": "RateSchema",
         "type": "object"
       },
       "ReadIn": {
@@ -3143,6 +5359,24 @@
         "title": "RefOut",
         "type": "object"
       },
+      "ReviewIn": {
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          },
+          "decision": {
+            "enum": ["approve", "return"],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": ["decision"],
+        "title": "ReviewIn",
+        "type": "object"
+      },
       "RoleIn": {
         "properties": {
           "role": {
@@ -3205,6 +5439,154 @@
         },
         "required": ["row", "field", "code"],
         "title": "RowError",
+        "type": "object"
+      },
+      "SendIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": ["email"],
+        "title": "SendIn",
+        "type": "object"
+      },
+      "ServiceIn": {
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "category": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Category",
+            "type": "string"
+          },
+          "default_deliverables": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Default Deliverables",
+            "type": "array"
+          },
+          "description_ar": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description En",
+            "type": "string"
+          },
+          "effort": {
+            "items": {
+              "$ref": "#/components/schemas/EffortSchema"
+            },
+            "maxItems": 30,
+            "title": "Effort",
+            "type": "array"
+          },
+          "name_ar": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name En",
+            "type": "string"
+          },
+          "unit": {
+            "enum": ["hour", "day", "deliverable", "month", "item"],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": ["unit"],
+        "title": "ServiceIn",
+        "type": "object"
+      },
+      "ServiceOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "default_deliverables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Default Deliverables",
+            "type": "array"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "effort": {
+            "items": {
+              "$ref": "#/components/schemas/EffortSchema"
+            },
+            "title": "Effort",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name_en",
+          "name_ar",
+          "description_en",
+          "description_ar",
+          "category",
+          "unit",
+          "default_deliverables",
+          "effort",
+          "archived"
+        ],
+        "title": "ServiceOut",
         "type": "object"
       },
       "SourceIn": {
@@ -3440,6 +5822,109 @@
         },
         "required": ["month", "currency"],
         "title": "TargetIn",
+        "type": "object"
+      },
+      "TaxCodeIn": {
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "code": {
+            "default": "",
+            "title": "Code",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
+          "name_ar": {
+            "default": "",
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "default": "",
+            "title": "Name En",
+            "type": "string"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/RateSchema"
+            },
+            "maxItems": 50,
+            "title": "Rates",
+            "type": "array"
+          }
+        },
+        "title": "TaxCodeIn",
+        "type": "object"
+      },
+      "TaxCodeOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "current_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Rate Bp"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/RateSchema"
+            },
+            "title": "Rates",
+            "type": "array"
+          }
+        },
+        "required": ["id", "legal_entity_id", "code", "name_en", "name_ar", "rates", "current_rate_bp", "archived"],
+        "title": "TaxCodeOut",
         "type": "object"
       },
       "TokenIn": {
@@ -3715,6 +6200,163 @@
         },
         "required": ["url", "fields"],
         "title": "UploadTarget",
+        "type": "object"
+      },
+      "VersionOut": {
+        "properties": {
+          "approved_by_name": {
+            "title": "Approved By Name",
+            "type": "string"
+          },
+          "auto_renew": {
+            "title": "Auto Renew",
+            "type": "boolean"
+          },
+          "billing": {
+            "items": {
+              "$ref": "#/components/schemas/BillingSchema"
+            },
+            "title": "Billing",
+            "type": "array"
+          },
+          "change_order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Order Id"
+          },
+          "discount_minor": {
+            "title": "Discount Minor",
+            "type": "integer"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "gross_minor": {
+            "title": "Gross Minor",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AgreementLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "overage_rate_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overage Rate Minor"
+          },
+          "payment_terms_days": {
+            "title": "Payment Terms Days",
+            "type": "integer"
+          },
+          "renewal_notice_days": {
+            "title": "Renewal Notice Days",
+            "type": "integer"
+          },
+          "retainer_fee_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retainer Fee Minor"
+          },
+          "rollover_cap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollover Cap"
+          },
+          "rollover_rule": {
+            "title": "Rollover Rule",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "terms_ar": {
+            "title": "Terms Ar",
+            "type": "string"
+          },
+          "terms_en": {
+            "title": "Terms En",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "start_date",
+          "end_date",
+          "auto_renew",
+          "renewal_notice_days",
+          "payment_terms_days",
+          "terms_en",
+          "terms_ar",
+          "gross_minor",
+          "discount_minor",
+          "tax_minor",
+          "total_minor",
+          "retainer_fee_minor",
+          "rollover_rule",
+          "rollover_cap",
+          "overage_rate_minor",
+          "change_order_id",
+          "approved_by_name",
+          "lines",
+          "billing"
+        ],
+        "title": "VersionOut",
         "type": "object"
       }
     },
@@ -4063,6 +6705,1270 @@
         ],
         "summary": "Finish Activity",
         "tags": ["crm"]
+      }
+    },
+    "/api/v1/agreements": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_agreements",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter[company_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Company Id]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[status]",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Filter[Status]",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgreementRowOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Agreements",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_create_agreement",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Agreement",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/agreements/{agreement_id}": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_get_agreement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Agreement",
+        "tags": ["commercial"]
+      },
+      "patch": {
+        "operationId": "contexts_commercial_api_routes_update_agreement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Agreement",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/agreements/{agreement_id}/activate": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_activate_agreement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Activate Agreement",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/agreements/{agreement_id}/change-orders": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_change_orders",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeOrderOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Change Orders",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_create_change_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOrderOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Change Order",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/agreements/{agreement_id}/review": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_review_agreement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Review Agreement",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/agreements/{agreement_id}/submit": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_submit_agreement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agreement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Submit Agreement",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_get_change_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Change Order",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}/apply": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_apply_change_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Apply Change Order",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}/lines": {
+      "put": {
+        "operationId": "contexts_commercial_api_routes_set_change_lines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLinesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Set Change Lines",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}/pdf": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_change_order_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": ["en", "ar"],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "PDF document"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Change Order Pdf",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}/review": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_review_change_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Review Change Order",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}/send": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_send_change_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Send Change Order",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/change-orders/{change_order_id}/submit": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_submit_change_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Change Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Submit Change Order",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/cost-rates": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_cost_rates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CostRateOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Cost Rates",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_save_cost_rate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostRateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostRateOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Save Cost Rate",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/job-roles": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_job_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobRoleOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Job Roles",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_create_job_role",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobRoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRoleOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Job Role",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/job-roles/{role_id}": {
+      "patch": {
+        "operationId": "contexts_commercial_api_routes_update_job_role",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "role_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Role Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobRoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRoleOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Job Role",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/rate-cards": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_rate_cards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RateCardOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Rate Cards",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_create_rate_card",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateCardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Rate Card",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/rate-cards/{card_id}": {
+      "put": {
+        "operationId": "contexts_commercial_api_routes_update_rate_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateCardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Rate Card",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/services": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_services",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Services",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_create_service",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Service",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/services/{service_id}": {
+      "put": {
+        "operationId": "contexts_commercial_api_routes_update_service",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Service",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/commercial/settings": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_get_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Settings",
+        "tags": ["commercial"]
+      },
+      "put": {
+        "operationId": "contexts_commercial_api_routes_update_settings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommercialSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Settings",
+        "tags": ["commercial"]
       }
     },
     "/api/v1/companies": {
@@ -5511,6 +9417,240 @@
         ],
         "summary": "Download File",
         "tags": ["files"]
+      }
+    },
+    "/api/v1/finance/legal-entities": {
+      "get": {
+        "operationId": "contexts_finance_api_routes_list_entities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntityOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Entities",
+        "tags": ["finance"]
+      },
+      "post": {
+        "operationId": "contexts_finance_api_routes_create_entity",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Entity",
+        "tags": ["finance"]
+      }
+    },
+    "/api/v1/finance/legal-entities/{entity_id}": {
+      "patch": {
+        "operationId": "contexts_finance_api_routes_update_entity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Entity",
+        "tags": ["finance"]
+      }
+    },
+    "/api/v1/finance/tax-codes": {
+      "get": {
+        "operationId": "contexts_finance_api_routes_list_tax_codes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "legal_entity_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Legal Entity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaxCodeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Tax Codes",
+        "tags": ["finance"]
+      },
+      "post": {
+        "operationId": "contexts_finance_api_routes_create_tax_code",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxCodeOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Tax Code",
+        "tags": ["finance"]
+      }
+    },
+    "/api/v1/finance/tax-codes/{tax_code_id}": {
+      "put": {
+        "operationId": "contexts_finance_api_routes_update_tax_code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tax_code_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tax Code Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxCodeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Tax Code",
+        "tags": ["finance"]
       }
     },
     "/api/v1/health": {
@@ -7418,6 +11558,665 @@
         ],
         "summary": "Reject Privileged Grant",
         "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/proposals": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_list_proposals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter[status]",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Filter[Status]",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[opportunity_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Opportunity Id]"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Proposals",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_routes_create_proposal",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Proposal",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_get_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Proposal",
+        "tags": ["commercial"]
+      },
+      "patch": {
+        "operationId": "contexts_commercial_api_routes_update_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Proposal",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/lines": {
+      "put": {
+        "operationId": "contexts_commercial_api_routes_set_proposal_lines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Set Proposal Lines",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/new-version": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_new_proposal_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "New Proposal Version",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/pdf": {
+      "get": {
+        "operationId": "contexts_commercial_api_routes_proposal_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "PDF document"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Proposal Pdf",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/preview": {
+      "post": {
+        "description": "Server-computed totals for lines being edited (nothing is saved).",
+        "operationId": "contexts_commercial_api_routes_preview_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Preview Proposal",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/review": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_review_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Review Proposal",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/send": {
+      "post": {
+        "description": "E-mails a single-use decision link to the client. The link is never returned to the sender.",
+        "operationId": "contexts_commercial_api_routes_send_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Send Proposal",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/submit": {
+      "post": {
+        "operationId": "contexts_commercial_api_routes_submit_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Submit Proposal",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/public/decisions/{token}": {
+      "get": {
+        "operationId": "contexts_commercial_api_public_view_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "View Decision",
+        "tags": ["commercial"]
+      },
+      "post": {
+        "operationId": "contexts_commercial_api_public_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Decide",
+        "tags": ["commercial"]
+      }
+    },
+    "/api/v1/public/decisions/{token}/pdf": {
+      "get": {
+        "operationId": "contexts_commercial_api_public_decision_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["en", "ar"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "PDF document"
+          }
+        },
+        "summary": "Decision Pdf",
+        "tags": ["commercial"]
       }
     },
     "/api/v1/role-templates": {

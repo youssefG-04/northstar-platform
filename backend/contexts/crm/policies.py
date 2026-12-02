@@ -19,7 +19,7 @@ from collections.abc import Callable
 from django.db.models import Q
 
 from contexts.iam.policy import Actor, register_scope
-from contexts.org.application.queries import coverage
+from contexts.org.application import scopes
 
 from .infrastructure.models import Activity, Company, Contact, Lead, Opportunity
 
@@ -33,20 +33,9 @@ EXPORT = "crm.export:manage"
 REPORTS = "sales.reports:read"
 
 
-def _own(actor: Actor) -> Q:
-    return Q(owner_id=actor.membership_id)
-
-
-def _team(actor: Actor) -> Q:
-    return _own(actor) | Q(owning_unit_id__in=coverage(actor, "T").unit_ids)
-
-
-def _department(actor: Actor) -> Q:
-    cov = coverage(actor, "D")
-    query = _own(actor) | Q(owning_unit_id__in=cov.unit_ids)
-    if cov.unassigned:
-        query |= Q(owning_unit__isnull=True) | ~Q(owning_unit_id__in=cov.sales_unit_ids)
-    return query
+_own = scopes.own
+_team = scopes.team
+_department = scopes.department
 
 
 def _account(actor: Actor) -> Q:

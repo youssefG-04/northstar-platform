@@ -122,12 +122,15 @@ LEADS = [
 ]
 
 
-def seed_pipeline(organization_id: Any, owner: Membership, reps: list[Membership], ids: dict[str, str]) -> None:
+def seed_pipeline(
+    organization_id: Any, owner: Membership, reps: list[Membership], ids: dict[str, str]
+) -> dict[str, uuid.UUID]:
     """Opportunities in every stage (closes dated 15 Nov 2026, so screenshots are stable), leads and activities."""
     from datetime import UTC, datetime
 
     from kernel import clock
 
+    opportunities: dict[str, uuid.UUID] = {}
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 15, 10, tzinfo=UTC))):
         actor = load_actor(owner, mfa_enabled=True)
         stages = {s.name_en: s.id for s in crm_settings.list_pipelines()[0].stages}
@@ -136,6 +139,7 @@ def seed_pipeline(organization_id: Any, owner: Membership, reps: list[Membership
                 actor, {"name": name, "currency": "EGP", "value_minor": value * 100},
                 company_id=uuid.UUID(ids[client]), owner_id=reps[rep].id if rep is not None else None,
             )  # fmt: skip
+            opportunities[name] = created.id
             if stage != "Qualification":
                 crm_opportunities.move_stage(
                     actor, created.id, stages[stage], expected_version=1, confirmed=True,
@@ -152,6 +156,104 @@ def seed_pipeline(organization_id: Any, owner: Membership, reps: list[Membership
             crm_activities.create_activity(
                 actor, {"kind": kind, "subject": subject}, links={"company_id": uuid.UUID(ids["Nile Foods"])}
             )
+    return opportunities
+
+
+SEED_DAY = (2026, 11, 15, 10)  # commercial documents are dated 15 Nov 2026 (stable screenshots), valid for a year
+
+
+def seed_finance_and_catalogue(actor: Any, prefix: str) -> dict[str, uuid.UUID]:
+    """A legal entity with 14% VAT, two services with effort templates, and an EGP rate card."""
+    from contexts.commercial.application import catalogue
+    from contexts.finance.application import setup as finance
+
+    entity = finance.save_entity(actor, None, {
+        "name_en": f"{prefix} Creative LLC", "name_ar": "نايل كرييتف ش.ذ.م.م" if prefix == "Nile" else "دلتا ستوديو",
+        "country": "EG", "base_currency": "EGP", "prefix": prefix[:2].upper(), "tax_registration": "123-456-789",
+        "address": "12 Nile Corniche, Cairo",
+    })  # fmt: skip
+    vat = finance.save_tax_code(actor, None, {
+        "legal_entity_id": str(entity.id), "code": "VAT14", "name_en": "VAT 14%", "name_ar": "ضريبة القيمة المضافة ١٤٪",
+        "rates": [{"rate_bp": 1400, "valid_from": "2017-07-01"}],
+    })  # fmt: skip
+    designer = catalogue.save_job_role(actor, None, {"name_en": "Designer", "name_ar": "مصمم"})
+    editor = catalogue.save_job_role(actor, None, {"name_en": "Video editor", "name_ar": "محرر فيديو"})
+    design = catalogue.save_service(actor, None, {
+        "name_en": "Social media design", "name_ar": "تصميم منشورات التواصل", "unit": "deliverable",
+        "category": "Social", "effort": [{"job_role_id": str(designer.id), "minutes_per_unit": 180}],
+    })  # fmt: skip
+    video = catalogue.save_service(actor, None, {
+        "name_en": "Video production", "name_ar": "إنتاج فيديو", "unit": "day", "category": "Video",
+        "effort": [{"job_role_id": str(editor.id), "minutes_per_unit": 480}],
+    })  # fmt: skip
+    catalogue.save_rate_card(actor, None, {
+        "name": "Standard 2026", "currency": "EGP", "valid_from": "2026-01-01",
+        "lines": [{"service_id": str(design.id), "price_minor": 350_000},
+                  {"service_id": str(video.id), "price_minor": 2_500_000}],
+    })  # fmt: skip
+    return {"entity": entity.id, "vat": vat.id, "design": design.id, "video": video.id}
+
+
+def _sent_proposal(actor: Any, opportunity_id: uuid.UUID, lines: list[dict[str, Any]], title: str) -> str:
+    """An approved proposal marked sent, with a decision link (no e-mail in the seed). Returns the link token."""
+    from contexts.commercial.application import acceptance, proposals
+    from contexts.commercial.models import Proposal
+
+    p = proposals.create_proposal(actor, opportunity_id, title=title, valid_days=365)
+    p = proposals.set_lines(actor, p.id, lines, lock=p.lock)
+    p = proposals.submit(actor, p.id, lock=p.lock)
+    token = acceptance.issue(target_type="proposal", target_id=p.id, email="client@example.test", until=p.valid_until)
+    Proposal.objects.filter(id=p.id).update(status="sent", version_lock=p.lock + 1)
+    return token
+
+
+def seed_commercial(organization_id: Any, owner: Membership, opportunities: dict[str, uuid.UUID]) -> dict[str, str]:
+    """Nile Creative (baselines): a draft proposal with a discount above the threshold, and a sent one whose
+    decision link is only viewed by the tests."""
+    from datetime import UTC, datetime
+
+    from contexts.commercial.application import proposals
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        ids = seed_finance_and_catalogue(actor, "Nile")
+        lines: list[dict[str, Any]] = [
+            {"service_id": str(ids["design"]), "quantity": "12", "tax_code_id": str(ids["vat"]), "discount_bp": 1000,
+             "description_ar": "تصميم منشورات رمضان"},
+            {"service_id": str(ids["video"]), "quantity": "2", "tax_code_id": str(ids["vat"])},
+        ]  # fmt: skip
+        draft = proposals.create_proposal(actor, opportunities["Ramadan campaign"], valid_days=365)
+        draft = proposals.set_lines(actor, draft.id, lines, lock=draft.lock)
+        proposals.update_proposal(actor, draft.id, {"terms_en": "50% on signature, 50% on delivery.",
+                                                     "terms_ar": "٥٠٪ عند التوقيع و٥٠٪ عند التسليم."},
+                                  lock=draft.lock)  # fmt: skip
+        token = _sent_proposal(actor, opportunities["Brand refresh"], lines[1:], "Brand refresh film")
+    return {"view_token": token}
+
+
+def seed_delta_commercial(organization_id: Any, owner: Membership, rep: Membership) -> dict[str, str]:
+    """Delta Studio (tests change data here): the rep's own client and opportunity, with a proposal sent to the
+    client; the journey accepts it through the link and turns it into an agreement."""
+    from datetime import UTC, datetime
+
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        ids = seed_finance_and_catalogue(load_actor(owner, mfa_enabled=True), "Delta")
+        actor = load_actor(rep, mfa_enabled=False)
+        company = companies.create_company(actor, {"name_en": "Atlas Foods", "name_ar": "أطلس للأغذية"})
+        opportunity = crm_opportunities.create_opportunity(
+            actor, {"name": "Atlas launch", "currency": "EGP", "value_minor": 6_000_000}, company_id=company.id
+        )
+        second = crm_opportunities.create_opportunity(
+            actor, {"name": "Atlas social", "currency": "EGP", "value_minor": 4_200_000}, company_id=company.id
+        )
+        token = _sent_proposal(
+            actor, opportunity.id,
+            [{"service_id": str(ids["design"]), "quantity": "10", "tax_code_id": str(ids["vat"])}], "Atlas launch",
+        )  # fmt: skip
+    return {"accept_token": token, "draft_opportunity": str(second.id)}
 
 
 class Command(BaseCommand):
@@ -185,11 +287,11 @@ class Command(BaseCommand):
         TOTP.activate(owner_identity, TOTP_SECRET)
         recovery = RecoveryCodes.activate(owner_identity).get_unused_codes()
         nile, nile_owner = bootstrap_organization("Nile Creative", owner_identity)
-        delta, _ = bootstrap_organization("Delta Studio", owner_identity)
+        delta, delta_owner = bootstrap_organization("Delta Studio", owner_identity)
         member(nile.id, identity("member@e2e.test"), "team_member")
         # Changes made by end-to-end tests happen here, as a sales rep of another organization, so the seeded data
         # behind the visual baselines (Nile Creative) never changes.
-        member(delta.id, identity("sales@e2e.test"), "sales_rep")
+        delta_rep = member(delta.id, identity("sales@e2e.test"), "sales_rep")
         delta_admin = identity("admin@e2e.test")
         TOTP.activate(delta_admin, ADMIN_TOTP_SECRET)
         member(delta.id, delta_admin, "agency_admin")  # changes the Delta sales structure in tests
@@ -205,7 +307,9 @@ class Command(BaseCommand):
             colleagues.append(colleague)
         reps = [colleagues[0], colleagues[6], colleagues[12]]  # colleague01, 07 and 13 are sales reps
         crm = seed_crm(nile.id, nile_owner, colleagues[2], reps)  # colleague03 is an account manager
-        seed_pipeline(nile.id, nile_owner, reps, crm)
+        opportunities = seed_pipeline(nile.id, nile_owner, reps, crm)
+        commercial = seed_commercial(nile.id, nile_owner, opportunities)
+        delta_commercial = seed_delta_commercial(delta.id, delta_owner, delta_rep)
 
         seed = {
             "password": PASSWORD,
@@ -215,6 +319,7 @@ class Command(BaseCommand):
             "admin": {"email": "admin@e2e.test", "totp_secret": ADMIN_TOTP_SECRET},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
             "companies": {"nile_foods": crm["Nile Foods"]},
+            "commercial": {**commercial, **delta_commercial},
         }
         out = Path(options["out"])
         out.parent.mkdir(parents=True, exist_ok=True)

@@ -6,8 +6,11 @@ from ninja import NinjaAPI, Schema
 from ninja.errors import AuthenticationError, HttpError, ValidationError
 from ninja.security import SessionAuth
 
+from contexts.commercial.api import public_router as commercial_public_router
+from contexts.commercial.api import router as commercial_router
 from contexts.crm.api import router as crm_router
 from contexts.files.api import router as files_router
+from contexts.finance.api import router as finance_router
 from contexts.iam.api import router as iam_router
 from contexts.iam.policy import public
 from contexts.notifications.api import router as notifications_router
@@ -66,3 +69,6 @@ api.add_router("/", files_router)
 api.add_router("/", notifications_router)
 api.add_router("/", crm_router)
 api.add_router("/", org_router)
+api.add_router("/", finance_router)
+api.add_router("/", commercial_router)
+api.add_router("/", commercial_public_router)

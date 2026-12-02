@@ -69,6 +69,8 @@ jobs:
           docker run -d --name s3 -p 8333:8333 -v "$PWD/infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
             chrislusf/seaweedfs:4.56 server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
           for _ in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8333 && exit 0; sleep 1; done; exit 1
+      - name: PDF libraries (WeasyPrint needs Pango and HarfBuzz, ADR-0030)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 >/dev/null
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.10"
@@ -179,7 +181,7 @@ jobs:
         env:
           PGPASSWORD: postgres_ci
         run: |
-          apt-get update -qq && apt-get install -y -qq postgresql-client >/dev/null
+          apt-get update -qq && apt-get install -y -qq postgresql-client libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 >/dev/null
           psql -h postgres -U postgres -d northstar -v ON_ERROR_STOP=1 -f infra/postgres-init/01-roles.sql
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:

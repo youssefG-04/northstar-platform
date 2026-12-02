@@ -20,3 +20,12 @@ enforced:
   - L-3
   - L-4
   - L-5
+  # S1.4 Commercial: proposals, decision link, agreements, change orders, PDFs (backend/tests/test_commercial.py)
+  - L-6
+  - L-7
+  - L-8
+  - L-9
+  - L-10
+  - N-1
+  - N-2
+  - R-6

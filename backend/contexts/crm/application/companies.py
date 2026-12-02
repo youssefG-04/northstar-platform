@@ -461,3 +461,17 @@ def merge_companies(actor: Actor, duplicate_id: uuid.UUID, survivor_id: uuid.UUI
     )
     outbox.emit("crm.companies_merged", {"survivor_id": str(survivor.id), "merged_id": str(duplicate.id)})
     return get_company(actor, survivor.id)
+
+
+def mark_client(actor: Actor, company_id: uuid.UUID) -> None:
+    """Called by the commercial module when an agreement is created (L-9: the company becomes a client)."""
+    company = Company.objects.select_for_update().filter(scope_filter(actor, READ, Company), id=company_id).first()
+    if company is None or company.lifecycle == "client":
+        return
+    before = company.lifecycle
+    company.lifecycle = "client"
+    company.version += 1
+    company.updated_at = clock.now()
+    company.save(update_fields=["lifecycle", "version", "updated_at"])
+    audit.record("crm.company.updated", "company", company.id, {"lifecycle": [before, "client"]},
+                 actor_id=actor.identity_id)  # fmt: skip

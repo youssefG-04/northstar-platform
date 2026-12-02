@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+<meta charset="utf-8">
+<title>{{ heading }} {{ number }}</title>
+<style>
+@page {
+  size: A4; margin: 18mm 16mm 20mm;
+  @bottom-center { content: "{{ page_label }} " counter(page) " / " counter(pages); font-family: "Northstar Sans", "Northstar Arabic"; font-size: 8pt; color: #6b6b66; }
+}
+body { font-family: {% if lang == "ar" %}"Northstar Arabic", "Northstar Sans"{% else %}"Northstar Sans", "Northstar Arabic"{% endif %}; font-size: 10pt; color: #1b1b18; line-height: 1.5; }
+header { display: flex; justify-content: space-between; border-bottom: 2px solid #5b47d6; padding-bottom: 4mm; margin-bottom: 6mm; }
+h1 { font-size: 18pt; margin: 0; color: #3b2fa0; }
+.muted { color: #6b6b66; }
+.code { unicode-bidi: isolate; direction: ltr; white-space: nowrap; }
+bdi { unicode-bidi: isolate; } /* user-entered text keeps its own direction (R-6) */
+.num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+th { text-align: start; font-size: 8.5pt; color: #6b6b66; border-bottom: 1px solid #b8b8b0; padding: 1.5mm; }
+td { border-bottom: 1px solid #e2e2dc; padding: 1.5mm; vertical-align: top; }
+.totals { width: 45%; margin-inline-start: auto; margin-top: 4mm; }
+.totals td { border: 0; padding: 1mm 1.5mm; }
+.totals .grand td { border-top: 1.5px solid #1b1b18; font-weight: 700; font-size: 11pt; }
+.terms { margin-top: 8mm; white-space: pre-line; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>{{ heading }}</h1><div class="muted"><span class="code">{{ number }}</span> · {{ version_label }} {{ version }}</div></div>
+  <div style="text-align: end"><strong>{{ entity_name }}</strong><br><span class="muted">{{ entity_address }}</span>{% if tax_registration %}<br><span class="muted">{{ tax_label }}: <span class="code">{{ tax_registration }}</span></span>{% endif %}</div>
+</header>
+<p><strong>{{ client_label }}:</strong> <bdi>{{ client }}</bdi><br>
+<strong>{{ date_label }}:</strong> {{ issue_date }}{% if valid_until %} — <strong>{{ valid_label }}:</strong> {{ valid_until }}{% endif %}</p>
+<p><strong><bdi>{{ title }}</bdi></strong></p>
+<table>
+  <thead><tr><th>{{ col_service }}</th><th class="num">{{ col_qty }}</th><th class="num">{{ col_price }}</th><th class="num">{{ col_discount }}</th><th class="num">{{ col_tax }}</th><th class="num">{{ col_total }}</th></tr></thead>
+  <tbody>
+  {% for line in lines %}
+    <tr><td><bdi>{{ line.description }}</bdi></td><td class="num">{{ line.quantity }} {{ line.unit }}</td><td class="num">{{ line.price }}</td><td class="num">{{ line.discount }}</td><td class="num">{{ line.tax }}</td><td class="num">{{ line.total }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<table class="totals">
+  <tr><td>{{ subtotal_label }}</td><td class="num">{{ subtotal }}</td></tr>
+  {% if discount %}<tr><td>{{ discount_label }}</td><td class="num">−{{ discount }}</td></tr>{% endif %}
+  {% for tax in taxes %}<tr><td>{{ tax_line_label }} {{ tax.rate }}</td><td class="num">{{ tax.amount }}</td></tr>{% endfor %}
+  <tr class="grand"><td>{{ total_label }}</td><td class="num">{{ total }}</td></tr>
+</table>
+{% if payment_terms %}<p class="muted">{{ payment_terms }}</p>{% endif %}
+{% if terms %}<div class="terms">{{ terms }}</div>{% endif %}
+</body>
+</html>

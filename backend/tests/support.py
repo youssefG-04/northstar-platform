@@ -39,6 +39,26 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "commercial_billingitem",
+    "commercial_agreementline",
+    "commercial_changeorderline",
+    "commercial_agreementversion",  # after unlinking version.change_order (see committed_orgs)
+    "commercial_changeorder",
+    "commercial_agreement",
+    "commercial_acceptancetoken",
+    "commercial_proposalline",
+    "commercial_proposal",
+    "commercial_ratecardline",
+    "commercial_ratecard",
+    "commercial_costrate",
+    "commercial_serviceeffort",
+    "commercial_service",
+    "commercial_jobrole",
+    "commercial_commercialsettings",
+    "finance_numbersequence",
+    "finance_taxrate",
+    "finance_taxcode",
+    "finance_legalentity",
     "crm_salestarget",
     "crm_activity",
     "crm_lead",  # after unlinking opportunity.lead (see committed_orgs): leads and opportunities reference each other
@@ -127,6 +147,16 @@ class World:
     won_stage_id: uuid.UUID
     source_id: uuid.UUID
     field_id: uuid.UUID
+    # S1.4 commercial: a legal entity with VAT, a priced service, a draft proposal, an approved agreement (from a
+    # second, won opportunity) and a draft change order on it
+    legal_entity_id: uuid.UUID
+    tax_code_id: uuid.UUID
+    job_role_id: uuid.UUID
+    service_id: uuid.UUID
+    rate_card_id: uuid.UUID
+    proposal_id: uuid.UUID
+    agreement_id: uuid.UUID
+    change_order_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -193,6 +223,7 @@ def build_world(name: str) -> World:
         activity = crm_activities.create_activity(
             actor, {"kind": "call", "subject": f"Call {marker}"}, links={"company_id": company.id}
         )
+        commercial = _commercial(actor, co_owner_id, marker)
     assert pending.request_id is not None
     return World(
         org,
@@ -221,7 +252,56 @@ def build_world(name: str) -> World:
         won.id,
         source.id,
         field.id,
+        **commercial,
     )
+
+
+def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, Any]:
+    """Commercial records for one world, created through the use cases (inside the tenant context). They use their
+    own client, because converting an opportunity makes its company a client (a new company version)."""
+    from contexts.commercial.application import agreements, catalogue, proposals
+    from contexts.finance.application import setup as finance
+
+    entity = finance.save_entity(
+        actor, None, {"name_en": f"Nile Agency {marker}", "country": "EG", "base_currency": "EGP", "prefix": "NA"}
+    )
+    vat = finance.save_tax_code(
+        actor, None, {"legal_entity_id": str(entity.id), "code": "VAT", "name_en": "VAT 14%",
+                      "rates": [{"rate_bp": 1400, "valid_from": "2020-01-01"}]},
+    )  # fmt: skip
+    company_id = companies.create_company(actor, {"name_en": f"Delta Retail {marker}"}).id
+    role = catalogue.save_job_role(actor, None, {"name_en": f"Designer {marker}"})
+    service = catalogue.save_service(
+        actor, None, {"name_en": f"Design {marker}", "unit": "hour",
+                      "effort": [{"job_role_id": str(role.id), "minutes_per_unit": 60}]},
+    )  # fmt: skip
+    card = catalogue.save_rate_card(
+        actor, None, {"currency": "EGP", "valid_from": "2020-01-01", "valid_to": "2099-12-31",
+                      "lines": [{"service_id": str(service.id), "price_minor": 150_000}]},
+    )  # fmt: skip
+    proposal_deal = crm_opportunities.create_opportunity(
+        actor, {"name": f"Proposal deal {marker}", "currency": "EGP", "value_minor": 300_000}, company_id=company_id
+    )
+    proposal = proposals.create_proposal(actor, proposal_deal.id)
+    deal = crm_opportunities.create_opportunity(
+        actor, {"name": f"Retainer deal {marker}", "currency": "EGP", "value_minor": 900_000}, company_id=company_id
+    )
+    agreement = agreements.from_opportunity(actor, deal.id, kind="fixed", confirm_won=True)
+    agreement = agreements.update_draft(
+        actor, agreement.id,
+        {"lines": [{"service_id": str(service.id), "quantity": "10", "tax_code_id": str(vat.id)}],
+         "billing": [{"due_date": "2027-01-31", "description": "Full fee", "amount_minor": 1_710_000}]},
+        lock=agreement.lock,
+    )  # fmt: skip
+    agreement = agreements.submit(actor, agreement.id, lock=agreement.lock)
+    approver = load_actor(Membership.objects.get(id=approver_id), mfa_enabled=True)
+    agreement = agreements.review(approver, agreement.id, decision="approve", comment="", lock=agreement.lock)
+    change = agreements.create_change_order(actor, agreement.id, title=f"Extra hours {marker}", reason="Scope")
+    return {
+        "legal_entity_id": entity.id, "tax_code_id": vat.id, "job_role_id": role.id, "service_id": service.id,
+        "rate_card_id": card.id, "proposal_id": proposal.id, "agreement_id": agreement.id,
+        "change_order_id": change.id,
+    }  # fmt: skip
 
 
 def sign_in(
@@ -289,6 +369,10 @@ def committed_orgs() -> Iterator[list[uuid.UUID]]:
         if created:
             with raw_connect("owner") as conn, conn.cursor() as cur:
                 cur.execute("UPDATE crm_opportunity SET lead_id = NULL WHERE organization_id = ANY(%s)", (created,))
+                cur.execute(
+                    "UPDATE commercial_agreementversion SET change_order_id = NULL WHERE organization_id = ANY(%s)",
+                    (created,),
+                )
                 for table in TENANT_TABLES_DELETE_ORDER:
                     statement = sql.SQL("DELETE FROM {} WHERE organization_id = ANY(%s)").format(sql.Identifier(table))
                     cur.execute(statement, (created,))

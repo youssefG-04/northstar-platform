@@ -179,8 +179,19 @@ def test_the_board_groups_by_stage_with_totals_per_currency(owner: Client, world
     board = owner.get("/api/v1/pipeline/board").json()
     first = board["columns"][0]
     assert first["stage"]["name"]["en"] == "Qualification"
-    assert first["count"] == 2
-    assert first["total_minor"] == {"EGP": 500_000, "USD": 70_000}  # never summed across currencies
+    # The expectation is derived from the opportunities themselves, not from the fixture's size: the column holds
+    # exactly the open opportunities in that stage, and its totals are their values summed per currency.
+    listed = owner.get("/api/v1/opportunities", {"filter[pipeline_id]": board["pipeline_id"], "limit": 200}).json()
+    assert listed["next_cursor"] is None
+    in_stage = [o for o in listed["items"] if o["stage"]["id"] == first["stage"]["id"]]
+    expected: dict[str, int] = {}
+    for o in in_stage:
+        expected[o["currency"]] = expected.get(o["currency"], 0) + o["value_minor"]
+    assert first["count"] == len(in_stage) >= 3  # the world's deal, its proposal's deal (S1.4), the USD deal
+    assert {c["id"] for c in first["cards"]} == {o["id"] for o in in_stage}
+    assert first["total_minor"] == expected
+    assert first["total_minor"]["USD"] == 70_000  # never summed across currencies
+    assert first["total_minor"]["EGP"] == sum(o["value_minor"] for o in in_stage if o["currency"] == "EGP")
     assert [c["stage"]["outcome"] for c in board["columns"]][-2:] == ["won", "lost"]
 
 

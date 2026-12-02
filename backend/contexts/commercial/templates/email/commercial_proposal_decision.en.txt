@@ -1,0 +1,5 @@
+Your proposal {{ number }} ({{ title }}) is ready. Review it and accept or decline online.
+
+Review the proposal: {{ link }}
+
+You received this message because an agency sent you a document on Northstar. The link works once.

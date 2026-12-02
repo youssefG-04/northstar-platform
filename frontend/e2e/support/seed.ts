@@ -15,6 +15,7 @@ export interface Seed {
   admin: { email: string; totp_secret: string };
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };
+  commercial: { view_token: string; accept_token: string; draft_opportunity: string };
 }
 
 export function seed(): Seed {

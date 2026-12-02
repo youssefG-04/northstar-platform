@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "contexts.notifications",
     "contexts.org",
     "contexts.crm",
+    "contexts.finance",
+    "contexts.commercial",
     "allauth",
     "allauth.account",
     "allauth.mfa",

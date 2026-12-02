@@ -17,7 +17,7 @@ This repository is the **new platform** (ADR-0022). The legacy Northstar applica
 
 ## Quick start (local)
 
-Requirements: Docker, [uv](https://docs.astral.sh/uv/) 0.13+, Node.js 22.12+ (CI uses 24) with corepack.
+Requirements: Docker, [uv](https://docs.astral.sh/uv/) 0.13+, Node.js 22.12+ (CI uses 24) with corepack. PDF rendering (ADR-0030) needs Pango: `brew install pango` on macOS, `apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0` on Debian or Ubuntu.
 
 ```bash
 cp .env.example .env               # local-only values; never commit .env
@@ -67,7 +67,7 @@ A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERI
 
 ## Status
 
-**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)); S0.7 files and notifications ([report](docs/delivery/slices/S0.7.md)); S0.8 proof slice, clients and contacts ([report](docs/delivery/slices/S0.8.md)). Sales hierarchy and permissions: Sales Director → Managers → Team Leaders → Representatives ([report](docs/delivery/slices/SALES_HIERARCHY.md), [research](docs/research/SALES_HIERARCHY_RESEARCH.md), ADR-0029). S1.3 CRM: leads, opportunities and the pipeline board, activities, custom fields, targets ([report](docs/delivery/slices/S1.3.md)).
+**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)); S0.7 files and notifications ([report](docs/delivery/slices/S0.7.md)); S0.8 proof slice, clients and contacts ([report](docs/delivery/slices/S0.8.md)). Sales hierarchy and permissions: Sales Director → Managers → Team Leaders → Representatives ([report](docs/delivery/slices/SALES_HIERARCHY.md), [research](docs/research/SALES_HIERARCHY_RESEARCH.md), ADR-0029). S1.3 CRM: leads, opportunities and the pipeline board, activities, custom fields, targets ([report](docs/delivery/slices/S1.3.md)). S1.4 Commercial: catalogue and rate cards, proposals with PDFs and a client decision link, agreements and change orders ([report](docs/delivery/slices/S1.4.md), ADR-0030).
 
 Try the proof slice: sign in as an Owner and open **Clients** in the sidebar (search in Arabic or English, add a client and contacts, import or export a CSV).
 

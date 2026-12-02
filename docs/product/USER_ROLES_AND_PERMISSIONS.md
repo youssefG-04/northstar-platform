@@ -126,6 +126,7 @@ Scope codes:
 | Tasks: assign / work | A | — | R | A | — | — | — | — | C | P | D | T | O (work) | — | — | — | O (work) | — |
 | Resource schedule | A | — | R:A | A | R:A | R:A | R:A | — | R:C | P | D | T | R:O | — | — | R:A | R:O | — |
 | Time: own entry / approve timesheets | — / A | — | — | — / A | — | — | O / — | O / — | O / C | O / P | O / D | O / T | O / — | — / R:A | — | — | O / — | — |
+| Legal entities, tax codes and numbering | A | — | — | — | — | — | — | — | — | — | — | — | — | A | — | — | — | — |
 | Budgets, cost, margin (`COST`) | A +COST | — | A +COST | A +COST | — | — | — | — | C +COST* | P +COST* | R:D | — | — | A +COST | R:A +COST | — | — | — |
 | Invoices: draft / issue / credit note | A/A/A | — | R | R | — | — | — | — | R:C | R:P | — | — | — | A/A/A | A / — / — | — | — | View and pay (portal) |
 | Payments and receipts allocation | A | — | R | — | — | — | — | — | R:C | — | — | — | — | A | A | — | — | — |

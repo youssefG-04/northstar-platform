@@ -14,6 +14,7 @@ dependencies = [
     "psycopg[binary]==3.3.9",
     "puremagic==2.3.0",
     "redis==8.2.0",
+    "weasyprint==70.0",
 ]
 
 [dependency-groups]
@@ -26,6 +27,7 @@ dev = [
     "pyyaml>=6.0.3",
     "import-linter==2.17",
     "httpx==0.29.0",
+    "pypdfium2==5.15.2",
 ]
 
 [tool.uv]
@@ -54,7 +56,7 @@ plugins = ["mypy_django_plugin.main"]
 exclude = ["^\\.venv/"]
 
 [[tool.mypy.overrides]]
-module = ["allauth.*", "celery.*", "kombu.*", "boto3.*", "botocore.*"]  # ship without type information
+module = ["allauth.*", "celery.*", "kombu.*", "boto3.*", "botocore.*", "cffi.*", "weasyprint.*", "pypdfium2.*"]  # untyped
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
@@ -132,7 +134,9 @@ forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.org.
 [[tool.importlinter.contracts]]
 name = "Other contexts reach the org structure only through its application layer"
 type = "forbidden"
-source_modules = ["contexts.crm", "contexts.iam", "contexts.files", "contexts.notifications"]
+source_modules = [
+    "contexts.crm", "contexts.iam", "contexts.files", "contexts.notifications", "contexts.finance", "contexts.commercial",
+]
 forbidden_modules = ["contexts.org.infrastructure", "contexts.org.models", "contexts.org.api", "contexts.org.domain"]
 allow_indirect_imports = true
 
@@ -141,6 +145,61 @@ name = "The org structure does not depend on CRM"
 type = "forbidden"
 source_modules = ["contexts.org"]
 forbidden_modules = ["contexts.crm"]
+
+# S1.4: the finance foundation (legal entities, tax, numbering) and the commercial context.
+[[tool.importlinter.contracts]]
+name = "Finance layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.finance.api", "contexts.finance.application", "contexts.finance.infrastructure", "contexts.finance.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Finance domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.finance.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.finance.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Commercial layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.commercial.api", "contexts.commercial.application", "contexts.commercial.infrastructure",
+    "contexts.commercial.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Commercial and finance APIs call the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.commercial.api", "contexts.finance.api"]
+forbidden_modules = [
+    "contexts.commercial.infrastructure", "contexts.commercial.models", "contexts.finance.infrastructure",
+    "contexts.finance.models",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Commercial domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.commercial.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.commercial.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Commercial reaches CRM, finance and identity only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.commercial"]
+forbidden_modules = [
+    "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api", "contexts.finance.infrastructure",
+    "contexts.finance.models", "contexts.finance.api", "contexts.iam.models", "contexts.iam.services",
+    "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Upstream contexts do not depend on commercial"
+type = "forbidden"
+source_modules = ["contexts.crm", "contexts.org", "contexts.finance", "contexts.iam"]
+forbidden_modules = ["contexts.commercial"]
 
 [[tool.importlinter.contracts]]
 name = "Production code never imports test code"

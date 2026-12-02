@@ -12,7 +12,13 @@ from typing import Any
 
 from tests.support import World
 
-PUBLIC: set[tuple[str, str]] = {("GET", "/api/v1/health")}
+PUBLIC: set[tuple[str, str]] = {
+    ("GET", "/api/v1/health"),
+    # the client's decision link: the token is the credential (tests/test_commercial.py covers it)
+    ("GET", "/api/v1/public/decisions/{token}"),
+    ("GET", "/api/v1/public/decisions/{token}/pdf"),
+    ("POST", "/api/v1/public/decisions/{token}"),
+}
 
 
 @dataclass(frozen=True)
@@ -65,6 +71,35 @@ def _in_a_week() -> str:
 
 def _version_1(w: World) -> dict[str, str]:
     return {"If-Match": '"1"'}
+
+
+def _proposal(w: World) -> dict[str, str]:
+    return {"proposal_id": str(w.proposal_id)}
+
+
+def _agreement(w: World) -> dict[str, str]:
+    return {"agreement_id": str(w.agreement_id)}
+
+
+def _change(w: World) -> dict[str, str]:
+    return {"change_order_id": str(w.change_order_id)}
+
+
+def _service_line(w: World) -> dict[str, Any]:
+    return {"lines": [{"service_id": str(w.service_id), "quantity": "2", "tax_code_id": str(w.tax_code_id)}]}
+
+
+def _one_day_card(w: World) -> dict[str, Any]:
+    """A rate card valid for one random far-future day, so repeated calls never overlap."""
+    from datetime import date
+
+    day = (date(2200, 1, 1) + timedelta(days=uuid.uuid4().int % 300_000)).isoformat()
+    return {
+        "currency": "EGP",
+        "valid_from": day,
+        "valid_to": day,
+        "lines": [{"service_id": str(w.service_id), "price_minor": 100}],
+    }
 
 
 ROUTES: dict[tuple[str, str], Case] = {
@@ -262,6 +297,151 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("DELETE", "/api/v1/org/leaderships/{leadership_id}"): Case(
         lambda w: {"leadership_id": str(w.leadership_id)}, cross_tenant_status=404
     ),
+    # S1.4 finance foundation and commercial
+    ("GET", "/api/v1/finance/legal-entities"): Case(),
+    ("POST", "/api/v1/finance/legal-entities"): Case(
+        body=lambda w: {
+            "name_en": "Second entity",
+            "country": "AE",
+            "base_currency": "AED",
+            "prefix": f"E{uuid.uuid4().hex[:6].upper()}",
+        }
+    ),
+    ("PATCH", "/api/v1/finance/legal-entities/{entity_id}"): Case(
+        lambda w: {"entity_id": str(w.legal_entity_id)},
+        body=lambda w: {"name_en": "Renamed entity", "country": "EG", "base_currency": "EGP", "prefix": "NA"},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/finance/tax-codes"): Case(),
+    ("POST", "/api/v1/finance/tax-codes"): Case(
+        body=lambda w: {
+            "code": f"T{uuid.uuid4().hex[:6].upper()}",
+            "rates": [{"rate_bp": 500, "valid_from": "2021-01-01"}],
+        }
+    ),
+    ("PUT", "/api/v1/finance/tax-codes/{tax_code_id}"): Case(
+        lambda w: {"tax_code_id": str(w.tax_code_id)},
+        body=lambda w: {"code": "VAT", "name_en": "VAT", "rates": [{"rate_bp": 1400, "valid_from": "2020-01-01"}]},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/commercial/job-roles"): Case(),
+    ("POST", "/api/v1/commercial/job-roles"): Case(body=lambda w: {"name_en": "Copywriter"}),
+    ("PATCH", "/api/v1/commercial/job-roles/{role_id}"): Case(
+        lambda w: {"role_id": str(w.job_role_id)},
+        body=lambda w: {"name_en": "Senior designer"},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/commercial/services"): Case(),
+    ("POST", "/api/v1/commercial/services"): Case(body=lambda w: {"name_en": "Copywriting", "unit": "deliverable"}),
+    ("PUT", "/api/v1/commercial/services/{service_id}"): Case(
+        lambda w: {"service_id": str(w.service_id)},
+        body=lambda w: {"name_en": "Design", "unit": "hour"},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/commercial/rate-cards"): Case(),
+    ("POST", "/api/v1/commercial/rate-cards"): Case(body=_one_day_card, cross_tenant_status=422),
+    ("PUT", "/api/v1/commercial/rate-cards/{card_id}"): Case(
+        lambda w: {"card_id": str(w.rate_card_id)},
+        body=lambda w: {
+            "currency": "EGP",
+            "valid_from": "2020-01-01",
+            "valid_to": "2099-12-31",
+            "lines": [{"service_id": str(w.service_id), "price_minor": 160_000}],
+        },
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/commercial/cost-rates"): Case(),
+    ("POST", "/api/v1/commercial/cost-rates"): Case(
+        body=lambda w: {
+            "job_role_id": str(w.job_role_id),
+            "currency": "EGP",
+            "cost_minor": 40_000,
+            "valid_from": "2021-01-01",
+        },
+        cross_tenant_status=422,
+    ),
+    ("GET", "/api/v1/commercial/settings"): Case(),
+    ("PUT", "/api/v1/commercial/settings"): Case(body=lambda w: {"discount_threshold_bp": 500}),
+    ("GET", "/api/v1/proposals"): Case(),
+    ("POST", "/api/v1/proposals"): Case(
+        body=lambda w: {"opportunity_id": str(w.opportunity_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/proposals/{proposal_id}"): Case(_proposal, cross_tenant_status=404),
+    ("PATCH", "/api/v1/proposals/{proposal_id}"): Case(
+        _proposal, body=lambda w: {"terms_en": "Net 30"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/proposals/{proposal_id}/preview"): Case(_proposal, body=_service_line, cross_tenant_status=404),
+    ("PUT", "/api/v1/proposals/{proposal_id}/lines"): Case(
+        _proposal, body=_service_line, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/proposals/{proposal_id}/submit"): Case(
+        _proposal,
+        headers=_version_1,
+        cross_tenant_status=404,
+        control=False,  # a proposal without lines is refused
+    ),
+    ("POST", "/api/v1/proposals/{proposal_id}/review"): Case(
+        _proposal, body=lambda w: {"decision": "approve"}, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/proposals/{proposal_id}/new-version"): Case(_proposal, cross_tenant_status=404, control=False),
+    ("POST", "/api/v1/proposals/{proposal_id}/send"): Case(
+        _proposal,
+        body=lambda w: {"email": "client@example.test"},
+        headers=_version_1,
+        cross_tenant_status=404,
+        control=False,  # only an approved proposal is sent
+    ),
+    ("GET", "/api/v1/proposals/{proposal_id}/pdf"): Case(_proposal, cross_tenant_status=404),
+    ("GET", "/api/v1/agreements"): Case(),
+    ("POST", "/api/v1/agreements"): Case(
+        body=lambda w: {"opportunity_id": str(w.opportunity_id), "kind": "tm", "confirm_won": True},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/agreements/{agreement_id}"): Case(_agreement, cross_tenant_status=404),
+    ("PATCH", "/api/v1/agreements/{agreement_id}"): Case(
+        _agreement,
+        body=lambda w: {"terms_en": "x"},
+        headers=_version_1,
+        cross_tenant_status=404,
+        control=False,  # the world's agreement is approved: its terms are frozen (L-10)
+    ),
+    ("POST", "/api/v1/agreements/{agreement_id}/submit"): Case(
+        _agreement, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/agreements/{agreement_id}/review"): Case(
+        _agreement, body=lambda w: {"decision": "approve"}, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/agreements/{agreement_id}/activate"): Case(
+        _agreement, headers=lambda w: {"If-Match": '"4"'}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/agreements/{agreement_id}/change-orders"): Case(_agreement),
+    ("POST", "/api/v1/agreements/{agreement_id}/change-orders"): Case(
+        _agreement, body=lambda w: {"title": "More scope"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/change-orders/{change_order_id}"): Case(_change, cross_tenant_status=404),
+    ("PUT", "/api/v1/change-orders/{change_order_id}/lines"): Case(
+        _change,
+        body=lambda w: {"lines": [{"service_id": str(w.service_id), "quantity_delta": "5"}]},
+        headers=_version_1,
+        cross_tenant_status=404,
+    ),
+    ("POST", "/api/v1/change-orders/{change_order_id}/submit"): Case(
+        _change, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/change-orders/{change_order_id}/review"): Case(
+        _change, body=lambda w: {"decision": "approve"}, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/change-orders/{change_order_id}/send"): Case(
+        _change,
+        body=lambda w: {"email": "client@example.test"},
+        headers=_version_1,
+        cross_tenant_status=404,
+        control=False,
+    ),
+    ("POST", "/api/v1/change-orders/{change_order_id}/apply"): Case(
+        _change, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("GET", "/api/v1/change-orders/{change_order_id}/pdf"): Case(_change, cross_tenant_status=404),
     # test-only tenant module (S0.3)
     ("GET", "/api/v1/isolation/widgets"): Case(),
     ("POST", "/api/v1/isolation/widgets"): Case(body=lambda w: {"name": "from B"}),

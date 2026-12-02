@@ -1,0 +1,5 @@
+A change to your agreement ({{ number }}, {{ title }}) needs your approval. Review it and approve or decline online.
+
+Review the change: {{ link }}
+
+You received this message because an agency sent you a document on Northstar. The link works once.
