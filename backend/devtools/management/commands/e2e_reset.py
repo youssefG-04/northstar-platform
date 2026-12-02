@@ -20,7 +20,11 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from psycopg import sql
 
+from contexts.crm.application import activities as crm_activities
 from contexts.crm.application import companies, contacts
+from contexts.crm.application import leads as crm_leads
+from contexts.crm.application import opportunities as crm_opportunities
+from contexts.crm.application import settings as crm_settings
 from contexts.iam.models import Identity, Membership, MembershipRole, RoleTemplate
 from contexts.iam.policy import load_actor
 from contexts.iam.services import bootstrap_organization
@@ -103,6 +107,53 @@ def seed_crm(
     return ids
 
 
+# (name, client, stage, value in EGP, owner index or None for the Owner)
+OPPORTUNITIES = [
+    ("Brand refresh", "Pyramid Telecom", "Qualification", 300_000, None),
+    ("App launch campaign", "Cairo Digital Bank", "Negotiation", 1_200_000, 1),
+    ("Ramadan campaign", "Nile Foods", "Proposal", 450_000, 0),
+    ("Social media retainer", "Alexandria Pharma", "Won", 960_000, None),
+    ("Summer push", "Sinai Resorts", "Lost", 250_000, None),
+]
+LEADS = [
+    ("Website redesign enquiry", "Delta Motors", "Hany Fawzy", "hany@deltamotors.example", 180_000, "contacted"),
+    ("Retail launch", "Aswan Textiles", "Nadia Kamel", "nadia@aswantextiles.example", 90_000, "new"),
+    ("طلب حملة رقمية", "واحة للتعليم", "سارة يوسف", "sara@waha.example", 120_000, "qualified"),
+]
+
+
+def seed_pipeline(organization_id: Any, owner: Membership, reps: list[Membership], ids: dict[str, str]) -> None:
+    """Opportunities in every stage (closes dated 15 Nov 2026, so screenshots are stable), leads and activities."""
+    from datetime import UTC, datetime
+
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 15, 10, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        stages = {s.name_en: s.id for s in crm_settings.list_pipelines()[0].stages}
+        for name, client, stage, value, rep in OPPORTUNITIES:
+            created = crm_opportunities.create_opportunity(
+                actor, {"name": name, "currency": "EGP", "value_minor": value * 100},
+                company_id=uuid.UUID(ids[client]), owner_id=reps[rep].id if rep is not None else None,
+            )  # fmt: skip
+            if stage != "Qualification":
+                crm_opportunities.move_stage(
+                    actor, created.id, stages[stage], expected_version=1, confirmed=True,
+                    lost_reason="Budget moved to next year" if stage == "Lost" else "",
+                )  # fmt: skip
+        for name, company, contact, email, value, status in LEADS:
+            lead = crm_leads.create_lead(
+                actor, {"name": name, "company_name": company, "contact_name": contact, "email": email,
+                        "currency": "EGP", "value_minor": value * 100},
+            )  # fmt: skip
+            if status != "new":
+                crm_leads.update_lead(actor, lead.id, {}, expected_version=1, status=status)
+        for kind, subject in (("call", "Kick-off call"), ("meeting", "Creative review")):
+            crm_activities.create_activity(
+                actor, {"kind": kind, "subject": subject}, links={"company_id": uuid.UUID(ids["Nile Foods"])}
+            )
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e database (development only)."
 
@@ -154,6 +205,7 @@ class Command(BaseCommand):
             colleagues.append(colleague)
         reps = [colleagues[0], colleagues[6], colleagues[12]]  # colleague01, 07 and 13 are sales reps
         crm = seed_crm(nile.id, nile_owner, colleagues[2], reps)  # colleague03 is an account manager
+        seed_pipeline(nile.id, nile_owner, reps, crm)
 
         seed = {
             "password": PASSWORD,

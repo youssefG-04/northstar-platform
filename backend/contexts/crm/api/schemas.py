@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from ninja import Field, Schema
 
@@ -50,6 +50,9 @@ class CompanyOut(Schema):
     owner: MemberOut | None
     account_manager: MemberOut | None
     team: UnitRefOut | None
+    custom: dict[str, Any]
+    archived: bool
+    merged_into_id: uuid.UUID | None
     contacts_count: int
     version: int
     created_at: datetime
@@ -74,6 +77,7 @@ class CompanyIn(Schema):
     notes: str = ""
     owner_id: uuid.UUID | None = None
     account_manager_id: uuid.UUID | None = None
+    custom: dict[str, Any] = Field(default_factory=dict)
 
 
 class CompanyPatch(Schema):
@@ -87,6 +91,7 @@ class CompanyPatch(Schema):
     notes: str | None = None
     owner_id: uuid.UUID | None = None
     account_manager_id: uuid.UUID | None = None
+    custom: dict[str, Any] | None = None
 
 
 class CompanyRefOut(Schema):
@@ -103,6 +108,7 @@ class ContactOut(Schema):
     phone: str
     preferred_channel: Channel
     notes: str
+    custom: dict[str, Any]
     version: int
     created_at: datetime
     updated_at: datetime
@@ -122,6 +128,7 @@ class ContactIn(Schema):
     phone: str = ""
     preferred_channel: str = ""
     notes: str = ""
+    custom: dict[str, Any] = Field(default_factory=dict)
 
 
 class ContactPatch(Schema):
@@ -132,6 +139,7 @@ class ContactPatch(Schema):
     phone: str | None = None
     preferred_channel: str | None = None
     notes: str | None = None
+    custom: dict[str, Any] | None = None
 
 
 class ImportIn(Schema):
@@ -146,7 +154,7 @@ class RowError(Schema):
 
 
 class ImportOut(Schema):
-    entity: Literal["companies", "contacts"]
+    entity: Literal["companies", "contacts", "leads"]
     rows: int
     created: int
     committed: bool

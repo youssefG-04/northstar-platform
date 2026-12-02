@@ -84,7 +84,11 @@ def _report(report: transfer.ImportReport) -> dict[str, Any]:
 
 def _import(request: HttpRequest, entity: str, payload: ImportIn, idempotency_key: str | None) -> Status[ImportOut]:
     actor = policy.current_actor(request)
-    run = transfer.import_companies if entity == "companies" else transfer.import_contacts
+    run = {
+        "companies": transfer.import_companies,
+        "contacts": transfer.import_contacts,
+        "leads": transfer.import_leads,
+    }[entity]
     if payload.mode == "validate":
         return Status(200, ImportOut(**_report(run(actor, payload.csv, commit=False))))
     if not idempotency_key:
@@ -111,7 +115,9 @@ def _import(request: HttpRequest, entity: str, payload: ImportIn, idempotency_ke
 @router.get("/crm/import-template", openapi_extra=CSV_RESPONSE)
 @policy.permission(MANAGE)
 def import_template(
-    request: HttpRequest, entity: Literal["companies", "contacts"] = "companies", lang: Language | None = None
+    request: HttpRequest,
+    entity: Literal["companies", "contacts", "leads"] = "companies",
+    lang: Language | None = None,
 ) -> HttpResponse:
     return _csv(transfer.import_template(entity, _language(request, lang)), f"{entity}-template")
 
@@ -174,6 +180,7 @@ def create_company(request: HttpRequest, response: HttpResponse, payload: Compan
         | payload.model_dump(include={"lifecycle", "industry", "website", "email", "phone", "tax_id", "notes"}),
         owner_id=payload.owner_id,
         account_manager_id=payload.account_manager_id if "account_manager_id" in sent else companies.UNSET,
+        custom=payload.custom,
     )
     response["Location"] = f"/api/v1/companies/{view.id}"
     _etag(response, view.version)
@@ -224,7 +231,9 @@ def update_company(
     sent = payload.model_dump(exclude_unset=True)
     name = sent.pop("name", None) or {}
     changes = {f"name_{lang}": value for lang, value in name.items() if value is not None}
-    changes |= {k: v for k, v in sent.items() if k not in {"owner_id", "account_manager_id"} and v is not None}
+    changes |= {
+        k: v for k, v in sent.items() if k not in {"owner_id", "account_manager_id", "custom"} and v is not None
+    }
     view = companies.update_company(
         policy.current_actor(request),
         company_id,
@@ -232,6 +241,7 @@ def update_company(
         expected_version=_expected_version(if_match),
         owner_id=sent.get("owner_id", companies.UNSET),
         account_manager_id=sent.get("account_manager_id", companies.UNSET),
+        custom=sent.get("custom"),
     )
     _etag(response, view.version)
     return CompanyOut.model_validate(asdict(view))
@@ -259,7 +269,10 @@ def list_contacts(
 @policy.permission(MANAGE)
 def create_contact(request: HttpRequest, response: HttpResponse, payload: ContactIn) -> Status[ContactOut]:
     view = contacts.create_contact(
-        policy.current_actor(request), payload.company_id, payload.model_dump(exclude={"company_id"})
+        policy.current_actor(request),
+        payload.company_id,
+        payload.model_dump(exclude={"company_id", "custom"}),
+        payload.custom,
     )
     response["Location"] = f"/api/v1/contacts/{view.id}"
     _etag(response, view.version)
@@ -311,9 +324,10 @@ def update_contact(
     view = contacts.update_contact(
         policy.current_actor(request),
         contact_id,
-        {k: v for k, v in sent.items() if k != "company_id" and v is not None},
+        {k: v for k, v in sent.items() if k not in {"company_id", "custom"} and v is not None},
         expected_version=_expected_version(if_match),
         company_id=sent.get("company_id", companies.UNSET),
+        custom=sent.get("custom"),
     )
     _etag(response, view.version)
     return ContactOut.model_validate(asdict(view))

@@ -15,6 +15,11 @@ const DYNAMIC_PREFIXES = [
   'contact.channel.',
   'crm.error.',
   'sales.kind.',
+  'activity.kind.',
+  'lead.status.',
+  'settings.outcome.',
+  'settings.entity.',
+  'settings.kind.',
 ];
 const problems = [];
 const keys = new Set([...Object.keys(en), ...Object.keys(ar)]);

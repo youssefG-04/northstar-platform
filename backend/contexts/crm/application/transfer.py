@@ -86,6 +86,7 @@ def _insert_all_or_nothing(
     objects: list[tuple[int, models.Model]],
     commit: bool,
     out_of_scope_field: str,
+    permission: str = MANAGE,
 ) -> None:
     savepoint = transaction.savepoint()
     try:
@@ -95,7 +96,7 @@ def _insert_all_or_nothing(
         raise Problem("conflict.duplicate", "A record was created by someone else during the import.") from None
     ids = [o.pk for _, o in objects]
     allowed = set(
-        model._default_manager.filter(scope_filter(actor, MANAGE, model), pk__in=ids).values_list("pk", flat=True)
+        model._default_manager.filter(scope_filter(actor, permission, model), pk__in=ids).values_list("pk", flat=True)
     )
     report.errors += [SheetError(n, out_of_scope_field, "out_of_scope") for n, o in objects if o.pk not in allowed]
     if report.errors or not commit:
@@ -289,3 +290,158 @@ __all__ = [
     "import_contacts",
     "import_template",
 ]
+
+
+# leads (FR-CRM-05) -------------------------------------------------------------------------------------------------
+
+
+def import_leads(actor: Actor, text: str, *, commit: bool) -> ImportReport:
+    """All-or-nothing (N-22), with the same rules as the screens: L-1 duplicates (in the file and the organization),
+    owners only within the importer's reach (L-2), a known source, an explicit currency."""
+    from ..domain.money import to_minor
+    from ..domain.normalize import search_key
+    from ..domain.pipeline import clean_lead
+    from ..infrastructure.models import Lead, LeadSource
+    from ..policies import PIPELINE_MANAGE
+    from . import settings
+
+    settings.ensure_defaults()
+    sheet = read_sheet("leads", text)
+    if failed := _file_problems("leads", sheet):
+        return failed
+    report = ImportReport("leads", rows=len(sheet.rows), ignored_columns=sheet.ignored_columns)
+    people = directory.active_staff_by_email([r.get("owner_email", "") for _, r in sheet.rows])
+    sources = {
+        search_key(name): s.id
+        for s in LeadSource.objects.filter(archived_at__isnull=True)
+        for name in (s.name_en, s.name_ar)
+        if name
+    }
+    default_owner, _ = default_assignment(actor)
+    can_reassign, allowed = bool(actor.scopes(REASSIGN)), assignable(actor)
+    homes = org.home_units([default_owner, *people.values()])
+    now = clock.now()
+    planned: list[tuple[int, dict[str, tuple[str, str]]]] = []
+    objects: list[tuple[int, models.Model]] = []
+    for number, row in sheet.rows:
+        fields: dict[str, object] = {k: row.get(k, "") for k in (
+            "name", "company_name", "contact_name", "email", "phone", "industry", "priority", "notes",
+            "next_followup",
+        )}  # fmt: skip
+        currency = row.get("currency", "").strip().upper()
+        fields["currency"] = currency
+        if not currency:
+            report.errors.append(SheetError(number, "currency", "required"))
+        try:
+            fields["value_minor"] = to_minor(row.get("value", "") or "0", currency or "EGP")
+        except ValueError:
+            report.errors.append(SheetError(number, "value", "invalid_amount"))
+            fields["value_minor"] = 0
+        data, errors = clean_lead(fields)
+        report.errors += [SheetError(number, e.field, e.code) for e in errors if e.field != "currency" or currency]
+        status = row.get("status", "") or "new"
+        if status not in ("new", "contacted", "qualified", "disqualified"):
+            report.errors.append(SheetError(number, "status", "invalid_choice"))
+        source_id = None
+        if row.get("source"):
+            source_id = sources.get(search_key(row["source"]))
+            if source_id is None:
+                report.errors.append(SheetError(number, "source", "unknown_source"))
+        owner_id = default_owner
+        email = row.get("owner_email", "").strip().lower()
+        if email and email not in people:
+            report.errors.append(SheetError(number, "owner_email", "unknown_member"))
+        elif email:
+            owner_id = people[email]
+        if owner_id != default_owner and not can_reassign:
+            report.errors.append(SheetError(number, "owner_email", "not_allowed"))
+        elif owner_id != default_owner and not allowed.allows(owner_id):
+            report.errors.append(SheetError(number, "owner_email", "out_of_scope"))
+        if data is None:
+            continue
+        planned.append((number, data.duplicate_keys()))
+        lead = Lead(
+            name=data.name, company_name=data.company_name, contact_name=data.contact_name, email=data.email,
+            phone=data.phone, phone_key=data.phone_key, industry=data.industry, priority=data.priority,
+            value_minor=data.value_minor, currency=data.currency, next_followup=data.next_followup, notes=data.notes,
+            search_text=data.search_text, status=status, source_id=source_id, owner_id=owner_id,
+            owning_unit_id=homes.get(owner_id), created_by_id=actor.membership_id, created_at=now, updated_at=now,
+        )  # fmt: skip
+        objects.append((number, lead))
+    _check_duplicates(Lead, planned, report.errors)
+    if not report.errors:
+        _insert_all_or_nothing(actor, report, Lead, objects, commit, "owner_email", PIPELINE_MANAGE)
+    report.errors.sort(key=lambda e: (e.row, e.field))
+    if report.committed:
+        audit.record("crm.leads.imported", "lead", "import", {"created": report.created}, actor_id=actor.identity_id)
+        outbox.emit("crm.leads_imported", {"count": report.created})
+    return report
+
+
+def export_leads(actor: Actor, *, q: str, status: str, language: str) -> tuple[str, int]:
+    from ..domain.money import to_major
+    from ..infrastructure.models import Lead
+    from . import leads as lead_queries
+
+    queryset = lead_queries.filtered(actor, q=q, status=status).filter(scope_filter(actor, EXPORT, Lead))
+    rows: list[Lead] = _limited(queryset)
+    people = directory.members(lead.owner_id for lead in rows)
+
+    def source(lead: Lead) -> str:
+        if lead.source is None:
+            return ""
+        first, second = (
+            (lead.source.name_ar, lead.source.name_en)
+            if language == "ar"
+            else (lead.source.name_en, lead.source.name_ar)
+        )
+        return str(first or second)
+
+    records = [
+        {
+            "name": lead.name, "company_name": lead.company_name, "contact_name": lead.contact_name,
+            "email": lead.email, "phone": lead.phone, "industry": lead.industry, "source": source(lead),
+            "priority": lead.priority, "status": lead.status, "value": to_major(lead.value_minor, lead.currency),
+            "currency": lead.currency, "next_followup": lead.next_followup.isoformat() if lead.next_followup else "",
+            "owner_email": people[lead.owner_id].email if lead.owner_id in people else "", "notes": lead.notes,
+        }
+        for lead in rows
+    ]  # fmt: skip
+    audit.record("crm.leads.exported", "lead", "export", {"count": len(rows), "q": q, "status": status},
+                 actor_id=actor.identity_id)  # fmt: skip
+    return write_sheet("leads", records, language), len(rows)
+
+
+def export_opportunities(
+    actor: Actor, *, q: str, pipeline_id: uuid.UUID | None, outcome: str, language: str
+) -> tuple[str, int]:
+    from ..domain.money import to_major
+    from ..infrastructure.models import Opportunity
+    from . import opportunities as opportunity_queries
+
+    queryset = opportunity_queries.filtered(actor, q=q, pipeline_id=pipeline_id, outcome=outcome)
+    rows: list[Opportunity] = _limited(
+        queryset.filter(scope_filter(actor, EXPORT, Opportunity)).select_related("pipeline")
+    )
+    people = directory.members(o.owner_id for o in rows)
+
+    def name(en: str, ar: str) -> str:
+        first, second = (ar, en) if language == "ar" else (en, ar)
+        return first or second
+
+    records = [
+        {
+            "name": o.name, "company": name(o.company.name_en, o.company.name_ar),
+            "pipeline": name(o.pipeline.name_en, o.pipeline.name_ar), "stage": name(o.stage.name_en, o.stage.name_ar),
+            "outcome": o.stage.outcome, "probability": str(o.probability), "value": to_major(o.value_minor, o.currency),
+            "currency": o.currency, "expected_close": o.expected_close.isoformat() if o.expected_close else "",
+            "actual_close": o.actual_close.isoformat() if o.actual_close else "", "lost_reason": o.lost_reason,
+            "owner_email": people[o.owner_id].email if o.owner_id in people else "",
+        }
+        for o in rows
+    ]  # fmt: skip
+    audit.record(
+        "crm.opportunities.exported", "opportunity", "export", {"count": len(rows), "q": q, "outcome": outcome},
+        actor_id=actor.identity_id,
+    )  # fmt: skip
+    return write_sheet("opportunities", records, language), len(rows)

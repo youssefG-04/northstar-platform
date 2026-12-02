@@ -14,7 +14,7 @@ import { usePreferences, type Theme } from '../app/preferences';
 import { FullPageLoading, LanguageToggle, RedirectTo } from './layouts';
 
 interface NavItem {
-  to: '/' | '/clients' | '/sales' | '/settings/members';
+  to: '/' | '/clients' | '/pipeline' | '/leads' | '/sales' | '/settings/sales' | '/settings/members';
   label: MessageKey;
   icon: IconName;
   permission?: string;
@@ -24,7 +24,10 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/', label: 'shell.nav.home', icon: 'home', exact: true },
   { to: '/clients', label: 'shell.nav.clients', icon: 'building', permission: 'crm.companies:read' },
+  { to: '/pipeline', label: 'shell.nav.pipeline', icon: 'kanban', permission: 'crm.pipeline:read' },
+  { to: '/leads', label: 'shell.nav.leads', icon: 'target', permission: 'crm.pipeline:read' },
   { to: '/sales', label: 'shell.nav.sales', icon: 'network', permission: 'sales.reports:read' },
+  { to: '/settings/sales', label: 'shell.nav.salesSettings', icon: 'settings', permission: 'crm.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 

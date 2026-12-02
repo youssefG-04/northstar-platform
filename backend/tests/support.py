@@ -18,7 +18,11 @@ from django.http import HttpRequest
 from django.test import Client
 from psycopg import sql
 
+from contexts.crm.application import activities as crm_activities
 from contexts.crm.application import companies, contacts
+from contexts.crm.application import leads as crm_leads
+from contexts.crm.application import opportunities as crm_opportunities
+from contexts.crm.application import settings as crm_settings
 from contexts.files.models import File
 from contexts.iam import session as ns_session
 from contexts.iam.catalogue import ROLES
@@ -35,8 +39,16 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "crm_salestarget",
+    "crm_activity",
+    "crm_lead",  # after unlinking opportunity.lead (see committed_orgs): leads and opportunities reference each other
+    "crm_opportunity",
+    "crm_customfielddefinition",
     "crm_contact",
     "crm_company",
+    "crm_stage",
+    "crm_pipeline",
+    "crm_leadsource",
     "org_unitleadership",
     "org_unitmembership",
     "org_orgunit",
@@ -108,6 +120,13 @@ class World:
     sales_unit_id: uuid.UUID  # a Sales department
     team_unit_id: uuid.UUID  # a team in it; the team member is placed there and the co-owner leads it
     leadership_id: uuid.UUID
+    lead_id: uuid.UUID
+    opportunity_id: uuid.UUID
+    activity_id: uuid.UUID
+    pipeline_id: uuid.UUID
+    won_stage_id: uuid.UUID
+    source_id: uuid.UUID
+    field_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -155,6 +174,25 @@ def build_world(name: str) -> World:
         team = org_commands.create_unit(actor, kind="team", name_en=f"Team {marker}", name_ar="", parent_id=sales.id)
         org_commands.place_member(actor, team.id, member_id, "follow")
         leadership = org_commands.appoint_leader(actor, team.id, co_owner_id)
+        pipelines = crm_settings.list_pipelines()
+        pipeline = pipelines[0]
+        won = next(st for st in pipeline.stages if st.outcome == "won")
+        source = crm_settings.list_sources()[0]
+        field = crm_settings.save_field(
+            actor, None, {"entity": "leads", "key": f"budget_{marker}", "kind": "number", "label_en": "Budget"}
+        )
+        lead = crm_leads.create_lead(
+            actor,
+            {"name": f"Lead {marker}", "company_name": f"Prospect {marker}", "email": f"lead-{marker}@{marker}.example",
+             "currency": "EGP", "value_minor": 100_000},
+            source_id=source.id,
+        )  # fmt: skip
+        opportunity = crm_opportunities.create_opportunity(
+            actor, {"name": f"Deal {marker}", "currency": "EGP", "value_minor": 500_000}, company_id=company.id
+        )
+        activity = crm_activities.create_activity(
+            actor, {"kind": "call", "subject": f"Call {marker}"}, links={"company_id": company.id}
+        )
     assert pending.request_id is not None
     return World(
         org,
@@ -176,6 +214,13 @@ def build_world(name: str) -> World:
         sales.id,
         team.id,
         leadership.id,
+        lead.id,
+        opportunity.id,
+        activity.id,
+        pipeline.id,
+        won.id,
+        source.id,
+        field.id,
     )
 
 
@@ -243,6 +288,7 @@ def committed_orgs() -> Iterator[list[uuid.UUID]]:
     finally:
         if created:
             with raw_connect("owner") as conn, conn.cursor() as cur:
+                cur.execute("UPDATE crm_opportunity SET lead_id = NULL WHERE organization_id = ANY(%s)", (created,))
                 for table in TENANT_TABLES_DELETE_ORDER:
                     statement = sql.SQL("DELETE FROM {} WHERE organization_id = ANY(%s)").format(sql.Identifier(table))
                     cur.execute(statement, (created,))

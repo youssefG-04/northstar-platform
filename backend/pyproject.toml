@@ -39,7 +39,7 @@ target-version = "py313"
 select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "RUF", "PT"]
 ignore = ["S101"]  # assert is the pytest idiom
 # Arabic is a product language: Arabic-Indic digits and Arabic letters are data here, not look-alike tricks.
-allowed-confusables = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "ا", "ه"]
+allowed-confusables = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "ا", "ه", "٫", "٬"]
 
 [tool.ruff.lint.per-file-ignores]
 "*/settings/dev.py" = ["S105"]

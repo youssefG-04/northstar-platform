@@ -13,6 +13,7 @@ for (const locale of LOCALES) {
       test.use({ storageState: OWNER_STATE });
 
       test('sales organization', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-11-20T10:00:00Z')); // the results month in the screenshot
         await prefer(page, locale, theme);
         await page.goto('/sales');
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -20,7 +21,8 @@ for (const locale of LOCALES) {
         await expect(
           structure.getByText(locale === 'ar' ? 'فريق الشركات الصغيرة' : 'SMB team', { exact: true }),
         ).toBeVisible();
-        await expect(page.getByRole('grid').getByRole('row')).toHaveCount(4); // header + Enterprise, SMB, unassigned
+        const byTeam = page.getByRole('grid', { name: locale === 'ar' ? 'العملاء حسب الفريق' : 'Clients by team' });
+        await expect(byTeam.getByRole('row')).toHaveCount(4); // header + Enterprise, SMB, unassigned
         await expectDirection(page, locale);
         await expectAccessible(page);
         await expectNoHorizontalOverflow(page);

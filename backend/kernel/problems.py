@@ -64,6 +64,11 @@ TITLES: dict[str, tuple[int, str, str]] = {
         "This action is not possible in the current state.",
         "هذا الإجراء غير ممكن في الحالة الحالية.",
     ),
+    "state.confirmation_required": (
+        409,
+        "Please confirm this action.",
+        "يُرجى تأكيد هذا الإجراء.",
+    ),
     "validation.invalid": (422, "Some fields are invalid.", "بعض الحقول غير صالحة."),
     "rate_limited": (429, "Too many attempts. Try again later.", "محاولات كثيرة جدًا. حاول لاحقًا."),
     "internal": (500, "Something went wrong.", "حدث خطأ ما."),

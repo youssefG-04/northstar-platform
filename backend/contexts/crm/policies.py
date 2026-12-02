@@ -1,7 +1,8 @@
 """Scope rules for companies and contacts (USER_ROLES_AND_PERMISSIONS §6 legend; ADR-0014, ADR-0029).
 
-Every CRM permission (`crm.companies`, `crm.reassign`, `crm.export`, `sales.reports`) uses these rules. A contact is
-in scope when its company is.
+Every CRM permission (`crm.companies`, `crm.pipeline`, `crm.reassign`, `crm.export`, `sales.reports`,
+`sales.targets`) uses these rules. A contact is in scope when its company is; leads, opportunities and activities
+carry their own owner and owning unit.
 
 | Scope | Companies |
 | --- | --- |
@@ -20,9 +21,12 @@ from django.db.models import Q
 from contexts.iam.policy import Actor, register_scope
 from contexts.org.application.queries import coverage
 
-from .infrastructure.models import Company, Contact
+from .infrastructure.models import Activity, Company, Contact, Lead, Opportunity
 
 READ = "crm.companies:read"
+PIPELINE_READ = "crm.pipeline:read"
+PIPELINE_MANAGE = "crm.pipeline:manage"
+SETTINGS = "crm.settings:manage"
 MANAGE = "crm.companies:manage"
 REASSIGN = "crm.reassign:manage"
 EXPORT = "crm.export:manage"
@@ -59,3 +63,23 @@ def _through_company(rule: Callable[[Actor], Q]) -> Callable[[Actor], Q]:
 for scope, rule in (("O", _own), ("T", _team), ("D", _department), ("C", _account)):
     register_scope(Company, scope, rule)
     register_scope(Contact, scope, _through_company(rule))
+
+
+# Leads, opportunities and activities carry their own owner and owning unit (the same stamp as companies), so the
+# O, T and D rules are shared. Account managers (C) reach opportunities and activities of their client accounts.
+for scope, rule in (("O", _own), ("T", _team), ("D", _department)):
+    for model in (Lead, Opportunity, Activity):
+        register_scope(model, scope, rule)
+# Account managers (C): opportunities and activities of their client accounts, plus the leads, opportunities and
+# activities they own themselves (a lead belongs to no client account yet).
+register_scope(Lead, "C", _own)
+register_scope(Opportunity, "C", lambda actor: _own(actor) | Q(company__account_manager_id=actor.membership_id))
+register_scope(
+    Activity,
+    "C",
+    lambda actor: (
+        _own(actor)
+        | Q(company__account_manager_id=actor.membership_id)
+        | Q(opportunity__company__account_manager_id=actor.membership_id)
+    ),
+)

@@ -1,4 +1,5 @@
 export { cn } from './cn';
+export { Board, type BoardColumn, type BoardProps } from './components/Board';
 export { Button, type ButtonProps } from './components/Button';
 export { DataGrid, type DataGridProps, type GridColumn } from './components/DataGrid';
 export { Dialog } from './components/Dialog';

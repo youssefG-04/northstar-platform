@@ -92,6 +92,31 @@ const clients = createRoute({
   },
   component: lazyRouteComponent(() => import('./pages/clients/index'), 'ClientsPage'),
 });
+const pipeline = createRoute({
+  getParentRoute: () => app,
+  path: '/pipeline',
+  component: lazyRouteComponent(() => import('./pages/pipeline/board'), 'PipelinePage'),
+});
+const opportunity = createRoute({
+  getParentRoute: () => app,
+  path: '/opportunities/$opportunityId',
+  component: lazyRouteComponent(() => import('./pages/pipeline/opportunity'), 'OpportunityPage'),
+});
+const leads = createRoute({
+  getParentRoute: () => app,
+  path: '/leads',
+  component: lazyRouteComponent(() => import('./pages/pipeline/leads'), 'LeadsPage'),
+});
+const lead = createRoute({
+  getParentRoute: () => app,
+  path: '/leads/$leadId',
+  component: lazyRouteComponent(() => import('./pages/pipeline/leads'), 'LeadPage'),
+});
+const salesSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/sales',
+  component: lazyRouteComponent(() => import('./pages/settings/sales'), 'SalesSettingsPage'),
+});
 const sales = createRoute({
   getParentRoute: () => app,
   path: '/sales',
@@ -113,7 +138,7 @@ const devCharts = createRoute({
 const routeTree = root.addChildren([
   publicLayout.addChildren([login, mfa, signup, verify, forgot, reset]),
   signedIn.addChildren([organizations, security, invitation]),
-  app.addChildren([home, clients, client, sales, members]),
+  app.addChildren([home, clients, client, pipeline, opportunity, leads, lead, sales, salesSettings, members]),
   ...(import.meta.env.DEV ? [devCharts] : []), // lazy: never in the production bundle
 ]);
 

@@ -4,6 +4,59 @@
  */
 
 export interface paths {
+    "/api/v1/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Activities */
+        get: operations["contexts_crm_api_sales_routes_list_activities"];
+        put?: never;
+        /** Create Activity */
+        post: operations["contexts_crm_api_sales_routes_create_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Activity */
+        get: operations["contexts_crm_api_sales_routes_get_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Activity */
+        patch: operations["contexts_crm_api_sales_routes_update_activity"];
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish Activity */
+        post: operations["contexts_crm_api_sales_routes_finish_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies": {
         parameters: {
             query?: never;
@@ -89,6 +142,60 @@ export interface paths {
         head?: never;
         /** Update Company */
         patch: operations["contexts_crm_api_routes_update_company"];
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Company */
+        post: operations["contexts_crm_api_sales_routes_archive_company"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Company
+         * @description Merge this company (the duplicate) into `survivor_id`.
+         */
+        post: operations["contexts_crm_api_sales_routes_merge_company"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Company */
+        post: operations["contexts_crm_api_sales_routes_restore_company"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/contacts": {
@@ -181,6 +288,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/crm/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Custom Fields */
+        get: operations["contexts_crm_api_sales_routes_list_custom_fields"];
+        put?: never;
+        /** Create Custom Field */
+        post: operations["contexts_crm_api_sales_routes_create_custom_field"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/custom-fields/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Custom Field */
+        patch: operations["contexts_crm_api_sales_routes_update_custom_field"];
+        trace?: never;
+    };
     "/api/v1/crm/import-template": {
         parameters: {
             query?: never;
@@ -196,6 +338,76 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/pipelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pipelines */
+        get: operations["contexts_crm_api_sales_routes_list_pipelines"];
+        put?: never;
+        /** Create Pipeline */
+        post: operations["contexts_crm_api_sales_routes_create_pipeline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/pipelines/{pipeline_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Pipeline */
+        put: operations["contexts_crm_api_sales_routes_update_pipeline"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sources */
+        get: operations["contexts_crm_api_sales_routes_list_sources"];
+        put?: never;
+        /** Create Source */
+        post: operations["contexts_crm_api_sales_routes_create_source"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Source */
+        patch: operations["contexts_crm_api_sales_routes_update_source"];
         trace?: never;
     };
     "/api/v1/files/upload-intents": {
@@ -311,6 +523,113 @@ export interface paths {
         put?: never;
         /** Accept Invitation */
         post: operations["contexts_iam_api_accept_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leads */
+        get: operations["contexts_crm_api_sales_routes_list_leads"];
+        put?: never;
+        /** Create Lead */
+        post: operations["contexts_crm_api_sales_routes_create_lead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Leads */
+        get: operations["contexts_crm_api_sales_routes_export_leads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Leads */
+        post: operations["contexts_crm_api_sales_routes_import_leads"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads/{lead_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lead */
+        get: operations["contexts_crm_api_sales_routes_get_lead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Lead */
+        patch: operations["contexts_crm_api_sales_routes_update_lead"];
+        trace?: never;
+    };
+    "/api/v1/leads/{lead_id}/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Conversion
+         * @description What converting the lead will do (which company and contact are reused), for the confirmation step.
+         */
+        get: operations["contexts_crm_api_sales_routes_plan_conversion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads/{lead_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convert Lead */
+        post: operations["contexts_crm_api_sales_routes_convert_lead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -484,6 +803,79 @@ export interface paths {
         put?: never;
         /** Mark Read */
         post: operations["contexts_notifications_api_mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opportunities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Opportunities */
+        get: operations["contexts_crm_api_sales_routes_list_opportunities"];
+        put?: never;
+        /** Create Opportunity */
+        post: operations["contexts_crm_api_sales_routes_create_opportunity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opportunities/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Opportunities */
+        get: operations["contexts_crm_api_sales_routes_export_opportunities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opportunities/{opportunity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Opportunity */
+        get: operations["contexts_crm_api_sales_routes_get_opportunity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Opportunity */
+        patch: operations["contexts_crm_api_sales_routes_update_opportunity"];
+        trace?: never;
+    };
+    "/api/v1/opportunities/{opportunity_id}/move-stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Stage
+         * @description Moves between stages; Won and Lost need `confirmed`, Lost also a `lost_reason` (L-4).
+         */
+        post: operations["contexts_crm_api_sales_routes_move_stage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -666,6 +1058,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pipeline/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pipeline Board */
+        get: operations["contexts_crm_api_sales_routes_pipeline_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/privileged-grants": {
         parameters: {
             query?: never;
@@ -751,6 +1160,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/reports/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Performance
+         * @description Won and lost results credited at closing time, open pipeline weighted by probability, and targets. The month
+         *     defaults to the current one. (Optional on purpose: a required query parameter is validated before the permission
+         *     check, answering 422 instead of 403 to people without access.)
+         */
+        get: operations["contexts_crm_api_sales_routes_performance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Target */
+        put: operations["contexts_crm_api_sales_routes_set_target"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/leave-organization": {
         parameters: {
             query?: never;
@@ -792,6 +1240,96 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityIn */
+        ActivityIn: {
+            /** Company Id */
+            company_id?: string | null;
+            /** Contact Id */
+            contact_id?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Kind */
+            kind: string;
+            /** Lead Id */
+            lead_id?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Opportunity Id */
+            opportunity_id?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Subject */
+            subject: string;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Company Id */
+            company_id: string | null;
+            /** Contact Id */
+            contact_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Done At */
+            done_at: string | null;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "call" | "meeting" | "email" | "task";
+            /** Lead Id */
+            lead_id: string | null;
+            /** Notes */
+            notes: string;
+            /** Opportunity Id */
+            opportunity_id: string | null;
+            /** Outcome */
+            outcome: string;
+            owner: components["schemas"]["MemberOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "done" | "cancelled";
+            /** Subject */
+            subject: string;
+            /** Version */
+            version: number;
+        };
+        /** ActivityPage */
+        ActivityPage: {
+            /** Items */
+            items: components["schemas"]["ActivityOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ActivityPatch */
+        ActivityPatch: {
+            /** Due At */
+            due_at?: string | null;
+            /** Kind */
+            kind?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Subject */
+            subject?: string | null;
+        };
         /** BindIn */
         BindIn: {
             /**
@@ -799,6 +1337,28 @@ export interface components {
              * Format: uuid
              */
             organization_id: string;
+        };
+        /** BoardColumnOut */
+        BoardColumnOut: {
+            /** Cards */
+            cards: components["schemas"]["OpportunityOut"][];
+            /** Count */
+            count: number;
+            stage: components["schemas"]["StageRefOut"];
+            /** Total Minor */
+            total_minor: {
+                [key: string]: number;
+            };
+        };
+        /** BoardOut */
+        BoardOut: {
+            /** Columns */
+            columns: components["schemas"]["BoardColumnOut"][];
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
         };
         /** ClassIn */
         ClassIn: {
@@ -815,48 +1375,54 @@ export interface components {
         CompanyIn: {
             /** Account Manager Id */
             account_manager_id?: string | null;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            };
             /**
              * Email
              * @default
              */
-            email: string;
+            email?: string;
             /**
              * Industry
              * @default
              */
-            industry: string;
+            industry?: string;
             /**
              * Lifecycle
              * @default prospect
              */
-            lifecycle: string;
+            lifecycle?: string;
             name: components["schemas"]["NameIn"];
             /**
              * Notes
              * @default
              */
-            notes: string;
+            notes?: string;
             /** Owner Id */
             owner_id?: string | null;
             /**
              * Phone
              * @default
              */
-            phone: string;
+            phone?: string;
             /**
              * Tax Id
              * @default
              */
-            tax_id: string;
+            tax_id?: string;
             /**
              * Website
              * @default
              */
-            website: string;
+            website?: string;
         };
         /** CompanyOut */
         CompanyOut: {
             account_manager: components["schemas"]["MemberOut"] | null;
+            /** Archived */
+            archived: boolean;
             /** Can Edit */
             can_edit: boolean;
             /** Contacts Count */
@@ -866,6 +1432,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Custom */
+            custom: {
+                [key: string]: unknown;
+            };
             /** Domain */
             domain: string;
             /** Email */
@@ -882,6 +1452,8 @@ export interface components {
              * @enum {string}
              */
             lifecycle: "prospect" | "client" | "former";
+            /** Merged Into Id */
+            merged_into_id: string | null;
             name: components["schemas"]["NameOut"];
             /** Notes */
             notes: string;
@@ -912,6 +1484,10 @@ export interface components {
         CompanyPatch: {
             /** Account Manager Id */
             account_manager_id?: string | null;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            } | null;
             /** Email */
             email?: string | null;
             /** Industry */
@@ -946,33 +1522,37 @@ export interface components {
              * Format: uuid
              */
             company_id: string;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            };
             /**
              * Email
              * @default
              */
-            email: string;
+            email?: string;
             /**
              * Job Title
              * @default
              */
-            job_title: string;
+            job_title?: string;
             /** Name */
             name: string;
             /**
              * Notes
              * @default
              */
-            notes: string;
+            notes?: string;
             /**
              * Phone
              * @default
              */
-            phone: string;
+            phone?: string;
             /**
              * Preferred Channel
              * @default
              */
-            preferred_channel: string;
+            preferred_channel?: string;
         };
         /** ContactOut */
         ContactOut: {
@@ -984,6 +1564,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Custom */
+            custom: {
+                [key: string]: unknown;
+            };
             /** Email */
             email: string;
             /**
@@ -1023,6 +1607,10 @@ export interface components {
         ContactPatch: {
             /** Company Id */
             company_id?: string | null;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            } | null;
             /** Email */
             email?: string | null;
             /** Job Title */
@@ -1036,6 +1624,113 @@ export interface components {
             /** Preferred Channel */
             preferred_channel?: string | null;
         };
+        /** ConversionPlanOut */
+        ConversionPlanOut: {
+            /** Company Id */
+            company_id: string | null;
+            /** Company Name */
+            company_name: string;
+            /** Contact Id */
+            contact_id: string | null;
+            /** Creates Company */
+            creates_company: boolean;
+            /** Creates Contact */
+            creates_contact: boolean;
+        };
+        /** ConvertIn */
+        ConvertIn: {
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed?: boolean;
+            /** Expected Close */
+            expected_close?: string | null;
+            /** Pipeline Id */
+            pipeline_id?: string | null;
+        };
+        /** ConvertOut */
+        ConvertOut: {
+            /**
+             * Opportunity Id
+             * Format: uuid
+             */
+            opportunity_id: string;
+        };
+        /** CustomFieldIn */
+        CustomFieldIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Entity
+             * @default
+             */
+            entity?: string;
+            /**
+             * Key
+             * @default
+             */
+            key?: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind?: string;
+            /**
+             * Label Ar
+             * @default
+             */
+            label_ar?: string;
+            /**
+             * Label En
+             * @default
+             */
+            label_en?: string;
+            /** Options */
+            options?: components["schemas"]["FieldOptionSchema"][];
+            /**
+             * Position
+             * @default 0
+             */
+            position?: number;
+            /**
+             * Required
+             * @default false
+             */
+            required?: boolean;
+        };
+        /** CustomFieldOut */
+        CustomFieldOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Entity
+             * @enum {string}
+             */
+            entity: "companies" | "contacts" | "leads" | "opportunities";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "number" | "date" | "select" | "checkbox";
+            /** Label Ar */
+            label_ar: string;
+            /** Label En */
+            label_en: string;
+            /** Options */
+            options: components["schemas"]["FieldOptionSchema"][];
+            /** Position */
+            position: number;
+            /** Required */
+            required: boolean;
+        };
         /** DelegationIn */
         DelegationIn: {
             /**
@@ -1048,6 +1743,21 @@ export interface components {
              * Format: uuid
              */
             membership_id: string;
+        };
+        /** FieldOptionSchema */
+        FieldOptionSchema: {
+            /**
+             * Ar
+             * @default
+             */
+            ar?: string;
+            /**
+             * En
+             * @default
+             */
+            en?: string;
+            /** Value */
+            value: string;
         };
         /** FileOut */
         FileOut: {
@@ -1071,6 +1781,20 @@ export interface components {
             size: number | null;
             /** Status */
             status: string;
+        };
+        /** FinishIn */
+        FinishIn: {
+            /**
+             * Outcome
+             * @default
+             */
+            outcome?: string;
+            /**
+             * Status
+             * @default done
+             * @enum {string}
+             */
+            status?: "done" | "cancelled";
         };
         /** GrantOut */
         GrantOut: {
@@ -1111,7 +1835,7 @@ export interface components {
              * @default validate
              * @enum {string}
              */
-            mode: "validate" | "commit";
+            mode?: "validate" | "commit";
         };
         /** ImportOut */
         ImportOut: {
@@ -1123,7 +1847,7 @@ export interface components {
              * Entity
              * @enum {string}
              */
-            entity: "companies" | "contacts";
+            entity: "companies" | "contacts" | "leads";
             /** Errors */
             errors: components["schemas"]["RowError"][];
             /** Ignored Columns */
@@ -1139,7 +1863,7 @@ export interface components {
              * Context
              * @default personal
              */
-            context: string;
+            context?: string;
             /** Name */
             name: string;
             /** Size */
@@ -1163,7 +1887,7 @@ export interface components {
              * @default staff
              * @enum {string}
              */
-            member_type: "staff" | "contractor" | "client";
+            member_type?: "staff" | "contractor" | "client";
             /** Roles */
             roles: string[];
         };
@@ -1176,6 +1900,173 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** LeadIn */
+        LeadIn: {
+            /**
+             * Company Name
+             * @default
+             */
+            company_name?: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name?: string;
+            /** Currency */
+            currency: string;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Email
+             * @default
+             */
+            email?: string;
+            /**
+             * Industry
+             * @default
+             */
+            industry?: string;
+            /** Interested Services */
+            interested_services?: string[];
+            /** Name */
+            name: string;
+            /** Next Followup */
+            next_followup?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Owner Id */
+            owner_id?: string | null;
+            /**
+             * Phone
+             * @default
+             */
+            phone?: string;
+            /**
+             * Priority
+             * @default
+             */
+            priority?: string;
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * Value Minor
+             * @default 0
+             */
+            value_minor?: number;
+        };
+        /** LeadOut */
+        LeadOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Company Name */
+            company_name: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Converted At */
+            converted_at: string | null;
+            /** Converted Opportunity Id */
+            converted_opportunity_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Custom */
+            custom: {
+                [key: string]: unknown;
+            };
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Industry */
+            industry: string;
+            /** Interested Services */
+            interested_services: string[];
+            /** Name */
+            name: string;
+            /** Next Followup */
+            next_followup: string | null;
+            /** Notes */
+            notes: string;
+            owner: components["schemas"]["MemberOut"] | null;
+            /** Phone */
+            phone: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "" | "low" | "medium" | "high";
+            source: components["schemas"]["SourceRefOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "contacted" | "qualified" | "disqualified" | "converted";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Value Minor */
+            value_minor: number;
+            /** Version */
+            version: number;
+        };
+        /** LeadPage */
+        LeadPage: {
+            /** Items */
+            items: components["schemas"]["LeadOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** LeadPatch */
+        LeadPatch: {
+            /** Company Name */
+            company_name?: string | null;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            } | null;
+            /** Email */
+            email?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Interested Services */
+            interested_services?: string[] | null;
+            /** Name */
+            name?: string | null;
+            /** Next Followup */
+            next_followup?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Priority */
+            priority?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Value Minor */
+            value_minor?: number | null;
         };
         /** LeaderIn */
         LeaderIn: {
@@ -1272,18 +2163,44 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** MergeIn */
+        MergeIn: {
+            /**
+             * Survivor Id
+             * Format: uuid
+             */
+            survivor_id: string;
+        };
+        /** MoveStageIn */
+        MoveStageIn: {
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed?: boolean;
+            /**
+             * Lost Reason
+             * @default
+             */
+            lost_reason?: string;
+            /**
+             * Stage Id
+             * Format: uuid
+             */
+            stage_id: string;
+        };
         /** NameIn */
         NameIn: {
             /**
              * Ar
              * @default
              */
-            ar: string;
+            ar?: string;
             /**
              * En
              * @default
              */
-            en: string;
+            en?: string;
         };
         /** NameOut */
         NameOut: {
@@ -1331,6 +2248,143 @@ export interface components {
             /** Unread */
             unread: number;
         };
+        /** OpportunityIn */
+        OpportunityIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Competitors
+             * @default
+             */
+            competitors?: string;
+            /** Contact Id */
+            contact_id?: string | null;
+            /** Currency */
+            currency: string;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            };
+            /** Expected Close */
+            expected_close?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Pipeline Id */
+            pipeline_id?: string | null;
+            /** Services */
+            services?: string[];
+            /** Stage Id */
+            stage_id?: string | null;
+            /**
+             * Value Minor
+             * @default 0
+             */
+            value_minor?: number;
+        };
+        /** OpportunityOut */
+        OpportunityOut: {
+            /** Actual Close */
+            actual_close: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+            company: components["schemas"]["RefOut"];
+            /** Competitors */
+            competitors: string;
+            /** Contact Id */
+            contact_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Custom */
+            custom: {
+                [key: string]: unknown;
+            };
+            /** Expected Close */
+            expected_close: string | null;
+            /** Frozen */
+            frozen: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lead Id */
+            lead_id: string | null;
+            /** Lost Reason */
+            lost_reason: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+            owner: components["schemas"]["MemberOut"] | null;
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Probability */
+            probability: number;
+            /** Services */
+            services: string[];
+            stage: components["schemas"]["StageRefOut"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Value Minor */
+            value_minor: number;
+            /** Version */
+            version: number;
+        };
+        /** OpportunityPage */
+        OpportunityPage: {
+            /** Items */
+            items: components["schemas"]["OpportunityOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** OpportunityPatch */
+        OpportunityPatch: {
+            /** Company Id */
+            company_id?: string | null;
+            /** Competitors */
+            competitors?: string | null;
+            /** Contact Id */
+            contact_id?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Custom */
+            custom?: {
+                [key: string]: unknown;
+            } | null;
+            /** Expected Close */
+            expected_close?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Services */
+            services?: string[] | null;
+            /** Value Minor */
+            value_minor?: number | null;
+        };
         /** OrganizationBrief */
         OrganizationBrief: {
             /**
@@ -1363,6 +2417,26 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PerformanceLineOut */
+        PerformanceLineOut: {
+            /** Lost Count */
+            lost_count: number;
+            /** Pipeline Weighted Minor */
+            pipeline_weighted_minor: {
+                [key: string]: number;
+            };
+            subject: components["schemas"]["SubjectOut"] | null;
+            /** Target Minor */
+            target_minor: {
+                [key: string]: number;
+            };
+            /** Won Count */
+            won_count: number;
+            /** Won Minor */
+            won_minor: {
+                [key: string]: number;
+            };
+        };
         /** PersonOut */
         PersonOut: {
             /** Email */
@@ -1374,6 +2448,44 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** PipelineIn */
+        PipelineIn: {
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default?: boolean;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Stages */
+            stages: components["schemas"]["StageIn"][];
+        };
+        /** PipelineOut */
+        PipelineOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
         };
         /** PlaceIn */
         PlaceIn: {
@@ -1387,7 +2499,7 @@ export interface components {
              * @default follow
              * @enum {string}
              */
-            records: "follow" | "keep";
+            records?: "follow" | "keep";
         };
         /** PrivilegedGrantOut */
         PrivilegedGrantOut: {
@@ -1417,7 +2529,7 @@ export interface components {
              * All
              * @default false
              */
-            all: boolean;
+            all?: boolean;
             /** Ids */
             ids?: string[];
         };
@@ -1435,6 +2547,15 @@ export interface components {
         ReassignOut: {
             /** Reassigned */
             reassigned: number;
+        };
+        /** RefOut */
+        RefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            name: components["schemas"]["NameOut"];
         };
         /** RoleIn */
         RoleIn: {
@@ -1464,6 +2585,139 @@ export interface components {
             field: string;
             /** Row */
             row: number;
+        };
+        /** SourceIn */
+        SourceIn: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived?: boolean;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** SourceRefOut */
+        SourceRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** StageIn */
+        StageIn: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /**
+             * Outcome
+             * @default open
+             */
+            outcome?: string;
+            /**
+             * Probability
+             * @default 0
+             */
+            probability?: number;
+        };
+        /** StageOut */
+        StageOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "open" | "won" | "lost";
+            /** Position */
+            position: number;
+            /** Probability */
+            probability: number;
+        };
+        /** StageRefOut */
+        StageRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            name: components["schemas"]["NameOut"];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "open" | "won" | "lost";
+            /** Probability */
+            probability: number;
+        };
+        /** SubjectOut */
+        SubjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** TargetIn */
+        TargetIn: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Currency */
+            currency: string;
+            /** Member Id */
+            member_id?: string | null;
+            /** Month */
+            month: string;
+            /** Unit Id */
+            unit_id?: string | null;
         };
         /** TokenIn */
         TokenIn: {
@@ -1496,19 +2750,19 @@ export interface components {
              * Function
              * @default
              */
-            function: string;
+            function?: string;
             /** Kind */
             kind: string;
             /**
              * Name Ar
              * @default
              */
-            name_ar: string;
+            name_ar?: string;
             /**
              * Name En
              * @default
              */
-            name_en: string;
+            name_en?: string;
             /** Parent Id */
             parent_id?: string | null;
         };
@@ -1595,6 +2849,137 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    contexts_crm_api_sales_routes_list_activities: {
+        parameters: {
+            query?: {
+                "filter[company_id]"?: string | null;
+                "filter[contact_id]"?: string | null;
+                "filter[lead_id]"?: string | null;
+                "filter[opportunity_id]"?: string | null;
+                "filter[status]"?: "" | "open" | "done" | "cancelled";
+                mine?: boolean;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_create_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_get_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_update_activity: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_finish_activity: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
     contexts_crm_api_routes_list_companies: {
         parameters: {
             query?: {
@@ -1767,6 +3152,80 @@ export interface operations {
                 "application/json": components["schemas"]["CompanyPatch"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_archive_company: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_merge_company: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_restore_company: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -1957,10 +3416,82 @@ export interface operations {
             };
         };
     };
+    contexts_crm_api_sales_routes_list_custom_fields: {
+        parameters: {
+            query?: {
+                entity?: ("companies" | "contacts" | "leads" | "opportunities") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldOut"][];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_create_custom_field: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_update_custom_field: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldOut"];
+                };
+            };
+        };
+    };
     contexts_crm_api_routes_import_template: {
         parameters: {
             query?: {
-                entity?: "companies" | "contacts";
+                entity?: "companies" | "contacts" | "leads";
                 lang?: ("en" | "ar") | null;
             };
             header?: never;
@@ -1976,6 +3507,146 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_list_pipelines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineOut"][];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_create_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PipelineIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_update_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pipeline_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PipelineIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_list_sources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"][];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_create_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_update_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
         };
@@ -2132,6 +3803,213 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationBrief"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_list_leads: {
+        parameters: {
+            query?: {
+                q?: string;
+                "filter[status]"?: string;
+                "filter[owner_id]"?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadPage"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_create_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_export_leads: {
+        parameters: {
+            query?: {
+                q?: string;
+                "filter[status]"?: string;
+                lang?: ("en" | "ar") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file (UTF-8 with BOM) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_import_leads: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_get_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_update_lead: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_plan_conversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionPlanOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_convert_lead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertOut"];
                 };
             };
         };
@@ -2364,6 +4242,160 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_list_opportunities: {
+        parameters: {
+            query?: {
+                q?: string;
+                "filter[company_id]"?: string | null;
+                "filter[pipeline_id]"?: string | null;
+                "filter[outcome]"?: "" | "open" | "won" | "lost";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityPage"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_create_opportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpportunityIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_export_opportunities: {
+        parameters: {
+            query?: {
+                q?: string;
+                "filter[pipeline_id]"?: string | null;
+                "filter[outcome]"?: "" | "open" | "won" | "lost";
+                lang?: ("en" | "ar") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file (UTF-8 with BOM) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_get_opportunity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opportunity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_update_opportunity: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                opportunity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpportunityPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_move_stage: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                opportunity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveStageIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityOut"];
+                };
             };
         };
     };
@@ -2664,6 +4696,29 @@ export interface operations {
             };
         };
     };
+    contexts_crm_api_sales_routes_pipeline_board: {
+        parameters: {
+            query?: {
+                pipeline_id?: string | null;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+        };
+    };
     contexts_iam_api_list_privileged_grants: {
         parameters: {
             query?: never;
@@ -2761,6 +4816,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UnitCountsOut"][];
                 };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_performance: {
+        parameters: {
+            query?: {
+                month?: string;
+                by?: "unit" | "member";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformanceLineOut"][];
+                };
+            };
+        };
+    };
+    contexts_crm_api_sales_routes_set_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

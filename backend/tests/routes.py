@@ -36,6 +36,23 @@ def _contact(w: World) -> dict[str, str]:
     return {"contact_id": str(w.contact_id)}
 
 
+def _lead(w: World) -> dict[str, str]:
+    return {"lead_id": str(w.lead_id)}
+
+
+def _opportunity(w: World) -> dict[str, str]:
+    return {"opportunity_id": str(w.opportunity_id)}
+
+
+def _activity(w: World) -> dict[str, str]:
+    return {"activity_id": str(w.activity_id)}
+
+
+def _pipeline_body(name: str) -> dict[str, Any]:
+    stages = [("Open", 10, "open"), ("Won", 100, "won"), ("Lost", 0, "lost")]
+    return {"name_en": name, "stages": [{"name_en": n, "probability": p, "outcome": o} for n, p, o in stages]}
+
+
 def _team(w: World) -> dict[str, str]:
     return {"unit_id": str(w.team_unit_id)}
 
@@ -132,6 +149,89 @@ ROUTES: dict[tuple[str, str], Case] = {
         cross_tenant_status=404,
     ),
     ("GET", "/api/v1/sales/reports/clients"): Case(),
+    # S1.3 sales: settings, leads, opportunities, activities, targets, company archive and merge
+    ("GET", "/api/v1/crm/pipelines"): Case(),
+    ("POST", "/api/v1/crm/pipelines"): Case(body=lambda w: _pipeline_body(f"Pipeline {uuid.uuid4().hex[:6]}")),
+    ("PUT", "/api/v1/crm/pipelines/{pipeline_id}"): Case(
+        lambda w: {"pipeline_id": str(w.pipeline_id)},
+        body=lambda w: _pipeline_body("Renamed"),
+        cross_tenant_status=404,
+        control=False,  # replacing the default stages archives the ones that the world's opportunity sits in
+    ),
+    ("GET", "/api/v1/crm/sources"): Case(),
+    ("POST", "/api/v1/crm/sources"): Case(body=lambda w: {"name_en": "Podcast"}),
+    ("PATCH", "/api/v1/crm/sources/{source_id}"): Case(
+        lambda w: {"source_id": str(w.source_id)}, body=lambda w: {"name_en": "Web"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/crm/custom-fields"): Case(),
+    ("POST", "/api/v1/crm/custom-fields"): Case(
+        body=lambda w: {
+            "entity": "companies",
+            "key": f"tier_{uuid.uuid4().hex[:6]}",
+            "kind": "text",
+            "label_en": "Tier",
+        }
+    ),
+    ("PATCH", "/api/v1/crm/custom-fields/{field_id}"): Case(
+        lambda w: {"field_id": str(w.field_id)}, body=lambda w: {"label_en": "Budget (EGP)"}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/companies/{company_id}/archive"): Case(_company, headers=_version_1, cross_tenant_status=404),
+    ("POST", "/api/v1/companies/{company_id}/restore"): Case(_company, headers=_version_1, cross_tenant_status=404),
+    ("POST", "/api/v1/companies/{company_id}/merge"): Case(
+        _company, body=lambda w: {"survivor_id": str(w.company_id)}, cross_tenant_status=404, control=False
+    ),
+    ("GET", "/api/v1/leads"): Case(),
+    ("POST", "/api/v1/leads"): Case(body=lambda w: {"name": f"Lead {uuid.uuid4().hex[:8]}", "currency": "EGP"}),
+    ("GET", "/api/v1/leads/export"): Case(),
+    ("POST", "/api/v1/leads/import"): Case(
+        body=lambda w: {"csv": f"name,currency\nImported {uuid.uuid4().hex[:8]},EGP\n"}
+    ),
+    ("GET", "/api/v1/leads/{lead_id}"): Case(_lead, cross_tenant_status=404),
+    ("PATCH", "/api/v1/leads/{lead_id}"): Case(
+        _lead, body=lambda w: {"industry": "Retail"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/leads/{lead_id}/conversion"): Case(_lead, cross_tenant_status=404),
+    ("POST", "/api/v1/leads/{lead_id}/convert"): Case(
+        _lead, body=lambda w: {"confirmed": True}, cross_tenant_status=404, control=False
+    ),
+    ("GET", "/api/v1/pipeline/board"): Case(),
+    ("GET", "/api/v1/opportunities"): Case(),
+    ("POST", "/api/v1/opportunities"): Case(
+        body=lambda w: {"name": "New deal", "company_id": str(w.company_id), "currency": "EGP"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/opportunities/export"): Case(),
+    ("GET", "/api/v1/opportunities/{opportunity_id}"): Case(_opportunity, cross_tenant_status=404),
+    ("PATCH", "/api/v1/opportunities/{opportunity_id}"): Case(
+        _opportunity, body=lambda w: {"competitors": "Agency X"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/opportunities/{opportunity_id}/move-stage"): Case(
+        _opportunity,
+        body=lambda w: {"stage_id": str(w.won_stage_id), "confirmed": True},
+        headers=_version_1,
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/activities"): Case(),
+    ("POST", "/api/v1/activities"): Case(
+        body=lambda w: {"kind": "task", "subject": "Follow up", "company_id": str(w.company_id)},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/activities/{activity_id}"): Case(_activity, cross_tenant_status=404),
+    ("PATCH", "/api/v1/activities/{activity_id}"): Case(
+        _activity, body=lambda w: {"subject": "Call back"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/activities/{activity_id}/finish"): Case(
+        _activity, body=lambda w: {"status": "done", "outcome": "Booked"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("PUT", "/api/v1/sales/targets"): Case(
+        body=lambda w: {
+            "month": "2027-03",
+            "unit_id": str(w.team_unit_id),
+            "amount_minor": 1_000_000,
+            "currency": "EGP",
+        },
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/sales/reports/performance"): Case(),
     # organization structure (sales hierarchy, ADR-0029)
     ("GET", "/api/v1/org/units"): Case(),
     ("GET", "/api/v1/org/people"): Case(),

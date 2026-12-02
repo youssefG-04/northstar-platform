@@ -47,7 +47,41 @@ CONTACT_COLUMNS = (
     Column("preferred_channel", "Preferred channel", "قناة التواصل المفضلة"),
     Column("notes", "Notes", "ملاحظات"),
 )
-REQUIRED_ANY = {"companies": ({"name_en", "name_ar"},), "contacts": ({"company"}, {"name"})}
+LEAD_COLUMNS = (
+    Column("name", "Lead", "العميل المحتمل"),
+    Column("company_name", "Company", "الشركة"),
+    Column("contact_name", "Contact", "جهة الاتصال"),
+    Column("email", "Email", "البريد الإلكتروني"),
+    Column("phone", "Phone", "الهاتف"),
+    Column("industry", "Industry", "القطاع"),
+    Column("source", "Source", "المصدر"),
+    Column("priority", "Priority", "الأولوية"),
+    Column("status", "Status", "الحالة"),
+    Column("value", "Expected value", "القيمة المتوقعة"),
+    Column("currency", "Currency", "العملة"),
+    Column("next_followup", "Next follow-up", "المتابعة التالية"),
+    Column("owner_email", "Owner email", "بريد المسؤول"),
+    Column("notes", "Notes", "ملاحظات"),
+)
+OPPORTUNITY_COLUMNS = (
+    Column("name", "Opportunity", "الفرصة"),
+    Column("company", "Client", "العميل"),
+    Column("pipeline", "Pipeline", "مسار المبيعات"),
+    Column("stage", "Stage", "المرحلة"),
+    Column("outcome", "Outcome", "النتيجة"),
+    Column("probability", "Probability (%)", "الاحتمال (%)"),
+    Column("value", "Value", "القيمة"),
+    Column("currency", "Currency", "العملة"),
+    Column("expected_close", "Expected close", "الإغلاق المتوقع"),
+    Column("actual_close", "Closed on", "تاريخ الإغلاق"),
+    Column("lost_reason", "Lost reason", "سبب الخسارة"),
+    Column("owner_email", "Owner email", "بريد المسؤول"),
+)
+REQUIRED_ANY = {
+    "companies": ({"name_en", "name_ar"},),
+    "contacts": ({"company"}, {"name"}),
+    "leads": ({"name"},),
+}
 
 # Display values on export, accepted back on import (with the codes themselves).
 VALUE_LABELS: dict[str, dict[str, tuple[str, str]]] = {
@@ -55,6 +89,23 @@ VALUE_LABELS: dict[str, dict[str, tuple[str, str]]] = {
         "prospect": ("Prospect", "عميل محتمل"),
         "client": ("Client", "عميل"),
         "former": ("Former client", "عميل سابق"),
+    },
+    "priority": {
+        "low": ("Low", "منخفضة"),
+        "medium": ("Medium", "متوسطة"),
+        "high": ("High", "عالية"),
+    },
+    "status": {
+        "new": ("New", "جديد"),
+        "contacted": ("Contacted", "تم التواصل"),
+        "qualified": ("Qualified", "مؤهل"),
+        "disqualified": ("Disqualified", "غير مؤهل"),
+        "converted": ("Converted", "تم التحويل"),
+    },
+    "outcome": {
+        "open": ("Open", "مفتوحة"),
+        "won": ("Won", "مكسوبة"),
+        "lost": ("Lost", "خاسرة"),
     },
     "preferred_channel": {
         "email": ("Email", "البريد الإلكتروني"),
@@ -65,7 +116,12 @@ VALUE_LABELS: dict[str, dict[str, tuple[str, str]]] = {
 
 
 def columns_for(entity: str) -> tuple[Column, ...]:
-    return COMPANY_COLUMNS if entity == "companies" else CONTACT_COLUMNS
+    return {
+        "companies": COMPANY_COLUMNS,
+        "contacts": CONTACT_COLUMNS,
+        "leads": LEAD_COLUMNS,
+        "opportunities": OPPORTUNITY_COLUMNS,
+    }[entity]
 
 
 def value_label(column: str, code: str, language: str) -> str:

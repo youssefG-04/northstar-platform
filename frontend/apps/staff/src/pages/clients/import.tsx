@@ -11,7 +11,7 @@ import { useId, useState } from 'react';
 
 import { errorMessage } from './shared';
 
-type Entity = 'companies' | 'contacts';
+type Entity = 'companies' | 'contacts' | 'leads';
 type Report = Schemas['ImportOut'];
 
 const COLUMN_LABELS: Record<string, MessageKey> = {
@@ -31,6 +31,14 @@ const COLUMN_LABELS: Record<string, MessageKey> = {
   name: 'contact.field.name',
   job_title: 'contact.field.jobTitle',
   preferred_channel: 'contact.field.channel',
+  company_name: 'lead.field.company',
+  contact_name: 'lead.field.contact',
+  source: 'lead.field.source',
+  status: 'lead.field.status',
+  priority: 'lead.field.priority',
+  value: 'lead.field.value',
+  currency: 'opportunity.field.currency',
+  next_followup: 'lead.field.followup',
 };
 
 export function ImportDialog({ entity, onClose }: { entity: Entity | null; onClose: () => void }) {
@@ -102,7 +110,13 @@ export function ImportDialog({ entity, onClose }: { entity: Entity | null; onClo
     <Dialog
       open
       onOpenChange={(open) => !open && close()}
-      title={t(entity === 'companies' ? 'import.title.companies' : 'import.title.contacts')}
+      title={t(
+        entity === 'companies'
+          ? 'import.title.companies'
+          : entity === 'leads'
+            ? 'import.title.leads'
+            : 'import.title.contacts',
+      )}
       description={t('import.body')}
     >
       <div className="flex flex-col gap-4">

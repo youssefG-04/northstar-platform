@@ -19,6 +19,7 @@ from ..domain.normalize import search_key
 from ..domain.records import COMPANY_FIELDS, LIFECYCLES, CompanyData, FieldError, clean_company
 from ..infrastructure.models import Company
 from ..policies import MANAGE, READ, REASSIGN, REPORTS
+from . import settings
 from .common import Member, check_version, duplicates, invalid, members, plain, save_unique
 
 UNSET: Any = object()
@@ -51,6 +52,9 @@ class CompanyView:
     owner: Member | None
     account_manager: Member | None
     team: UnitView | None
+    custom: dict[str, Any]
+    archived: bool
+    merged_into_id: uuid.UUID | None
     contacts_count: int
     version: int
     created_at: datetime
@@ -87,6 +91,9 @@ def _views(companies: list[Company]) -> list[CompanyView]:
                 if c.owning_unit_id in units
                 else None
             ),
+            custom=dict(c.custom),
+            archived=c.archived_at is not None,
+            merged_into_id=c.merged_into_id,
             contacts_count=getattr(c, "contacts_count", 0),
             version=c.version,
             created_at=c.created_at,
@@ -107,8 +114,10 @@ def filtered(
     lifecycle: str = "",
     owner_id: uuid.UUID | None = None,
     unit_id: uuid.UUID | None = None,
+    archived: bool = False,
 ) -> Any:
     queryset = _annotated(actor)
+    queryset = queryset.filter(archived_at__isnull=not archived)
     if unit_id is not None:
         queryset = queryset.filter(owning_unit_id=unit_id)  # narrows the caller's scope; never widens it
     if q.strip():
@@ -129,11 +138,12 @@ def list_companies(
     lifecycle: str = "",
     owner_id: uuid.UUID | None = None,
     unit_id: uuid.UUID | None = None,
+    archived: bool = False,
     cursor: str | None = None,
     limit: int = 50,
 ) -> tuple[list[CompanyView], str | None]:
     try:
-        queryset = filtered(actor, q=q, lifecycle=lifecycle, owner_id=owner_id, unit_id=unit_id)
+        queryset = filtered(actor, q=q, lifecycle=lifecycle, owner_id=owner_id, unit_id=unit_id, archived=archived)
         page = keyset_page(queryset, cursor=cursor, limit=limit)
     except (InvalidCursor, ValueError) as exc:
         raise Problem("validation.invalid", str(exc)) from exc
@@ -200,9 +210,10 @@ def assignee_list(actor: Actor) -> list[Member]:
     return sorted(people.values(), key=lambda m: m.email)
 
 
-def stamp(company: Company) -> None:
-    """The owner's current home unit (ADR-0029): hierarchical scopes filter on it."""
-    company.owning_unit_id = org.home_units([company.owner_id]).get(company.owner_id)
+def stamp(record: Any) -> None:
+    """The owner's current home unit (ADR-0029): hierarchical scopes filter on it. Works for every sales record
+    (companies, leads, opportunities, activities)."""
+    record.owning_unit_id = org.home_units([record.owner_id]).get(record.owner_id)
 
 
 def default_assignment(actor: Actor) -> tuple[uuid.UUID, uuid.UUID | None]:
@@ -230,6 +241,7 @@ def create_company(
     *,
     owner_id: uuid.UUID | None = None,
     account_manager_id: uuid.UUID | None = UNSET,
+    custom: Mapping[str, Any] | None = None,
 ) -> CompanyView:
     data, errors = clean_company(fields)
     default_owner, default_manager = default_assignment(actor)
@@ -250,6 +262,7 @@ def create_company(
         updated_at=now,
     )
     _apply(company, data)
+    company.custom = settings.custom_values("companies", {}, custom)
     stamp(company)
     save_unique(company, force_insert=True)
     _in_scope_or_forbidden(actor, company)
@@ -272,6 +285,7 @@ def update_company(
     expected_version: int | None,
     owner_id: uuid.UUID | None = UNSET,
     account_manager_id: uuid.UUID | None = UNSET,
+    custom: Mapping[str, Any] | None = None,
 ) -> CompanyView:
     company = Company.objects.select_for_update().filter(scope_filter(actor, READ, Company), id=company_id).first()
     if company is None:
@@ -294,6 +308,10 @@ def update_company(
         company.owner_id = new_owner
         stamp(company)
     company.account_manager_id = new_manager
+    if custom is not None:
+        new_custom = settings.custom_values("companies", company.custom, custom)
+        if new_custom != company.custom:
+            before["custom"], company.custom = company.custom, new_custom
     after = {f: getattr(company, f) for f in before}
     diff = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
     if not diff:
@@ -378,3 +396,68 @@ def clients_by_unit(actor: Actor) -> list[UnitCounts]:
         team = UnitView(ref.id, Name(ref.name_en, ref.name_ar)) if ref else None
         result.append(UnitCounts(team, r["prospect"], r["client"], r["former"], r["total"]))
     return result
+
+
+def set_archived(actor: Actor, company_id: uuid.UUID, archived: bool, *, expected_version: int | None) -> CompanyView:
+    """Archive (or restore) a company. Business records are never deleted."""
+    company = Company.objects.select_for_update().filter(scope_filter(actor, READ, Company), id=company_id).first()
+    if company is None:
+        raise Problem("not_found")
+    if not can(actor, MANAGE, company):
+        raise Problem("policy.forbidden")
+    check_version(company.version, expected_version)
+    if company.merged_into_id is not None:
+        raise Problem("state.invalid_transition", "A merged company stays archived.")
+    if archived == (company.archived_at is not None):
+        return get_company(actor, company.id)
+    company.archived_at = clock.now() if archived else None
+    company.version += 1
+    company.updated_at = clock.now()
+    company.save(update_fields=["archived_at", "version", "updated_at"])
+    audit.record("crm.company.archived" if archived else "crm.company.restored", "company", company.id, {},
+                 actor_id=actor.identity_id)  # fmt: skip
+    return get_company(actor, company.id)
+
+
+def merge_companies(actor: Actor, duplicate_id: uuid.UUID, survivor_id: uuid.UUID) -> CompanyView:
+    """FR-CRM-01: merge a duplicate into the surviving company. Contacts, opportunities and activities move to the
+    survivor; the duplicate is archived, points at the survivor and gives up its duplicate keys. Both companies must
+    be the actor's to manage. Owners of moved records do not change."""
+    from ..infrastructure.models import Activity, Contact, Opportunity
+
+    rows = {
+        c.id: c
+        for c in Company.objects.select_for_update().filter(
+            scope_filter(actor, READ, Company), id__in=[duplicate_id, survivor_id], archived_at__isnull=True
+        )
+    }
+    if duplicate_id not in rows or survivor_id not in rows:
+        raise Problem("not_found")  # checked first: the answer never depends on ids the actor cannot see
+    if duplicate_id == survivor_id:
+        raise invalid([FieldError("survivor_id", "self")])
+    duplicate, survivor = rows[duplicate_id], rows[survivor_id]
+    if not (can(actor, MANAGE, duplicate) and can(actor, MANAGE, survivor)):
+        raise Problem("policy.forbidden")
+    moved = {
+        "contacts": Contact.objects.filter(company=duplicate).update(company=survivor),
+        "opportunities": Opportunity.objects.filter(company=duplicate).update(company=survivor),
+        "activities": Activity.objects.filter(company=duplicate).update(company=survivor),
+    }
+    now = clock.now()
+    duplicate.archived_at, duplicate.merged_into = now, survivor
+    duplicate.name_en_key = duplicate.name_ar_key = duplicate.domain = duplicate.tax_id = ""
+    duplicate.version += 1
+    duplicate.updated_at = now
+    duplicate.save()
+    survivor.version += 1
+    survivor.updated_at = now
+    survivor.save(update_fields=["version", "updated_at"])
+    audit.record(
+        "crm.company.merged",
+        "company",
+        survivor.id,
+        plain({"merged": duplicate.id, **moved}),
+        actor_id=actor.identity_id,
+    )
+    outbox.emit("crm.companies_merged", {"survivor_id": str(survivor.id), "merged_id": str(duplicate.id)})
+    return get_company(actor, survivor.id)

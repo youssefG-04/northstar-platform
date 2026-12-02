@@ -15,6 +15,7 @@ from ..domain.normalize import search_key
 from ..domain.records import CONTACT_FIELDS, ContactData, clean_contact
 from ..infrastructure.models import Company, Contact
 from ..policies import MANAGE, READ
+from . import settings
 from .common import check_version, duplicates, invalid, plain, save_unique
 from .companies import UNSET, Name
 
@@ -35,6 +36,7 @@ class ContactView:
     phone: str
     preferred_channel: str
     notes: str
+    custom: dict[str, Any]
     version: int
     created_at: datetime
     updated_at: datetime
@@ -59,6 +61,7 @@ def _view(c: Contact) -> ContactView:
         phone=c.phone,
         preferred_channel=c.preferred_channel,
         notes=c.notes,
+        custom=dict(c.custom),
         version=c.version,
         created_at=c.created_at,
         updated_at=c.updated_at,
@@ -106,7 +109,9 @@ def _apply(contact: Contact, data: ContactData) -> None:
         setattr(contact, name, getattr(data, name))
 
 
-def create_contact(actor: Actor, company_id: uuid.UUID, fields: Mapping[str, object]) -> ContactView:
+def create_contact(
+    actor: Actor, company_id: uuid.UUID, fields: Mapping[str, object], custom: Mapping[str, Any] | None = None
+) -> ContactView:
     company = _manageable_company(actor, company_id)
     data, errors = clean_contact(fields)
     if errors or data is None:
@@ -116,6 +121,7 @@ def create_contact(actor: Actor, company_id: uuid.UUID, fields: Mapping[str, obj
     now = clock.now()
     contact = Contact(company=company, created_by_id=actor.membership_id, created_at=now, updated_at=now)
     _apply(contact, data)
+    contact.custom = settings.custom_values("contacts", {}, custom)
     save_unique(contact, force_insert=True)
     audit.record(
         "crm.contact.created",
@@ -135,6 +141,7 @@ def update_contact(
     *,
     expected_version: int | None,
     company_id: uuid.UUID | None = UNSET,
+    custom: Mapping[str, Any] | None = None,
 ) -> ContactView:
     contact = Contact.objects.select_for_update().filter(scope_filter(actor, READ, Contact), id=contact_id).first()
     if contact is None:
@@ -151,7 +158,13 @@ def update_contact(
     if conflict := duplicates(actor, Contact, data.duplicate_keys(), exclude=contact.id):
         raise conflict
     _apply(contact, data)
+    if custom is not None:
+        new_custom = settings.custom_values("contacts", contact.custom, custom)
+        if new_custom != contact.custom:
+            before["custom"], contact.custom = contact.custom, new_custom
     after = {f: getattr(contact, f) for f in CONTACT_FIELDS} | {"company_id": contact.company_id}
+    if "custom" in before:
+        after["custom"] = contact.custom
     diff = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
     if not diff:
         return get_contact(actor, contact.id)

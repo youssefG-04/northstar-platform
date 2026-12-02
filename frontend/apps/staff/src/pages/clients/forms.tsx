@@ -19,6 +19,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
+import { CustomFieldInputs } from '../pipeline/shared';
 import { CHANNELS, LIFECYCLES, serverErrors, type Company, type Contact, type ServerErrors } from './shared';
 
 type Values = Record<string, string>;
@@ -148,6 +149,7 @@ export function CompanyDialog({
     account_manager_id: t('client.field.accountManager'),
   };
   const id = (name: string) => `company-${name}`;
+  const [custom, setCustom] = useState<Record<string, unknown>>(company?.custom ?? {});
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const v = form.values;
@@ -162,6 +164,7 @@ export function CompanyDialog({
       notes: v.notes ?? '',
       ...(pickPeople && v.owner_id ? { owner_id: v.owner_id } : {}),
       ...(pickPeople ? { account_manager_id: v.account_manager_id || null } : {}),
+      custom,
     };
     form.setBusy(true);
     form.setErrors({ fields: {} });
@@ -241,6 +244,7 @@ export function CompanyDialog({
             />
           </>
         ) : null}
+        <CustomFieldInputs entity="companies" values={custom} onChange={setCustom} errors={form.errors.fields} />
         <TextAreaField id={id('notes')} label={labels.notes ?? ''} {...form.field('notes')} />
         <div className="flex justify-end gap-2">
           <Button onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
@@ -284,6 +288,7 @@ export function ContactDialog({
     company_id: t('contact.field.company'),
   };
   const id = (name: string) => `contact-${name}`;
+  const [custom, setCustom] = useState<Record<string, unknown>>(contact?.custom ?? {});
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const v = form.values;
@@ -294,6 +299,7 @@ export function ContactDialog({
       phone: v.phone ?? '',
       preferred_channel: v.preferred_channel ?? '',
       notes: v.notes ?? '',
+      custom,
     };
     form.setBusy(true);
     form.setErrors({ fields: {} });
@@ -339,6 +345,7 @@ export function ContactDialog({
           ]}
           {...form.field('preferred_channel')}
         />
+        <CustomFieldInputs entity="contacts" values={custom} onChange={setCustom} errors={form.errors.fields} />
         <TextAreaField id={id('notes')} label={labels.notes ?? ''} {...form.field('notes')} />
         <div className="flex justify-end gap-2">
           <Button onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>

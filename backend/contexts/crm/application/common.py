@@ -22,6 +22,8 @@ CONSTRAINT_FIELDS = {
     "crm_company_tax_id_uniq": "tax_id",
     "crm_contact_email_uniq": "email",
     "crm_contact_phone_key_uniq": "phone",
+    "crm_lead_email_uniq": "email",
+    "crm_lead_phone_key_uniq": "phone",
 }
 
 
@@ -41,7 +43,11 @@ def invalid(errors: Iterable[FieldError]) -> Problem:
 
 
 def duplicates[M: models.Model](
-    actor: Actor, model: type[M], keys: Mapping[str, tuple[str, str]], exclude: uuid.UUID | None = None
+    actor: Actor,
+    model: type[M],
+    keys: Mapping[str, tuple[str, str]],
+    exclude: uuid.UUID | None = None,
+    read: str = READ,
 ) -> Problem | None:
     """L-1: reject a record whose duplicate keys match another in the organization.
 
@@ -57,7 +63,7 @@ def duplicates[M: models.Model](
     if not found:
         return None
     readable = set(
-        model._default_manager.filter(scope_filter(actor, READ, model), pk__in=[r.pk for r in found]).values_list(
+        model._default_manager.filter(scope_filter(actor, read, model), pk__in=[r.pk for r in found]).values_list(
             "pk", flat=True
         )
     )

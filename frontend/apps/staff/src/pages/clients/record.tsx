@@ -2,7 +2,8 @@
  * S-21 Client record, S0.8 form: header, details and contacts. The Work, Money, Results, Activity and Files tabs of
  * Client 360 arrive with their modules (R1/R2).
  */
-import { $api, ProblemError } from '@northstar/api-client';
+import { $api, api, ProblemError } from '@northstar/api-client';
+import { useAuth } from '@northstar/auth';
 import { useI18n } from '@northstar/i18n';
 import {
   Button,
@@ -11,13 +12,20 @@ import {
   ErrorState,
   Icon,
   LoadingState,
+  Menu,
   NoPermissionState,
+  SelectField,
+  StatusBadge,
+  Dialog,
   type GridColumn,
 } from '@northstar/ui';
-import { getRouteApi, Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { problemMessage } from '../../app/forms';
+import { OpportunityDialog } from '../pipeline/board';
+import { ActivitiesPanel, CustomFieldValues, nameIn, OpportunityLink, OUTCOME_TONE } from '../pipeline/shared';
 import { CompanyDialog, ContactDialog } from './forms';
 import { displayName, LifecycleBadge, type Company, type Contact } from './shared';
 
@@ -84,6 +92,7 @@ function Details({ company }: { company: Company }) {
         <Detail label={t('client.field.accountManager')}>
           {company.account_manager ? <bdi>{company.account_manager.name}</bdi> : null}
         </Detail>
+        <CustomFieldValues entity="companies" values={company.custom} />
         <Detail wide label={t('client.field.notes')}>
           {company.notes ? (
             <p className="whitespace-pre-line" dir="auto">
@@ -172,6 +181,19 @@ export function ClientPage() {
   const { t, locale } = useI18n();
   const { companyId } = route.useParams();
   const [editing, setEditing] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const { can } = useAuth();
+  const queryClient = useQueryClient();
+  const toggleArchive = async () => {
+    if (!company.data) return;
+    const path = company.data.archived
+      ? '/api/v1/companies/{company_id}/restore'
+      : '/api/v1/companies/{company_id}/archive';
+    await api.POST(path, {
+      params: { path: { company_id: company.data.id }, header: { 'If-Match': `"${company.data.version}"` } },
+    });
+    await queryClient.invalidateQueries();
+  };
   const company = $api.useQuery('get', '/api/v1/companies/{company_id}', {
     params: { path: { company_id: companyId } },
   });
@@ -225,17 +247,160 @@ export function ClientPage() {
           ) : null}
         </div>
         {data.can_edit ? (
-          <Button onClick={() => setEditing(true)}>
-            <Icon name="edit" />
-            {t('client.edit')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {data.archived ? null : (
+              <Button onClick={() => setEditing(true)}>
+                <Icon name="edit" />
+                {t('client.edit')}
+              </Button>
+            )}
+            <Menu
+              label={t('client.more')}
+              trigger={
+                <Button aria-label={t('client.more')}>
+                  <Icon name="chevronDown" />
+                </Button>
+              }
+              items={[
+                ...(data.merged_into_id
+                  ? []
+                  : [
+                      {
+                        key: 'archive',
+                        label: t(data.archived ? 'client.restore' : 'client.archive'),
+                        onSelect: () => void toggleArchive(),
+                      },
+                    ]),
+                ...(data.archived
+                  ? []
+                  : [{ key: 'merge', label: t('client.merge.action'), onSelect: () => setMerging(true) }]),
+              ]}
+            />
+          </div>
         ) : null}
       </header>
+      {data.archived ? (
+        <p role="status" className="mb-4 rounded-md border border-warning-border bg-warning-bg p-3 text-warning">
+          {t(data.merged_into_id ? 'client.mergedNotice' : 'client.archivedNotice')}
+        </p>
+      ) : null}
       <div className="flex flex-col gap-6">
         <Details company={data} />
         <Contacts company={data} />
+        {can('crm.pipeline:read') ? <Opportunities company={data} /> : null}
+        {can('crm.pipeline:read') ? (
+          <ActivitiesPanel links={{ company_id: data.id }} canAdd={data.can_edit && !data.archived} />
+        ) : null}
       </div>
       {editing ? <CompanyDialog open onOpenChange={setEditing} company={data} /> : null}
+      {merging ? <MergeDialog company={data} onClose={() => setMerging(false)} /> : null}
     </>
+  );
+}
+
+function Opportunities({ company }: { company: Company }) {
+  const { t, locale, money } = useI18n();
+  const { can } = useAuth();
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+  const list = $api.useQuery('get', '/api/v1/opportunities', {
+    params: { query: { 'filter[company_id]': company.id, limit: 100 } },
+  });
+  const items = list.data?.items ?? [];
+  return (
+    <section aria-labelledby="client-opportunities" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="client-opportunities" className="text-heading-sm font-semibold">
+          {t('opportunity.title')}
+        </h2>
+        {can('crm.pipeline:manage') && !company.archived ? (
+          <Button onClick={() => setCreating(true)}>
+            <Icon name="plus" />
+            {t('opportunity.new')}
+          </Button>
+        ) : null}
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-lg border border-line bg-surface p-4 text-ink-secondary">{t('opportunity.empty')}</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+          {items.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <OpportunityLink id={o.id} name={o.name} />
+              <span className="flex items-center gap-3">
+                <span className="ns-tabular">{money(o.value_minor, o.currency)}</span>
+                <StatusBadge tone={OUTCOME_TONE[o.stage.outcome] ?? 'info'} label={nameIn(o.stage.name, locale)} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {creating ? (
+        <OpportunityDialog
+          companyId={company.id}
+          onClose={(created) => {
+            setCreating(false);
+            if (created) void navigate({ to: '/opportunities/$opportunityId', params: { opportunityId: created } });
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function MergeDialog({ company, onClose }: { company: Company; onClose: () => void }) {
+  const { t, locale } = useI18n();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const others = $api.useQuery('get', '/api/v1/companies', { params: { query: { limit: 200 } } });
+  const [survivor, setSurvivor] = useState('');
+  const [failure, setFailure] = useState<string | null>(null);
+  const merge = async () => {
+    try {
+      await api.POST('/api/v1/companies/{company_id}/merge', {
+        params: { path: { company_id: company.id } },
+        body: { survivor_id: survivor },
+      });
+      await queryClient.invalidateQueries();
+      onClose();
+      void navigate({ to: '/clients/$companyId', params: { companyId: survivor } });
+    } catch (error) {
+      setFailure(problemMessage(error, t('state.error.title')));
+    }
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={t('client.merge.title')}
+      description={t('client.merge.body', { name: displayName(company.name, locale).primary })}
+    >
+      <div className="flex flex-col gap-4">
+        {failure ? (
+          <p role="alert" className="text-danger">
+            {failure}
+          </p>
+        ) : null}
+        <SelectField
+          id="merge-survivor"
+          label={t('client.merge.into')}
+          value={survivor}
+          options={[
+            { value: '', label: '—' },
+            ...(others.data?.items ?? [])
+              .filter((c) => c.id !== company.id && c.can_edit)
+              .map((c) => ({ value: c.id, label: displayName(c.name, locale).primary })),
+          ]}
+          onChange={(e) => setSurvivor(e.target.value)}
+        />
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="danger" disabled={!survivor} onClick={() => void merge()}>
+            <Icon name="merge" />
+            {t('client.merge.confirm')}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }

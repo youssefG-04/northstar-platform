@@ -112,6 +112,7 @@ Scope codes:
 | Integrations | A | A | — | — | — | — | — | — | — | — | — | — | — | A (finance) | — | A (HR) | — | — |
 | Leads, deals, activities | A | — | R:A | R:A | D | T | T | O | C | — | — | — | — | — | — | — | — | — |
 | Companies and contacts | A | A | R:A | R:A | D | T | T | O | C | R:P | — | — | — | R:A | R:A | — | — | — |
+| Sales settings: pipelines, stages, sources, custom fields | A | A | — | — | A | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Reassign sales records (owner and team) | A | A | — | — | D | T | T | — | — | — | — | — | — | — | — | — | — | — |
 | Export sales records (CSV) | A | A | — | — | D | T | T | — | — | — | — | — | — | — | — | — | — | — |
 | Sales structure: units, members, leaders, delegation | A | A | — | — | D | T | — | — | — | — | — | — | — | — | — | — | — | — |
