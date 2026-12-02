@@ -29,7 +29,7 @@ from kernel.tenancy import tenant_context
 
 PASSWORD = "Nile-sunrise-2027!"  # noqa: S105 - fixed development-only credential for the e2e database
 TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # noqa: S105 - development-only
-ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105 - development-only (Delta Studio admin)
+ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta Studio admin)
 
 
 def identity(email: str) -> Identity:

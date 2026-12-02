@@ -1,0 +1,4 @@
+# Reviewed findings (gitleaks fingerprints). Each entry needs a reason.
+# e838815: the fixed TOTP secret of the e2e-only Delta Studio admin, used by `manage.py e2e_reset`, which refuses any
+# database not named *_e2e. A test fixture, not a credential; the line now carries an inline gitleaks:allow.
+e83881525d1ab6db1d570c66cadede9b8cfe92bf:backend/devtools/management/commands/e2e_reset.py:generic-api-key:32
