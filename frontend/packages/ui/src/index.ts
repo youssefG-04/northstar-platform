@@ -3,7 +3,14 @@ export { Button, type ButtonProps } from './components/Button';
 export { DataGrid, type DataGridProps, type GridColumn } from './components/DataGrid';
 export { Dialog } from './components/Dialog';
 export { Drawer } from './components/Drawer';
-export { TextField, type TextFieldProps } from './components/Field';
+export {
+  SelectField,
+  TextAreaField,
+  TextField,
+  type SelectFieldProps,
+  type TextAreaFieldProps,
+  type TextFieldProps,
+} from './components/Field';
 export { FormErrorSummary, type SummaryItem } from './components/FormErrorSummary';
 export { Icon, icons, type IconName } from './components/icons';
 export { Menu, type MenuItem } from './components/Menu';

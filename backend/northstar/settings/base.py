@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "contexts.iam",
     "contexts.files",
     "contexts.notifications",
+    "contexts.crm",
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -228,3 +229,6 @@ USE_TZ = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+
+# CSV imports arrive as JSON (2 MB of CSV at most, crm.domain.csv_format); allow for JSON escaping.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024

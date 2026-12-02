@@ -54,15 +54,27 @@ def tenant_digest(organization_id: uuid.UUID) -> dict[str, str]:
 
 def secrets_of(world: World, snapshot: dict[str, list[dict[str, Any]]]) -> set[str]:
     values = {str(world.organization_id), world.invitation_token, world.owner.email, world.member.email}
+    values |= set(world.crm_secrets)
     for rows in snapshot.values():
         for row in rows:
             values |= {str(v) for v in row.values() if isinstance(v, uuid.UUID)}
     return values
 
 
-def call(client: Client, method: str, path: str, params: dict[str, str], body: dict[str, Any] | None) -> Any:
+def call(
+    client: Client,
+    method: str,
+    path: str,
+    params: dict[str, str],
+    body: dict[str, Any] | None,
+    headers: dict[str, str] | None = None,
+) -> Any:
     return client.generic(
-        method, path.format(**params), json.dumps(body) if body is not None else "", content_type="application/json"
+        method,
+        path.format(**params),
+        json.dumps(body) if body is not None else "",
+        content_type="application/json",
+        headers=headers,
     )
 
 
@@ -91,18 +103,18 @@ def test_cross_tenant_access_is_impossible_for_every_role(method: str, path: str
     params, body = case.params(a), case.body(a) if case.body else None
     for role in ROLES:
         client, _ = sign_in_as(b, role)
-        response = call(client, method, path, params, body)
+        response = call(client, method, path, params, body, case.headers(a))
         text = response.content.decode()
         leaked = sorted(s for s in secrets if s in text)
         assert leaked == [], f"{role}: {method} {path} leaked tenant A data: {leaked}"
         assert tenant_digest(a.organization_id) == before, f"{role}: {method} {path} changed tenant A data"
         if role == "owner" and case.cross_tenant_status is not None:
             assert response.status_code == case.cross_tenant_status, (role, response.content)
-        probe = call(client, method, path, randomized(params, secrets), randomized(body, secrets))
+        probe = call(client, method, path, randomized(params, secrets), randomized(body, secrets), case.headers(a))
         same = (probe.status_code, problem_code(probe)) == (response.status_code, problem_code(response))
         if params or (body and randomized(body, secrets) != body):
             assert same, f"{role}: {method} {path} answers differently for A's ids and random ids (existence oracle)"
     if case.control:
         client, _ = sign_in_as(b, "owner")
-        control = call(client, method, path, case.params(b), case.body(b) if case.body else None)
+        control = call(client, method, path, case.params(b), case.body(b) if case.body else None, case.headers(b))
         assert control.status_code < 400, (method, path, control.content)

@@ -38,12 +38,15 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "RUF", "PT"]
 ignore = ["S101"]  # assert is the pytest idiom
+# Arabic is a product language: Arabic-Indic digits and Arabic letters are data here, not look-alike tricks.
+allowed-confusables = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "ا", "ه"]
 
 [tool.ruff.lint.per-file-ignores]
 "*/settings/dev.py" = ["S105"]
 "*/settings/test.py" = ["S105"]
 "*/migrations/*" = ["RUF012"]  # Django migration class attributes
 "tests/*" = ["S105", "S106"]  # fixed test passwords
+"tests/test_crm_domain.py" = ["RUF001"]  # full-width Latin letters are an input under test
 
 [tool.mypy]
 strict = true
@@ -74,12 +77,39 @@ testpaths = ["tests"]
 
 [tool.importlinter]
 root_packages = ["kernel", "contexts", "northstar", "tests"]
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Kernel does not depend on bounded contexts, the composition root or tests"
 type = "forbidden"
 source_modules = ["kernel"]
 forbidden_modules = ["contexts", "northstar", "tests"]
+
+# BACKEND_ARCHITECTURE §2, starting with the CRM context (the S0.8 reference module).
+[[tool.importlinter.contracts]]
+name = "CRM layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = ["contexts.crm.api", "contexts.crm.application", "contexts.crm.infrastructure", "contexts.crm.domain"]
+
+[[tool.importlinter.contracts]]
+name = "CRM API calls the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.crm.api"]
+forbidden_modules = ["contexts.crm.infrastructure", "contexts.crm.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "CRM domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.crm.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.crm.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "CRM uses the identity module only through its public interfaces"
+type = "forbidden"
+source_modules = ["contexts.crm"]
+forbidden_modules = ["contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Production code never imports test code"

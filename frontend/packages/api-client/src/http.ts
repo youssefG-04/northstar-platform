@@ -10,7 +10,7 @@ export interface ProblemBody {
   detail?: string;
   request_id?: string;
   rule?: string;
-  errors?: { field?: string; param?: string; code?: string; message?: string }[];
+  errors?: { field?: string; param?: string; code?: string; message?: string; row?: string }[];
   [key: string]: unknown;
 }
 

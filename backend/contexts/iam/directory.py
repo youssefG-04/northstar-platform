@@ -1,0 +1,47 @@
+"""The member directory: the identity module's query interface for other modules (BACKEND_ARCHITECTURE §2:
+other modules never import another module's models). Returns plain values, scoped by row-level security."""
+
+import uuid
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from .models import Membership
+
+
+@dataclass(frozen=True)
+class MemberRef:
+    id: uuid.UUID
+    name: str
+    email: str
+
+
+def members(ids: Iterable[uuid.UUID | None]) -> dict[uuid.UUID, MemberRef]:
+    """Display names for memberships of the current organization, in one query."""
+    wanted = {i for i in ids if i is not None}
+    if not wanted:
+        return {}
+    rows = Membership.objects.filter(id__in=wanted).values_list("id", "identity__name", "identity__email")
+    return {mid: MemberRef(mid, name or email, email) for mid, name, email in rows}
+
+
+def active_staff(ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+    """The given memberships that are active staff (the only members who can own company records)."""
+    wanted = set(ids)
+    if not wanted:
+        return set()
+    return set(
+        Membership.objects.filter(
+            id__in=wanted, status=Membership.Status.ACTIVE, type=Membership.Type.STAFF
+        ).values_list("id", flat=True)
+    )
+
+
+def active_staff_by_email(emails: Iterable[str]) -> dict[str, uuid.UUID]:
+    """Active staff memberships by (lower-case) e-mail, for imports that name owners by e-mail."""
+    wanted = {e.strip().lower() for e in emails if e.strip()}
+    if not wanted:
+        return {}
+    rows = Membership.objects.filter(
+        identity__email__in=wanted, status=Membership.Status.ACTIVE, type=Membership.Type.STAFF
+    ).values_list("identity__email", "id")
+    return {email: mid for email, mid in rows}

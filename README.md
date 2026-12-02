@@ -67,6 +67,8 @@ A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERI
 
 ## Status
 
-**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)); S0.7 files and notifications ([report](docs/delivery/slices/S0.7.md)).
+**Completed slices:** S0.1 repository and CI ([report](docs/delivery/slices/S0.1.md)); S0.3 tenancy kernel ([report](docs/delivery/slices/S0.3.md)); S0.4 identity and policy ([report](docs/delivery/slices/S0.4.md)); S0.5 frontend foundation ([report](docs/delivery/slices/S0.5.md)); S0.6 decisions and spikes ([report](docs/delivery/slices/S0.6.md), [research](docs/delivery/slices/S0.6_RESEARCH.md)); S0.7 files and notifications ([report](docs/delivery/slices/S0.7.md)); S0.8 proof slice, clients and contacts ([report](docs/delivery/slices/S0.8.md)).
 
-Next: S0.8 per the roadmap.
+Try the proof slice: sign in as an Owner and open **Clients** in the sidebar (search in Arabic or English, add a client and contacts, import or export a CSV).
+
+Next: R0 exit items per the roadmap (S0.2 infrastructure is deferred until cloud hosting is decided).

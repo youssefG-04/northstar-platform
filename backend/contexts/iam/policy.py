@@ -128,6 +128,18 @@ def can(actor: Actor, permission: str, resource: models.Model | None = None) -> 
     return model._default_manager.filter(scope_filter(actor, permission, model), pk=resource.pk).exists()
 
 
+def can_annotation(actor: Actor, permission: str, model: type[models.Model]) -> models.Expression:
+    """A boolean column for list queries: whether the actor may `permission` each row. One query for a page,
+    the same rule as scope_filter (so a list can show or hide per-row actions without a query per row)."""
+    scopes = actor.scopes(permission)
+    if "A" in scopes:
+        return models.Value(True)
+    q = scope_filter(actor, permission, model)
+    if q == models.Q(pk__in=[]):
+        return models.Value(False)
+    return models.ExpressionWrapper(q, output_field=models.BooleanField())
+
+
 def require(actor: Actor, permission: str, resource: models.Model | None = None) -> None:
     if not can(actor, permission, resource):
         # Out-of-scope records are reported as not found (existence is not disclosed; API_SPECIFICATION §3).

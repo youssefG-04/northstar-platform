@@ -74,6 +74,22 @@ const invitation = createRoute({
 const app = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell });
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
 const members = createRoute({ getParentRoute: () => app, path: '/settings/members', component: MembersPage });
+// Feature modules load on first visit (route-level code splitting), so the shell stays within its bundle budget.
+const LIFECYCLES = ['prospect', 'client', 'former'] as const;
+const clients = createRoute({
+  getParentRoute: () => app,
+  path: '/clients',
+  validateSearch: (s: Record<string, unknown>): { q?: string; lifecycle?: (typeof LIFECYCLES)[number] } => {
+    const lifecycle = LIFECYCLES.find((l) => l === s.lifecycle);
+    return { ...(typeof s.q === 'string' && s.q ? { q: s.q } : {}), ...(lifecycle ? { lifecycle } : {}) };
+  },
+  component: lazyRouteComponent(() => import('./pages/clients/index'), 'ClientsPage'),
+});
+const client = createRoute({
+  getParentRoute: () => app,
+  path: '/clients/$companyId',
+  component: lazyRouteComponent(() => import('./pages/clients/record'), 'ClientPage'),
+});
 
 // Development-only playgrounds (component spikes); the production build drops them.
 const devCharts = createRoute({
@@ -85,7 +101,7 @@ const devCharts = createRoute({
 const routeTree = root.addChildren([
   publicLayout.addChildren([login, mfa, signup, verify, forgot, reset]),
   signedIn.addChildren([organizations, security, invitation]),
-  app.addChildren([home, members]),
+  app.addChildren([home, clients, client, members]),
   ...(import.meta.env.DEV ? [devCharts] : []), // lazy: never in the production bundle
 ]);
 

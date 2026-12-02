@@ -6,6 +6,7 @@ from ninja import NinjaAPI, Schema
 from ninja.errors import AuthenticationError, HttpError, ValidationError
 from ninja.security import SessionAuth
 
+from contexts.crm.api import router as crm_router
 from contexts.files.api import router as files_router
 from contexts.iam.api import router as iam_router
 from contexts.iam.policy import public
@@ -62,3 +63,4 @@ def health(request: HttpRequest) -> dict[str, object]:
 api.add_router("/", iam_router)
 api.add_router("/", files_router)
 api.add_router("/", notifications_router)
+api.add_router("/", crm_router)

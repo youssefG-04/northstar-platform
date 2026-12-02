@@ -14,15 +14,17 @@ import { usePreferences, type Theme } from '../app/preferences';
 import { FullPageLoading, LanguageToggle, RedirectTo } from './layouts';
 
 interface NavItem {
-  to: '/' | '/settings/members';
+  to: '/' | '/clients' | '/settings/members';
   label: MessageKey;
   icon: IconName;
   permission?: string;
+  exact?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { to: '/', label: 'shell.nav.home', icon: 'home' },
-  { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read' },
+  { to: '/', label: 'shell.nav.home', icon: 'home', exact: true },
+  { to: '/clients', label: 'shell.nav.clients', icon: 'building', permission: 'crm.companies:read' },
+  { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
@@ -35,7 +37,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           <Link
             to={item.to}
             onClick={onNavigate}
-            activeOptions={{ exact: true }}
+            activeOptions={{ exact: item.exact ?? false }}
             activeProps={{ 'aria-current': 'page', className: 'bg-brand-subtle text-brand-text' }}
             inactiveProps={{ className: 'text-ink-secondary hover:bg-hover hover:text-ink' }}
             className="flex h-10 items-center gap-3 rounded-md px-3 font-medium"
@@ -197,12 +199,12 @@ export function AppShell() {
         </div>
       </header>
       <div className="flex">
-        <nav
-          aria-label={t('shell.nav.label')}
-          className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-60 shrink-0 border-e border-line bg-surface p-3 md:block"
-        >
-          <Navigation />
-        </nav>
+        {/* The column spans the page height (background and border); the navigation inside stays in view. */}
+        <div className="hidden w-60 shrink-0 border-e border-line bg-surface md:block">
+          <nav aria-label={t('shell.nav.label')} className="sticky top-14 h-[calc(100dvh-3.5rem)] p-3">
+            <Navigation />
+          </nav>
+        </div>
         <Drawer open={drawer} onOpenChange={setDrawer} title={t('shell.nav.label')}>
           <nav aria-label={t('shell.nav.label')}>
             <Navigation onNavigate={() => setDrawer(false)} />

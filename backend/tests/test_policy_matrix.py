@@ -114,6 +114,7 @@ def test_ST_AUTHZ_01_role_matrix_per_operation(method: str, path: str) -> None:
             path.format(**case.params(world)),
             json.dumps(body) if body is not None else "",
             content_type="application/json",
+            headers=case.headers(world),
         )
         code = problem_code(response)
         if policy.kind == "permission":

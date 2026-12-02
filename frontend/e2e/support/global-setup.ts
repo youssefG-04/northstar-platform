@@ -1,7 +1,10 @@
-/** Signs the Owner in once through the real API (password + TOTP), binds Nile Creative, and saves the session. */
+/**
+ * Signs the Owner in once through the real API (password + TOTP), binds Nile Creative, and saves the session. Signs
+ * the sales rep in to Delta Studio (password only: the role needs no second factor) for tests that change data.
+ */
 import { request, type FullConfig } from '@playwright/test';
 
-import { OWNER_STATE, seed } from './seed';
+import { OWNER_STATE, SALES_STATE, seed } from './seed';
 import { totp } from './totp';
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
@@ -21,4 +24,20 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   if (bind.status() !== 200) throw new Error(`binding failed: ${bind.status()} ${await bind.text()}`);
   await context.storageState({ path: OWNER_STATE });
   await context.dispose();
+
+  const sales = await request.newContext(baseURL ? { baseURL } : {});
+  const salesCsrf = async () => (await sales.storageState()).cookies.find((c) => c.name === 'csrftoken')?.value ?? '';
+  const salesPost = async (url: string, body: unknown) =>
+    sales.post(url, { data: body, headers: { 'X-CSRFToken': await salesCsrf(), 'Content-Type': 'application/json' } });
+  await sales.get('/_allauth/browser/v1/auth/session');
+  const salesLogin = await salesPost('/_allauth/browser/v1/auth/login', {
+    email: data.sales.email,
+    password: data.password,
+  });
+  if (salesLogin.status() !== 200)
+    throw new Error(`sales login failed: ${salesLogin.status()} ${await salesLogin.text()}`);
+  const salesBind = await salesPost('/api/v1/session/organization', { organization_id: data.organizations.delta });
+  if (salesBind.status() !== 200) throw new Error(`sales binding failed: ${salesBind.status()}`);
+  await sales.storageState({ path: SALES_STATE });
+  await sales.dispose();
 }

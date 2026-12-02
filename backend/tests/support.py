@@ -18,6 +18,7 @@ from django.http import HttpRequest
 from django.test import Client
 from psycopg import sql
 
+from contexts.crm.application import companies, contacts
 from contexts.files.models import File
 from contexts.iam import session as ns_session
 from contexts.iam.catalogue import ROLES
@@ -33,6 +34,8 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "crm_contact",
+    "crm_company",
     "notifications_notification",
     "files_file",
     "kernel_processedevent",
@@ -95,6 +98,9 @@ class World:
     pending_grant_id: uuid.UUID
     file_id: uuid.UUID
     notification_id: uuid.UUID
+    company_id: uuid.UUID
+    contact_id: uuid.UUID
+    crm_secrets: tuple[str, ...]  # distinctive CRM values the isolation suite must never see in another tenant
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -128,6 +134,14 @@ def build_world(name: str) -> World:
             recipient_id=owner_membership.id, kind="iam.privileged_grant_requested", params={}, event_id=uuid.uuid4()
         )
         note.save(force_insert=True)
+        marker = uuid.uuid4().hex[:10]
+        company = companies.create_company(
+            actor,
+            {"name_en": f"Nile Foods {marker}", "name_ar": f"النيل للأغذية {marker}", "website": f"{marker}.example"},
+        )
+        contact = contacts.create_contact(
+            actor, company.id, {"name": f"Salma {marker}", "email": f"salma-{marker}@{marker}.example"}
+        )
     assert pending.request_id is not None
     return World(
         org,
@@ -143,6 +157,9 @@ def build_world(name: str) -> World:
         pending.request_id,
         file.id,
         note.id,
+        company.id,
+        contact.id,
+        (f"Nile Foods {marker}", f"النيل للأغذية {marker}", contact.email, f"{marker}.example"),
     )
 
 

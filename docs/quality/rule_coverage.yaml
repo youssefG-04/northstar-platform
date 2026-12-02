@@ -12,3 +12,6 @@ enforced:
   - SOD-3
   - SOD-9
   - N-23
+  # S0.8 proof slice: companies and contacts (backend/tests/test_crm.py). L-1 covers contacts now; leads join in S1.3.
+  - L-1
+  - N-22

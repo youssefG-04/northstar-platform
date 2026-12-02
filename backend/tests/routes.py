@@ -20,10 +20,23 @@ class Case:
     body: Callable[[World], dict[str, Any]] | None = None
     cross_tenant_status: int | None = None  # what B's Owner must get when pointing at A's data
     control: bool = True  # the same call on B's own data succeeds for B's Owner
+    headers: Callable[[World], dict[str, str]] = lambda w: {}  # request headers, e.g. {"If-Match": '"1"'}
 
 
 def _member(w: World) -> dict[str, str]:
     return {"membership_id": str(w.member_membership_id)}
+
+
+def _company(w: World) -> dict[str, str]:
+    return {"company_id": str(w.company_id)}
+
+
+def _contact(w: World) -> dict[str, str]:
+    return {"contact_id": str(w.contact_id)}
+
+
+def _version_1(w: World) -> dict[str, str]:
+    return {"If-Match": '"1"'}
 
 
 ROUTES: dict[tuple[str, str], Case] = {
@@ -80,6 +93,28 @@ ROUTES: dict[tuple[str, str], Case] = {
     # notifications (S0.7)
     ("GET", "/api/v1/notifications"): Case(),
     ("POST", "/api/v1/notifications/read"): Case(body=lambda w: {"ids": [str(w.notification_id)]}),
+    # CRM: companies and contacts (S0.8). PATCH bodies leave the record in a valid state for every role.
+    ("GET", "/api/v1/crm/import-template"): Case(),
+    ("GET", "/api/v1/companies"): Case(),
+    ("POST", "/api/v1/companies"): Case(body=lambda w: {"name": {"en": f"Company {uuid.uuid4().hex[:10]}"}}),
+    ("GET", "/api/v1/companies/export"): Case(),
+    ("POST", "/api/v1/companies/import"): Case(body=lambda w: {"csv": f"name_en\nImported {uuid.uuid4().hex[:10]}\n"}),
+    ("GET", "/api/v1/companies/{company_id}"): Case(_company, cross_tenant_status=404),
+    ("PATCH", "/api/v1/companies/{company_id}"): Case(
+        _company, body=lambda w: {"industry": "Food"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/contacts"): Case(),
+    ("POST", "/api/v1/contacts"): Case(
+        body=lambda w: {"company_id": str(w.company_id), "name": "Omar"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/contacts/export"): Case(),
+    ("POST", "/api/v1/contacts/import"): Case(
+        body=lambda w: {"csv": f"company,name\n{w.company_id},Imported contact\n"}
+    ),
+    ("GET", "/api/v1/contacts/{contact_id}"): Case(_contact, cross_tenant_status=404),
+    ("PATCH", "/api/v1/contacts/{contact_id}"): Case(
+        _contact, body=lambda w: {"job_title": "Marketing lead"}, headers=_version_1, cross_tenant_status=404
+    ),
     # test-only tenant module (S0.3)
     ("GET", "/api/v1/isolation/widgets"): Case(),
     ("POST", "/api/v1/isolation/widgets"): Case(body=lambda w: {"name": "from B"}),

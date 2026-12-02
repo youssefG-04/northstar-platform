@@ -5,6 +5,7 @@ Writes the seeded credentials (development-only, fixed) to --out for the Playwri
 """
 
 import json
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from psycopg import sql
 
+from contexts.crm.application import companies, contacts
 from contexts.iam.models import Identity, Membership, MembershipRole, RoleTemplate
+from contexts.iam.policy import load_actor
 from contexts.iam.services import bootstrap_organization
 from kernel.tenancy import tenant_context
 
@@ -33,10 +36,48 @@ def identity(email: str) -> Identity:
     return person
 
 
-def member(organization_id: Any, person: Identity, role: str, status: str = "active") -> None:
+def member(organization_id: Any, person: Identity, role: str, status: str = "active") -> Membership:
     with tenant_context(organization_id):
         membership = Membership.objects.create(identity=person, status=status)
         MembershipRole.objects.create(membership=membership, template=RoleTemplate.objects.get(key=role))
+    return membership
+
+
+# Fictional clients of an Egyptian agency: English-only, Arabic-only and bilingual names; every lifecycle.
+COMPANIES = [
+    ("Nile Foods", "شركة النيل للأغذية", "client", "Food and beverage", "nilefoods.example", True),
+    ("Cairo Digital Bank", "بنك القاهرة الرقمي", "client", "Banking", "cairodigital.example", True),
+    ("Pyramid Telecom", "الهرم للاتصالات", "prospect", "Telecommunications", "pyramidtel.example", False),
+    ("Alexandria Pharma", "الإسكندرية للأدوية", "client", "Pharmaceuticals", "alexpharma.example", False),
+    ("Sinai Resorts", "منتجعات سيناء", "former", "Hospitality", "sinairesorts.example", False),
+    ("Delta Motors", "دلتا موتورز", "prospect", "Automotive", "", False),
+    ("Aswan Textiles", "", "prospect", "Textiles", "aswantextiles.example", False),
+    ("", "واحة للتعليم", "client", "Education", "", False),
+]
+NILE_FOODS_CONTACTS = [
+    {"name": "Salma Hassan", "job_title": "Marketing Director", "email": "salma@nilefoods.example",
+     "phone": "+20 100 123 4567", "preferred_channel": "whatsapp"},
+    {"name": "Omar Khaled", "job_title": "Brand Manager", "email": "omar@nilefoods.example",
+     "preferred_channel": "email"},
+    {"name": "منى عادل", "job_title": "مديرة التسويق الرقمي", "phone": "٠١٠٠ ٢٣٤ ٥٦٧٨", "preferred_channel": "phone"},
+]  # fmt: skip
+
+
+def seed_crm(organization_id: Any, owner: Membership, account_manager: Membership) -> dict[str, str]:
+    ids: dict[str, str] = {}
+    with tenant_context(organization_id):
+        actor = load_actor(owner, mfa_enabled=True)
+        for name_en, name_ar, lifecycle, industry, website, managed in COMPANIES:
+            company = companies.create_company(
+                actor,
+                {"name_en": name_en, "name_ar": name_ar, "lifecycle": lifecycle, "industry": industry,
+                 "website": website},
+                account_manager_id=account_manager.id if managed else None,
+            )  # fmt: skip
+            ids[name_en or name_ar] = str(company.id)
+        for fields in NILE_FOODS_CONTACTS:
+            contacts.create_contact(actor, uuid.UUID(ids["Nile Foods"]), fields)
+    return ids
 
 
 class Command(BaseCommand):
@@ -69,23 +110,31 @@ class Command(BaseCommand):
         owner_identity = identity("owner@e2e.test")
         TOTP.activate(owner_identity, TOTP_SECRET)
         recovery = RecoveryCodes.activate(owner_identity).get_unused_codes()
-        nile, _ = bootstrap_organization("Nile Creative", owner_identity)
+        nile, nile_owner = bootstrap_organization("Nile Creative", owner_identity)
         delta, _ = bootstrap_organization("Delta Studio", owner_identity)
         member(nile.id, identity("member@e2e.test"), "team_member")
+        # Changes made by end-to-end tests happen here, as a sales rep of another organization, so the seeded data
+        # behind the visual baselines (Nile Creative) never changes.
+        member(delta.id, identity("sales@e2e.test"), "sales_rep")
         roles = ["sales_rep", "project_manager", "account_manager", "team_member", "finance_staff", "team_lead"]
+        colleagues = []
         for i in range(14):
-            member(
+            colleague = member(
                 nile.id,
                 identity(f"colleague{i + 1:02d}@e2e.test"),
                 roles[i % len(roles)],
                 "suspended" if i == 3 else "active",
             )
+            colleagues.append(colleague)
+        crm = seed_crm(nile.id, nile_owner, colleagues[2])  # colleague03 is an account manager
 
         seed = {
             "password": PASSWORD,
             "owner": {"email": "owner@e2e.test", "totp_secret": TOTP_SECRET, "recovery_codes": recovery},
             "member": {"email": "member@e2e.test"},
+            "sales": {"email": "sales@e2e.test"},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
+            "companies": {"nile_foods": crm["Nile Foods"]},
         }
         out = Path(options["out"])
         out.parent.mkdir(parents=True, exist_ok=True)

@@ -39,6 +39,26 @@ TITLES: dict[str, tuple[int, str, str]] = {
     "not_found": (404, "Not found.", "غير موجود."),
     "conflict.duplicate": (409, "This already exists.", "هذا موجود بالفعل."),
     "conflict.in_use": (409, "This is still in use.", "هذا العنصر ما زال قيد الاستخدام."),
+    "conflict.version_mismatch": (
+        412,
+        "Someone changed this since you opened it. Reload to see the latest version.",
+        "عدّل شخص آخر هذا العنصر بعد أن فتحته. أعد التحميل لرؤية أحدث نسخة.",
+    ),
+    "conflict.precondition_required": (
+        428,
+        "This change needs the version you are editing (If-Match).",
+        "يتطلب هذا التعديل رقم النسخة التي تعدّلها (If-Match).",
+    ),
+    "idempotency.key_required": (
+        428,
+        "This request needs an Idempotency-Key header.",
+        "يتطلب هذا الطلب ترويسة Idempotency-Key.",
+    ),
+    "idempotency.key_reused": (
+        422,
+        "This Idempotency-Key was already used for a different request.",
+        "استُخدم مفتاح Idempotency-Key هذا من قبل لطلب مختلف.",
+    ),
     "state.invalid_transition": (
         409,
         "This action is not possible in the current state.",

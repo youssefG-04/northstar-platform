@@ -7,7 +7,8 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const load = (l) => JSON.parse(readFileSync(join(ROOT, 'packages/i18n/messages', `${l}.json`), 'utf8'));
 const en = load('en');
 const ar = load('ar');
-const DYNAMIC_PREFIXES = ['members.type.', 'members.status.']; // built as t(`members.type.${value}`)
+// Families built from server values, e.g. t(`members.type.${value}`) or t(`crm.error.${code}`).
+const DYNAMIC_PREFIXES = ['members.type.', 'members.status.', 'clients.lifecycle.', 'contact.channel.', 'crm.error.'];
 const problems = [];
 const keys = new Set([...Object.keys(en), ...Object.keys(ar)]);
 const placeholders = (text) =>
