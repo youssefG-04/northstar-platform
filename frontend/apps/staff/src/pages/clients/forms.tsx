@@ -93,10 +93,9 @@ function MemberPicker({
   error: string | undefined;
 }) {
   const { t } = useI18n();
-  const members = $api.useQuery('get', '/api/v1/memberships', { params: { query: { limit: 200 } } });
-  const options = (members.data?.items ?? [])
-    .filter((m) => m.status === 'active' && m.type === 'staff')
-    .map((m) => ({ value: m.id, label: m.email }));
+  // People the viewer may assign records to (their teams and themselves; everyone for organization-wide roles).
+  const people = $api.useQuery('get', '/api/v1/crm/assignees');
+  const options = (people.data ?? []).map((m) => ({ value: m.id, label: m.email }));
   return (
     <SelectField
       id={id}
@@ -121,7 +120,7 @@ export function CompanyDialog({
   const { t } = useI18n();
   const { can } = useAuth();
   const queryClient = useQueryClient();
-  const pickPeople = can('iam.users:read'); // Owners and Admins assign; everyone else creates records as themselves
+  const pickPeople = can('crm.reassign:manage'); // reassigning is its own permission (ADR-0029)
   const form = useFormState({
     name_en: company?.name.en ?? '',
     name_ar: company?.name.ar ?? '',

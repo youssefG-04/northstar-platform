@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "contexts.iam",
     "contexts.files",
     "contexts.notifications",
+    "contexts.org",
     "contexts.crm",
     "allauth",
     "allauth.account",

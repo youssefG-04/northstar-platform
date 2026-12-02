@@ -4,7 +4,7 @@
  */
 import { request, type FullConfig } from '@playwright/test';
 
-import { OWNER_STATE, SALES_STATE, seed } from './seed';
+import { ADMIN_STATE, OWNER_STATE, SALES_STATE, seed } from './seed';
 import { totp } from './totp';
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
@@ -40,4 +40,20 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   if (salesBind.status() !== 200) throw new Error(`sales binding failed: ${salesBind.status()}`);
   await sales.storageState({ path: SALES_STATE });
   await sales.dispose();
+
+  // The Delta Studio admin changes the sales structure in tests (never Nile Creative, behind the baselines).
+  const admin = await request.newContext(baseURL ? { baseURL } : {});
+  const adminCsrf = async () => (await admin.storageState()).cookies.find((c) => c.name === 'csrftoken')?.value ?? '';
+  const adminPost = async (url: string, body: unknown) =>
+    admin.post(url, { data: body, headers: { 'X-CSRFToken': await adminCsrf(), 'Content-Type': 'application/json' } });
+  await admin.get('/_allauth/browser/v1/auth/session');
+  await adminPost('/_allauth/browser/v1/auth/login', { email: data.admin.email, password: data.password });
+  const adminMfa = await adminPost('/_allauth/browser/v1/auth/2fa/authenticate', {
+    code: totp(data.admin.totp_secret),
+  });
+  if (adminMfa.status() !== 200) throw new Error(`admin MFA failed: ${adminMfa.status()}`);
+  const adminBind = await adminPost('/api/v1/session/organization', { organization_id: data.organizations.delta });
+  if (adminBind.status() !== 200) throw new Error(`admin binding failed: ${adminBind.status()}`);
+  await admin.storageState({ path: ADMIN_STATE });
+  await admin.dispose();
 }

@@ -112,6 +112,37 @@ forbidden_modules = ["contexts.iam.models", "contexts.iam.services", "contexts.i
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "The org structure uses the identity module only through its public interfaces"
+type = "forbidden"
+source_modules = ["contexts.org"]
+forbidden_modules = ["contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Org layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = ["contexts.org.api", "contexts.org.application", "contexts.org.infrastructure", "contexts.org.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Org domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.org.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.org.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Other contexts reach the org structure only through its application layer"
+type = "forbidden"
+source_modules = ["contexts.crm", "contexts.iam", "contexts.files", "contexts.notifications"]
+forbidden_modules = ["contexts.org.infrastructure", "contexts.org.models", "contexts.org.api", "contexts.org.domain"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The org structure does not depend on CRM"
+type = "forbidden"
+source_modules = ["contexts.org"]
+forbidden_modules = ["contexts.crm"]
+
+[[tool.importlinter.contracts]]
 name = "Production code never imports test code"
 type = "forbidden"
 source_modules = ["kernel", "contexts", "northstar"]

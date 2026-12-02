@@ -17,7 +17,7 @@ from kernel.pagination import DEFAULT_LIMIT
 from kernel.problems import Problem
 
 from ..application import companies, contacts, transfer
-from ..policies import MANAGE, READ
+from ..policies import EXPORT, MANAGE, READ, REASSIGN, REPORTS
 from .schemas import (
     CompanyIn,
     CompanyOut,
@@ -29,6 +29,10 @@ from .schemas import (
     ContactPatch,
     ImportIn,
     ImportOut,
+    MemberOut,
+    ReassignIn,
+    ReassignOut,
+    UnitCountsOut,
 )
 
 router = Router(tags=["crm"])
@@ -112,6 +116,28 @@ def import_template(
     return _csv(transfer.import_template(entity, _language(request, lang)), f"{entity}-template")
 
 
+@router.get("/crm/assignees", response=list[MemberOut])
+@policy.permission(REASSIGN)
+def assignees(request: HttpRequest) -> list[MemberOut]:
+    """People the caller may make owners of records: their teams' members and themselves (all staff for scope A)."""
+    people = companies.assignee_list(policy.current_actor(request))
+    return [MemberOut.model_validate(asdict(p)) for p in people]
+
+
+@router.post("/companies/reassign", response=ReassignOut)
+@policy.permission(REASSIGN)
+def reassign_companies(request: HttpRequest, payload: ReassignIn) -> ReassignOut:
+    count = companies.reassign_companies(policy.current_actor(request), payload.company_ids, payload.owner_id)
+    return ReassignOut(reassigned=count)
+
+
+@router.get("/sales/reports/clients", response=list[UnitCountsOut])
+@policy.permission(REPORTS)
+def clients_by_team(request: HttpRequest) -> list[UnitCountsOut]:
+    rows = companies.clients_by_unit(policy.current_actor(request))
+    return [UnitCountsOut.model_validate(asdict(r)) for r in rows]
+
+
 # companies -------------------------------------------------------------------------------------------------------
 
 
@@ -122,11 +148,18 @@ def list_companies(
     q: str = "",
     lifecycle: QueryEx[str, P(alias="filter[lifecycle]")] = "",
     owner_id: QueryEx[uuid.UUID | None, P(alias="filter[owner_id]")] = None,
+    unit_id: QueryEx[uuid.UUID | None, P(alias="filter[team_id]")] = None,
     cursor: str | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> CompanyPage:
     items, next_cursor = companies.list_companies(
-        policy.current_actor(request), q=q, lifecycle=lifecycle, owner_id=owner_id, cursor=cursor, limit=limit
+        policy.current_actor(request),
+        q=q,
+        lifecycle=lifecycle,
+        owner_id=owner_id,
+        unit_id=unit_id,
+        cursor=cursor,
+        limit=limit,
     )
     return CompanyPage(items=[CompanyOut.model_validate(asdict(i)) for i in items], next_cursor=next_cursor)
 
@@ -148,7 +181,7 @@ def create_company(request: HttpRequest, response: HttpResponse, payload: Compan
 
 
 @router.get("/companies/export", openapi_extra=CSV_RESPONSE)
-@policy.permission(READ)
+@policy.permission(EXPORT)
 def export_companies(
     request: HttpRequest,
     q: str = "",
@@ -234,7 +267,7 @@ def create_contact(request: HttpRequest, response: HttpResponse, payload: Contac
 
 
 @router.get("/contacts/export", openapi_extra=CSV_RESPONSE)
-@policy.permission(READ)
+@policy.permission(EXPORT)
 def export_contacts(
     request: HttpRequest,
     q: str = "",

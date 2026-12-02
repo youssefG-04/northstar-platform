@@ -36,6 +36,9 @@ class Company(TenantModel):
     notes = models.TextField(blank=True, default="")
     owner = TenantForeignKey("iam.Membership", related_name="+")
     account_manager = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
+    # The owner's home unit when the owner was assigned (ADR-0029). Hierarchical scopes filter on it; it changes only
+    # by reassignment or by an explicit move of the owner with "records follow". NULL = unassigned.
+    owning_unit = TenantForeignKey("org.OrgUnit", null=True, blank=True, related_name="+")
     # Derived by the domain layer (normalize.py); never written by clients.
     domain = models.CharField(max_length=255, blank=True, default="")
     name_en_key = models.CharField(max_length=200, blank=True, default="")

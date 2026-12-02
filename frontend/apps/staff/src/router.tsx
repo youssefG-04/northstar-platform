@@ -79,11 +79,23 @@ const LIFECYCLES = ['prospect', 'client', 'former'] as const;
 const clients = createRoute({
   getParentRoute: () => app,
   path: '/clients',
-  validateSearch: (s: Record<string, unknown>): { q?: string; lifecycle?: (typeof LIFECYCLES)[number] } => {
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { q?: string; lifecycle?: (typeof LIFECYCLES)[number]; team?: string } => {
     const lifecycle = LIFECYCLES.find((l) => l === s.lifecycle);
-    return { ...(typeof s.q === 'string' && s.q ? { q: s.q } : {}), ...(lifecycle ? { lifecycle } : {}) };
+    const team = typeof s.team === 'string' && /^[0-9a-f-]{36}$/.test(s.team) ? s.team : undefined;
+    return {
+      ...(typeof s.q === 'string' && s.q ? { q: s.q } : {}),
+      ...(lifecycle ? { lifecycle } : {}),
+      ...(team ? { team } : {}),
+    };
   },
   component: lazyRouteComponent(() => import('./pages/clients/index'), 'ClientsPage'),
+});
+const sales = createRoute({
+  getParentRoute: () => app,
+  path: '/sales',
+  component: lazyRouteComponent(() => import('./pages/sales/index'), 'SalesPage'),
 });
 const client = createRoute({
   getParentRoute: () => app,
@@ -101,7 +113,7 @@ const devCharts = createRoute({
 const routeTree = root.addChildren([
   publicLayout.addChildren([login, mfa, signup, verify, forgot, reset]),
   signedIn.addChildren([organizations, security, invitation]),
-  app.addChildren([home, clients, client, members]),
+  app.addChildren([home, clients, client, sales, members]),
   ...(import.meta.env.DEV ? [devCharts] : []), // lazy: never in the production bundle
 ]);
 

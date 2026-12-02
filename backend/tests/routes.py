@@ -7,6 +7,7 @@ world they point at A's data (cross-tenant attempt); called with the caller's ow
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 from tests.support import World
@@ -33,6 +34,16 @@ def _company(w: World) -> dict[str, str]:
 
 def _contact(w: World) -> dict[str, str]:
     return {"contact_id": str(w.contact_id)}
+
+
+def _team(w: World) -> dict[str, str]:
+    return {"unit_id": str(w.team_unit_id)}
+
+
+def _in_a_week() -> str:
+    from kernel import clock
+
+    return (clock.now() + timedelta(days=7)).isoformat()
 
 
 def _version_1(w: World) -> dict[str, str]:
@@ -114,6 +125,42 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("GET", "/api/v1/contacts/{contact_id}"): Case(_contact, cross_tenant_status=404),
     ("PATCH", "/api/v1/contacts/{contact_id}"): Case(
         _contact, body=lambda w: {"job_title": "Marketing lead"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/crm/assignees"): Case(),
+    ("POST", "/api/v1/companies/reassign"): Case(
+        body=lambda w: {"company_ids": [str(w.company_id)], "owner_id": str(w.owner_membership_id)},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/sales/reports/clients"): Case(),
+    # organization structure (sales hierarchy, ADR-0029)
+    ("GET", "/api/v1/org/units"): Case(),
+    ("GET", "/api/v1/org/people"): Case(),
+    ("POST", "/api/v1/org/units"): Case(
+        body=lambda w: {
+            "kind": "team",
+            "name_en": f"New team {uuid.uuid4().hex[:8]}",
+            "parent_id": str(w.sales_unit_id),
+        },
+        cross_tenant_status=404,
+    ),
+    ("PATCH", "/api/v1/org/units/{unit_id}"): Case(_team, body=lambda w: {"name_ar": "فريق"}, cross_tenant_status=404),
+    ("GET", "/api/v1/org/units/{unit_id}/members"): Case(_team, cross_tenant_status=404),
+    ("POST", "/api/v1/org/units/{unit_id}/members"): Case(
+        _team, body=lambda w: {"membership_id": str(w.co_owner_membership_id)}, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/org/units/{unit_id}/members/{membership_id}"): Case(
+        lambda w: {**_team(w), "membership_id": str(w.member_membership_id)}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/org/units/{unit_id}/leaders"): Case(
+        _team, body=lambda w: {"membership_id": str(w.member_membership_id)}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/org/units/{unit_id}/delegations"): Case(
+        _team,
+        body=lambda w: {"membership_id": str(w.member_membership_id), "ends_at": _in_a_week()},
+        cross_tenant_status=404,
+    ),
+    ("DELETE", "/api/v1/org/leaderships/{leadership_id}"): Case(
+        lambda w: {"leadership_id": str(w.leadership_id)}, cross_tenant_status=404
     ),
     # test-only tenant module (S0.3)
     ("GET", "/api/v1/isolation/widgets"): Case(),

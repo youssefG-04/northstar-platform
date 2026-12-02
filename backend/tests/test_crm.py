@@ -316,7 +316,7 @@ def test_N_22_imported_records_must_stay_in_the_importers_scope(world: World) ->
     rep, _ = sign_in_as(world, "sales_rep")
     text = f"name_en,owner_email\nMine,\nTheirs,{world.owner.email}\n"
     report = _import(rep, "companies", text, "validate").json()
-    assert report["errors"] == [{"row": 3, "field": "owner_email", "code": "out_of_scope"}]
+    assert report["errors"] == [{"row": 3, "field": "owner_email", "code": "not_allowed"}]  # needs crm.reassign
 
 
 def test_contacts_import_resolves_companies_by_name_in_either_language(owner: Client, world: World) -> None:
@@ -368,11 +368,9 @@ def test_export_is_scoped_safe_for_spreadsheets_audited_and_imports_back(world: 
     assert "'+20 100 777 8888" in text
     rep, _ = sign_in_as(world, "sales_rep")
     new_company(rep, "Rep Only")
-    rep_text = rep.get("/api/v1/companies/export").content.decode()
-    assert "Rep Only" in rep_text
-    assert "Formula Co" not in rep_text  # scope applies to exports
+    assert problem_code(rep.get("/api/v1/companies/export")) == "policy.forbidden"  # export is its own permission
     with tenant_context(world.organization_id):
-        assert AuditEvent.objects.filter(action="crm.companies.exported").count() == 2
+        assert AuditEvent.objects.filter(action="crm.companies.exported").count() == 1
 
     other = build_world("CRM copy")
     other_owner, _ = sign_in_as(other, "owner")

@@ -45,3 +45,11 @@ def active_staff_by_email(emails: Iterable[str]) -> dict[str, uuid.UUID]:
         identity__email__in=wanted, status=Membership.Status.ACTIVE, type=Membership.Type.STAFF
     ).values_list("identity__email", "id")
     return {email: mid for email, mid in rows}
+
+
+def all_active_staff() -> set[uuid.UUID]:
+    return set(
+        Membership.objects.filter(status=Membership.Status.ACTIVE, type=Membership.Type.STAFF).values_list(
+            "id", flat=True
+        )
+    )

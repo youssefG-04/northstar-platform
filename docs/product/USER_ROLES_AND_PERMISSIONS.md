@@ -41,7 +41,7 @@ The brief's candidate roles map as follows:
 - *Marketing Specialist / Designer / Developer / Employee* become the **Team Member** (job title as attribute).
 - *External Client* becomes the **Client User**.
 
-Added: Agency Admin, Department Head, Team Lead, Finance Staff and Contractor.
+Added: Agency Admin, Department Head, Team Lead, Finance Staff and Contractor. Added on 2 Dec 2026 for the four-level sales organization: Sales Director and Sales Team Leader ([research and design](../research/SALES_HIERARCHY_RESEARCH.md), ADR-0029).
 
 | Role | Purpose | Member type |
 | --- | --- | --- |
@@ -49,7 +49,9 @@ Added: Agency Admin, Department Head, Team Lead, Finance Staff and Contractor.
 | Agency Admin | Configuration: users, templates, catalogue, integrations. **No** sensitive classes by default | Staff |
 | Executive | Company-wide read of business performance, including `COST` | Staff |
 | Operations Manager | Resourcing, schedules, timesheet oversight, delivery health | Staff |
-| Sales Manager | Pipeline of the team, proposal approval, targets | Staff |
+| Sales Director | **Privileged.** The whole Sales Department: every sales unit, team and representative, their clients, leads, deals and performance; the sales structure; unassigned sales records. Nothing outside Sales | Staff |
+| Sales Manager | The sales units (groups or teams) they lead: pipeline, proposal approval, targets, team structure | Staff |
+| Sales Team Leader | The sales team they lead: clients, leads, deals, reassignment within the team, team performance | Staff |
 | Sales Representative | Own leads, deals and proposals | Staff |
 | Account Manager | Assigned client accounts: retainers, change orders, portal, client reports | Staff |
 | Project Manager | Assigned projects: plan, tasks, budget, deliverables | Staff |
@@ -68,7 +70,7 @@ Added: Agency Admin, Department Head, Team Lead, Finance Staff and Contractor.
 | ID | Rule | Origin |
 | --- | --- | --- |
 | SOD-1 | No self-approval: own leave, timesheet, expense, discount, deliverable review, evaluation, role or permission change | Legacy A-8, D-5, D-6 |
-| SOD-2 | **Privileged grants.** Only an Organization Owner may grant Owner, Agency Admin, Finance Manager or HR Manager. Every privileged grant notifies all Owners. When the organization has two or more Owners, a second Owner must confirm | Fixes legacy TD-04 |
+| SOD-2 | **Privileged grants.** Only an Organization Owner may grant Owner, Agency Admin, Finance Manager, HR Manager or Sales Director. Every privileged grant notifies all Owners. When the organization has two or more Owners, a second Owner must confirm | Fixes legacy TD-04 |
 | SOD-3 | Nobody can grant a permission or class they do not hold. Agency Admin manages users but cannot grant `COMP`, `HLTH` or `PERF` | Fixes TD-04 |
 | SOD-4 | **Evaluations.** The writer is the subject's assigned Team Lead (or the configured evaluator). The approver is a different person, outside the subject's reporting line below the writer. Never the subject. Never someone the subject manages. Appeals go to a reviewer independent of both writer and approver. Reevaluation creates a new version and preserves the original | Legacy E-1…E-7 and the user's original specification |
 | SOD-5 | **Financial terms.** Approved contracts and issued invoices are immutable. Corrections need a change order or a credit note, created by Finance Manager. Tenants may set an invoice-issue approval threshold; above it, issuer ≠ approver | Legacy L-10, L-13 |
@@ -92,8 +94,8 @@ Scope codes:
 | Code | Scope |
 | --- | --- |
 | **A** | Whole organization |
-| **D** | Department |
-| **T** | Team |
+| **D** | The department the member leads, and every unit below it. For sales records it also covers **unassigned** records (owner in no sales unit) |
+| **T** | The units (groups or teams) the member leads or is a current delegate for, and every unit below them; always including the member's own records |
 | **P** | Assigned projects |
 | **C** | Assigned client accounts |
 | **O** | Own records |
@@ -102,36 +104,42 @@ Scope codes:
 
 `+cls` means the class is granted by default.
 
-| Capability | Owner | Admin | Exec | Ops Mgr | Sales Mgr | Sales Rep | Acct Mgr | PM | Dept Head | Team Lead | Member | Fin Mgr | Fin Staff | HR Mgr | Contractor | Client |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Organization settings, security, subscription | A | A (no billing) | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Users and ordinary roles | A | A | — | — | — | — | — | — | — | — | — | — | — | R:A | — | — |
-| Privileged role grants (SOD-2) | A | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Integrations | A | A | — | — | — | — | — | — | — | — | — | A (finance) | — | A (HR) | — | — |
-| Leads, deals, activities | A | — | R:A | R:A | T | O | C | — | — | — | — | — | — | — | — | — |
-| Companies and contacts | A | A | R:A | R:A | T | O | C | R:P | — | — | — | R:A | R:A | — | — | — |
-| Service catalogue and rate cards | A | A | R:A | R:A | R:A | R:A (prices only) | R:A | R:A | — | — | — | A | R:A | — | — | — |
-| Proposals: create / approve discount | A / A | — | R | R | T / T | O / — | C / — | — | — | — | — | R:A | — | — | — | Accept (portal) |
-| Contracts: draft / approve | A / A | — | R | R | T / T | O / — | C / — | R:P | — | — | — | A / A | R:A | — | — | View (portal) |
-| Change orders | A | — | R | A | T | — | C | P | — | — | — | A | — | — | — | Approve (portal) |
-| Projects: create and manage | A | — | R:A | A | — | — | C | P | R:D | R:T | R:P | R:A | — | — | R:P | Published items |
-| Tasks: assign / work | A | — | R | A | — | — | C | P | D | T | O (work) | — | — | — | O (work) | — |
-| Resource schedule | A | — | R:A | A | R:A | — | R:C | P | D | T | R:O | — | — | R:A | R:O | — |
-| Time: own entry / approve timesheets | — / A | — | — | — / A | — | O / — | O / C | O / P | O / D | O / T | O / — | — / R:A | — | — | O / — | — |
-| Budgets, cost, margin (`COST`) | A +COST | — | A +COST | A +COST | — | — | C +COST* | P +COST* | R:D | — | — | A +COST | R:A +COST | — | — | — |
-| Invoices: draft / issue / credit note | A/A/A | — | R | R | — | — | R:C | R:P | — | — | — | A/A/A | A / — / — | — | — | View and pay (portal) |
-| Payments and receipts allocation | A | — | R | — | — | — | R:C | — | — | — | — | A | A | — | — | — |
-| Expenses: submit / approve | O / A | O | O | O / D | O / T | O | O / C | O / P | O / D | O / T | O | O / A | O | O | O (P) / — | — |
-| Client results and reports: build / publish | A | — | R:A | R:A | — | — | C / C | P / — | — | — | — | R:A | — | — | — | View published |
-| Client portal approvals (request) | A | — | — | A | — | — | C | P | — | T | — | A (invoices) | — | — | — | Respond |
-| Employee profiles (non-sensitive) | R:A | R:A | R:A | R:A | R:T | — | — | R:P | R:D | R:T | R:O | R:A | — | A +PERS | — | — |
-| Compensation (`COMP`) | A +COMP | — | — | — | — | — | — | — | — | — | — | A +COMP | — | A +COMP | — | — |
-| Leave: request / approve | — / A | O | O | O / A | O / T | O | O | O | O / D | O / T | O | O | O | O / A +HLTH | — | — |
-| Evaluations: write / approve / publish / decide appeal | per SOD-4 | — | — | — | per SOD-4 | — | — | — | approve (D) | write (T) | view own published; appeal | — | — | publish, cycles +PERF | — | — |
-| Skills and development plans | R:A | — | R:A | R:A | R:T | O | O | O | D (approve) | T (propose) | O | — | — | A (approve) | — | — |
-| Audit log | A | A (config events) | R:A (business) | — | — | — | — | — | — | — | — | R:A (finance) | — | R:A (HR) | — | — |
-| Organization-wide data export | A | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| AI assistant (reads limited to the user's own rights) / confirm AI proposals | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/— | — |
+| Capability | Owner | Admin | Exec | Ops Mgr | Sales Dir | Sales Mgr | Sales TL | Sales Rep | Acct Mgr | PM | Dept Head | Team Lead | Member | Fin Mgr | Fin Staff | HR Mgr | Contractor | Client |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Organization settings, security, subscription | A | A (no billing) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Users and ordinary roles | A | A | — | — | — | — | — | — | — | — | — | — | — | — | — | R:A | — | — |
+| Privileged role grants (SOD-2) | A | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Integrations | A | A | — | — | — | — | — | — | — | — | — | — | — | A (finance) | — | A (HR) | — | — |
+| Leads, deals, activities | A | — | R:A | R:A | D | T | T | O | C | — | — | — | — | — | — | — | — | — |
+| Companies and contacts | A | A | R:A | R:A | D | T | T | O | C | R:P | — | — | — | R:A | R:A | — | — | — |
+| Reassign sales records (owner and team) | A | A | — | — | D | T | T | — | — | — | — | — | — | — | — | — | — | — |
+| Export sales records (CSV) | A | A | — | — | D | T | T | — | — | — | — | — | — | — | — | — | — | — |
+| Sales structure: units, members, leaders, delegation | A | A | — | — | D | T | — | — | — | — | — | — | — | — | — | — | — | — |
+| Sales targets (never one's own) | A | — | R:A | — | D | T | R:T | R:O | — | — | — | — | — | — | — | — | — | — |
+| Sales performance reports | R:A | — | R:A | R:A | R:D | R:T | R:T | R:O | — | — | — | — | — | — | — | — | — | — |
+| Service catalogue and rate cards | A | A | R:A | R:A | R:A | R:A | R:A | R:A (prices only) | R:A | R:A | — | — | — | A | R:A | — | — | — |
+| Proposals: create / approve discount | A / A | — | R | R | D / D | T / T | T / — | O / — | C / — | — | — | — | — | R:A | — | — | — | Accept (portal) |
+| Contracts: draft / approve | A / A | — | R | R | D / D | T / T | T / — | O / — | C / — | R:P | — | — | — | A / A | R:A | — | — | View (portal) |
+| Change orders | A | — | R | A | D | T | — | — | C | P | — | — | — | A | — | — | — | Approve (portal) |
+| Projects: create and manage | A | — | R:A | A | — | — | — | — | C | P | R:D | R:T | R:P | R:A | — | — | R:P | Published items |
+| Tasks: assign / work | A | — | R | A | — | — | — | — | C | P | D | T | O (work) | — | — | — | O (work) | — |
+| Resource schedule | A | — | R:A | A | R:A | R:A | R:A | — | R:C | P | D | T | R:O | — | — | R:A | R:O | — |
+| Time: own entry / approve timesheets | — / A | — | — | — / A | — | — | O / — | O / — | O / C | O / P | O / D | O / T | O / — | — / R:A | — | — | O / — | — |
+| Budgets, cost, margin (`COST`) | A +COST | — | A +COST | A +COST | — | — | — | — | C +COST* | P +COST* | R:D | — | — | A +COST | R:A +COST | — | — | — |
+| Invoices: draft / issue / credit note | A/A/A | — | R | R | — | — | — | — | R:C | R:P | — | — | — | A/A/A | A / — / — | — | — | View and pay (portal) |
+| Payments and receipts allocation | A | — | R | — | — | — | — | — | R:C | — | — | — | — | A | A | — | — | — |
+| Expenses: submit / approve | O / A | O | O | O / D | O / D | O / T | O / T | O | O / C | O / P | O / D | O / T | O | O / A | O | O | O (P) / — | — |
+| Client results and reports: build / publish | A | — | R:A | R:A | — | — | — | — | C / C | P / — | — | — | — | R:A | — | — | — | View published |
+| Client portal approvals (request) | A | — | — | A | — | — | — | — | C | P | — | T | — | A (invoices) | — | — | — | Respond |
+| Employee profiles (non-sensitive) | R:A | R:A | R:A | R:A | R:D | R:T | R:T | — | — | R:P | R:D | R:T | R:O | R:A | — | A +PERS | — | — |
+| Compensation (`COMP`) | A +COMP | — | — | — | — | — | — | — | — | — | — | — | — | A +COMP | — | A +COMP | — | — |
+| Leave: request / approve | — / A | O | O | O / A | O / D | O / T | O / T | O | O | O | O / D | O / T | O | O | O | O / A +HLTH | — | — |
+| Evaluations: write / approve / publish / decide appeal | per SOD-4 | — | — | — | per SOD-4 | per SOD-4 | write (T) | — | — | — | approve (D) | write (T) | view own published; appeal | — | — | publish, cycles +PERF | — | — |
+| Skills and development plans | R:A | — | R:A | R:A | R:D | R:T | T (propose) | O | O | O | D (approve) | T (propose) | O | — | — | A (approve) | — | — |
+| Audit log | A | A (config events) | R:A (business) | — | — | — | — | — | — | — | — | — | — | R:A (finance) | — | R:A (HR) | — | — |
+| Organization-wide data export | A | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| AI assistant (reads limited to the user's own rights) / confirm AI proposals | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/✓ | ✓/— | — |
+| Isolation test widgets (test only) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 \* Configurable per tenant. The default is on for the user's own scope.
 

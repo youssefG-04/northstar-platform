@@ -93,6 +93,7 @@ flowchart LR
 | Aggregate | Key attributes | Invariants |
 | --- | --- | --- |
 | **Employee Profile** | membership, employee number, department, team, position, seniority, manager, team lead, employment type, start/end, work schedule, capacity hours per week, compensation (`COMP`), personal data (`PERS`) | A reporting line cannot be circular; a team belongs to one department |
+| **Organizational Unit** (ADR-0029) | kind (department, group, team), names (ar/en), parent, materialized path, function (sales) on departments; effective-dated placements (one current home unit per person) and leaderships (leads; delegates of at most 30 days) | A unit has one parent; departments are roots; a team belongs to one department; no cycles; at most 8 levels |
 | **Position**, **Seniority**, **Skill** taxonomy | job titles (ar/en), required skills | — |
 | **Skill Assessment** | person, skill, level, evidence, assessor, date | Unassessed means "unknown", never zero (legacy planner rule) |
 | **Leave Request** | type, dates and part-days, units, approvals | No overlap; no self-approval (A-8, SOD-1); balance checked at the final approval; cross-year requests are allowed by splitting units per year (fixes the legacy limitation) |

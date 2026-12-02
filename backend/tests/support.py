@@ -26,6 +26,7 @@ from contexts.iam.models import Identity, Membership, MembershipRole, RoleTempla
 from contexts.iam.policy import load_actor
 from contexts.iam.services import bootstrap_organization, grant_role, invite
 from contexts.notifications.models import Notification
+from contexts.org.application import commands as org_commands
 from kernel.tenancy import tenant_context
 from tests.isolation_app.models import Gadget, Widget
 
@@ -36,6 +37,9 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 TENANT_TABLES_DELETE_ORDER = (
     "crm_contact",
     "crm_company",
+    "org_unitleadership",
+    "org_unitmembership",
+    "org_orgunit",
     "notifications_notification",
     "files_file",
     "kernel_processedevent",
@@ -101,6 +105,9 @@ class World:
     company_id: uuid.UUID
     contact_id: uuid.UUID
     crm_secrets: tuple[str, ...]  # distinctive CRM values the isolation suite must never see in another tenant
+    sales_unit_id: uuid.UUID  # a Sales department
+    team_unit_id: uuid.UUID  # a team in it; the team member is placed there and the co-owner leads it
+    leadership_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -142,6 +149,12 @@ def build_world(name: str) -> World:
         contact = contacts.create_contact(
             actor, company.id, {"name": f"Salma {marker}", "email": f"salma-{marker}@{marker}.example"}
         )
+        sales = org_commands.create_unit(
+            actor, kind="department", name_en=f"Sales {marker}", name_ar="", parent_id=None, function="sales"
+        )
+        team = org_commands.create_unit(actor, kind="team", name_en=f"Team {marker}", name_ar="", parent_id=sales.id)
+        org_commands.place_member(actor, team.id, member_id, "follow")
+        leadership = org_commands.appoint_leader(actor, team.id, co_owner_id)
     assert pending.request_id is not None
     return World(
         org,
@@ -159,7 +172,10 @@ def build_world(name: str) -> World:
         note.id,
         company.id,
         contact.id,
-        (f"Nile Foods {marker}", f"النيل للأغذية {marker}", contact.email, f"{marker}.example"),
+        (f"Nile Foods {marker}", f"النيل للأغذية {marker}", contact.email, f"{marker}.example", f"Team {marker}"),
+        sales.id,
+        team.id,
+        leadership.id,
     )
 
 

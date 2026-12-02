@@ -16,6 +16,7 @@ from django.db import IntegrityError, models, transaction
 
 from contexts.iam import directory
 from contexts.iam.policy import Actor, scope_filter
+from contexts.org.application import queries as org
 from kernel import audit, clock, outbox
 from kernel.problems import Problem
 
@@ -23,10 +24,10 @@ from ..domain.csv_format import Sheet, SheetError, read_sheet, write_sheet
 from ..domain.normalize import company_name_key
 from ..domain.records import COMPANY_FIELDS, CONTACT_FIELDS, clean_company, clean_contact
 from ..infrastructure.models import Company, Contact
-from ..policies import MANAGE
+from ..policies import EXPORT, MANAGE, REASSIGN
 from . import companies as company_queries
 from . import contacts as contact_queries
-from .companies import default_assignment
+from .companies import assignable, default_assignment
 
 MAX_EXPORT_ROWS = 10_000
 
@@ -113,6 +114,8 @@ def import_companies(actor: Actor, text: str, *, commit: bool) -> ImportReport:
         [r.get("owner_email", "") for _, r in sheet.rows] + [r.get("account_manager_email", "") for _, r in sheet.rows]
     )
     default_owner, default_manager = default_assignment(actor)
+    can_reassign, allowed = bool(actor.scopes(REASSIGN)), assignable(actor)
+    homes = org.home_units([default_owner, *people.values()])
     now = clock.now()
     planned: list[tuple[int, dict[str, tuple[str, str]]]] = []
     objects: list[tuple[int, models.Model]] = []
@@ -128,12 +131,22 @@ def import_companies(actor: Actor, text: str, *, commit: bool) -> ImportReport:
                 owner_id, manager_id = (
                     (people[email], manager_id) if column == "owner_email" else (owner_id, people[email])
                 )
+        # Naming another owner or account manager is a reassignment (ADR-0029): it needs crm.reassign, and the
+        # owner must be someone the importer may assign records to.
+        for column, changed in (
+            ("owner_email", owner_id != default_owner),
+            ("account_manager_email", manager_id != default_manager),
+        ):
+            if changed and not can_reassign:
+                report.errors.append(SheetError(number, column, "not_allowed"))
+        if owner_id != default_owner and can_reassign and not allowed.allows(owner_id):
+            report.errors.append(SheetError(number, "owner_email", "out_of_scope"))
         if data is None:
             continue
         planned.append((number, data.duplicate_keys()))
         company = Company(
-            owner_id=owner_id, account_manager_id=manager_id, created_by_id=actor.membership_id,
-            created_at=now, updated_at=now,
+            owner_id=owner_id, account_manager_id=manager_id, owning_unit_id=homes.get(owner_id),
+            created_by_id=actor.membership_id, created_at=now, updated_at=now,
         )  # fmt: skip
         for name in (*COMPANY_FIELDS, "domain", "name_en_key", "name_ar_key", "search_text"):
             setattr(company, name, getattr(data, name))
@@ -232,7 +245,8 @@ def _limited(queryset: Any) -> list[Any]:
 
 
 def export_companies(actor: Actor, *, q: str, lifecycle: str, language: str) -> tuple[str, int]:
-    rows: list[Company] = _limited(company_queries.filtered(actor, q=q, lifecycle=lifecycle))
+    queryset = company_queries.filtered(actor, q=q, lifecycle=lifecycle)
+    rows: list[Company] = _limited(queryset.filter(scope_filter(actor, EXPORT, Company)))
     people = directory.members([c.owner_id for c in rows] + [c.account_manager_id for c in rows])
 
     def email(member_id: uuid.UUID | None) -> str:
@@ -251,7 +265,8 @@ def export_companies(actor: Actor, *, q: str, lifecycle: str, language: str) -> 
 
 
 def export_contacts(actor: Actor, *, q: str, company_id: uuid.UUID | None, language: str) -> tuple[str, int]:
-    rows: list[Contact] = _limited(contact_queries.filtered(actor, q=q, company_id=company_id))
+    queryset = contact_queries.filtered(actor, q=q, company_id=company_id)
+    rows: list[Contact] = _limited(queryset.filter(scope_filter(actor, EXPORT, Contact)))
 
     def company_name(c: Company) -> str:
         first, second = (c.name_ar, c.name_en) if language == "ar" else (c.name_en, c.name_ar)

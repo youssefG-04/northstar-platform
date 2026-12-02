@@ -13,15 +13,30 @@ import { displayName, LifecycleBadge, LIFECYCLES, type Company } from './shared'
 
 const route = getRouteApi('/app/clients');
 
+interface ClientsSearch {
+  q?: string;
+  lifecycle?: (typeof LIFECYCLES)[number];
+  team?: string;
+}
+
+/** The next URL search: the current filters with a change, empty values dropped. */
+function nextSearch(current: ClientsSearch, change: ClientsSearch & Record<string, unknown>): ClientsSearch {
+  const merged: Record<string, unknown> = { q: current.q, lifecycle: current.lifecycle, team: current.team, ...change };
+  return Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined && v !== '')) as ClientsSearch;
+}
+
 export function ClientsPage() {
   const { t, locale, number } = useI18n();
   const { can } = useAuth();
   const navigate = useNavigate();
-  const { q = '', lifecycle = '' } = route.useSearch();
+  const { q = '', lifecycle = '', team = '' } = route.useSearch();
   const [draft, setDraft] = useState(q);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState<'companies' | 'contacts' | null>(null);
   const canManage = can('crm.companies:manage');
+  const canExport = can('crm.export:manage');
+  const units = $api.useQuery('get', '/api/v1/org/units');
+  const teams = (units.data ?? []).filter((u) => u.full && u.kind !== 'department');
 
   const [syncedQ, setSyncedQ] = useState(q);
   if (q !== syncedQ) {
@@ -35,7 +50,7 @@ export function ClientsPage() {
       () =>
         void navigate({
           to: '/clients',
-          search: ({ lifecycle: l }) => ({ ...(l ? { lifecycle: l } : {}), ...(draft ? { q: draft } : {}) }),
+          search: (current) => nextSearch(current, { q: draft }),
           replace: true,
         }),
       300,
@@ -43,7 +58,7 @@ export function ClientsPage() {
     return () => clearTimeout(timer);
   }, [draft, q, navigate]);
 
-  const query = { q, 'filter[lifecycle]': lifecycle, limit: 50 };
+  const query = { q, 'filter[lifecycle]': lifecycle, ...(team ? { 'filter[team_id]': team } : {}), limit: 50 };
   const companies = $api.useInfiniteQuery(
     'get',
     '/api/v1/companies',
@@ -84,6 +99,11 @@ export function ClientsPage() {
         cell: (c) => <LifecycleBadge value={c.lifecycle} t={t} />,
       },
       { id: 'industry', header: t('clients.col.industry'), cell: (c) => <bdi>{c.industry}</bdi> },
+      {
+        id: 'team',
+        header: t('clients.col.team'),
+        cell: (c) => (c.team ? <bdi>{displayName(c.team.name, locale).primary}</bdi> : ''),
+      },
       { id: 'owner', header: t('clients.col.owner'), cell: (c) => <bdi>{c.owner?.name}</bdi> },
       {
         id: 'contacts',
@@ -103,8 +123,9 @@ export function ClientsPage() {
         ? 'error'
         : 'ready';
   const rows = companies.data?.pages.flatMap((p) => p.items);
-  const filtered = Boolean(q || lifecycle);
+  const filtered = Boolean(q || lifecycle || team);
   const exportQuery = new URLSearchParams({ q, 'filter[lifecycle]': lifecycle, lang: locale }).toString();
+  void team; // the export follows search and stage; the team narrows only the screen
   const download = (path: string) => window.location.assign(`${path}?${exportQuery}`);
 
   return (
@@ -127,27 +148,29 @@ export function ClientsPage() {
               ]}
             />
           ) : null}
-          <Menu
-            label={t('clients.export')}
-            trigger={
-              <Button>
-                <Icon name="download" />
-                {t('clients.export')}
-              </Button>
-            }
-            items={[
-              {
-                key: 'companies',
-                label: t('clients.export.companies'),
-                onSelect: () => download('/api/v1/companies/export'),
-              },
-              {
-                key: 'contacts',
-                label: t('clients.export.contacts'),
-                onSelect: () => download('/api/v1/contacts/export'),
-              },
-            ]}
-          />
+          {canExport ? (
+            <Menu
+              label={t('clients.export')}
+              trigger={
+                <Button>
+                  <Icon name="download" />
+                  {t('clients.export')}
+                </Button>
+              }
+              items={[
+                {
+                  key: 'companies',
+                  label: t('clients.export.companies'),
+                  onSelect: () => download('/api/v1/companies/export'),
+                },
+                {
+                  key: 'contacts',
+                  label: t('clients.export.contacts'),
+                  onSelect: () => download('/api/v1/contacts/export'),
+                },
+              ]}
+            />
+          ) : null}
           {canManage ? (
             <Button variant="primary" onClick={() => setCreating(true)}>
               <Icon name="plus" />
@@ -178,14 +201,36 @@ export function ClientsPage() {
           onChange={(e) =>
             void navigate({
               to: '/clients',
-              search: ({ q: current }) => {
+              search: (current) => {
                 const value = LIFECYCLES.find((l) => l === e.target.value);
-                return { ...(current ? { q: current } : {}), ...(value ? { lifecycle: value } : {}) };
+                return nextSearch(current, value ? { lifecycle: value } : { lifecycle: '' as never });
               },
               replace: true,
             })
           }
         />
+        {teams.length ? (
+          <SelectField
+            id="clients-team"
+            label={t('clients.filter.team')}
+            className="flex-[0_1_12rem]"
+            value={team}
+            options={[
+              { value: '', label: t('clients.filter.allTeams') },
+              ...teams.map((u) => ({
+                value: u.id,
+                label: displayName({ en: u.name_en, ar: u.name_ar }, locale).primary,
+              })),
+            ]}
+            onChange={(e) =>
+              void navigate({
+                to: '/clients',
+                search: (current) => nextSearch(current, { team: e.target.value }),
+                replace: true,
+              })
+            }
+          />
+        ) : null}
       </search>
       <DataGrid
         label={t('clients.title')}

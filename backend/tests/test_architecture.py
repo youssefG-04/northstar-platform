@@ -159,3 +159,28 @@ def test_security_definer_functions_are_reviewed_and_hardened() -> None:
 def test_default_connection_runs_as_the_application_role() -> None:
     """Guards the test setup itself: with connection pooling, a stale pool could keep owner (BYPASSRLS) connections."""
     assert _rows("SELECT current_user") == [("ns_app",)]
+
+
+def test_api_schema_names_are_unique() -> None:
+    """OpenAPI components are keyed by class name: two schemas with one name silently overwrite each other in the
+    generated contract and client (found in the sales-hierarchy work: two MemberOut classes)."""
+    import importlib
+    import pkgutil
+
+    from ninja import Schema
+
+    import contexts
+
+    seen: dict[str, str] = {}
+    duplicates = []
+    for module_info in pkgutil.walk_packages(contexts.__path__, "contexts."):
+        if not module_info.name.endswith((".api", ".api.schemas", ".api.routes")):
+            continue
+        module = importlib.import_module(module_info.name)
+        for name, value in vars(module).items():
+            if isinstance(value, type) and issubclass(value, Schema) and value.__module__ == module.__name__:
+                origin = f"{value.__module__}.{name}"
+                if name in seen and seen[name] != origin:
+                    duplicates.append(f"{name}: {seen[name]} and {origin}")
+                seen.setdefault(name, origin)
+    assert duplicates == []

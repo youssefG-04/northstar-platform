@@ -30,5 +30,6 @@
 | [0026](ADR-0026-scheduler-and-gantt.md) | Scheduler, Gantt and calendar views (hybrid, free only); Gantt built (SVAR failed RTL) | Accepted |
 | [0027](ADR-0027-design-token-pipeline.md) | Design tokens with Style Dictionary; palette checker kept | Accepted |
 | [0028](ADR-0028-local-service-stand-ins.md) | Local and CI stand-ins: SeaweedFS (S3), ElasticMQ (SQS), ClamAV, Mailpit (SES) | Accepted |
+| [0029](ADR-0029-sales-hierarchy-and-hierarchical-scopes.md) | Sales hierarchy: organizational units, hierarchical scopes (T, D), separate reassign and export permissions | Accepted |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

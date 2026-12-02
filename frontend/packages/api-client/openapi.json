@@ -24,6 +24,28 @@
         "title": "ClassIn",
         "type": "object"
       },
+      "ColleagueOut": {
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          }
+        },
+        "required": ["member", "unit_id"],
+        "title": "ColleagueOut",
+        "type": "object"
+      },
       "CompanyIn": {
         "properties": {
           "account_manager_id": {
@@ -165,6 +187,16 @@
             "title": "Tax Id",
             "type": "string"
           },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -192,6 +224,7 @@
           "notes",
           "owner",
           "account_manager",
+          "team",
           "contacts_count",
           "version",
           "created_at",
@@ -579,6 +612,23 @@
         "title": "ContactPatch",
         "type": "object"
       },
+      "DelegationIn": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": ["membership_id", "ends_at"],
+        "title": "DelegationIn",
+        "type": "object"
+      },
       "FileOut": {
         "properties": {
           "content_type": {
@@ -822,6 +872,55 @@
         },
         "required": ["id", "expires_at"],
         "title": "InvitationOut",
+        "type": "object"
+      },
+      "LeaderIn": {
+        "properties": {
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          }
+        },
+        "required": ["membership_id"],
+        "title": "LeaderIn",
+        "type": "object"
+      },
+      "LeaderOut": {
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["lead", "delegate"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "member": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": ["id", "member", "kind", "starts_at", "ends_at"],
+        "title": "LeaderOut",
         "type": "object"
       },
       "MeOut": {
@@ -1153,6 +1252,44 @@
         "title": "OrganizationIn",
         "type": "object"
       },
+      "PersonOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "email"],
+        "title": "PersonOut",
+        "type": "object"
+      },
+      "PlaceIn": {
+        "properties": {
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "records": {
+            "default": "follow",
+            "enum": ["follow", "keep"],
+            "title": "Records",
+            "type": "string"
+          }
+        },
+        "required": ["membership_id"],
+        "title": "PlaceIn",
+        "type": "object"
+      },
       "PrivilegedGrantOut": {
         "properties": {
           "id": {
@@ -1200,6 +1337,39 @@
           }
         },
         "title": "ReadIn",
+        "type": "object"
+      },
+      "ReassignIn": {
+        "properties": {
+          "company_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Company Ids",
+            "type": "array"
+          },
+          "owner_id": {
+            "format": "uuid",
+            "title": "Owner Id",
+            "type": "string"
+          }
+        },
+        "required": ["company_ids", "owner_id"],
+        "title": "ReassignIn",
+        "type": "object"
+      },
+      "ReassignOut": {
+        "properties": {
+          "reassigned": {
+            "title": "Reassigned",
+            "type": "integer"
+          }
+        },
+        "required": ["reassigned"],
+        "title": "ReassignOut",
         "type": "object"
       },
       "RoleIn": {
@@ -1289,6 +1459,240 @@
         "title": "TransferIn",
         "type": "object"
       },
+      "UnitCountsOut": {
+        "properties": {
+          "client": {
+            "title": "Client",
+            "type": "integer"
+          },
+          "former": {
+            "title": "Former",
+            "type": "integer"
+          },
+          "prospect": {
+            "title": "Prospect",
+            "type": "integer"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": ["team", "prospect", "client", "former", "total"],
+        "title": "UnitCountsOut",
+        "type": "object"
+      },
+      "UnitIn": {
+        "properties": {
+          "function": {
+            "default": "",
+            "title": "Function",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name_ar": {
+            "default": "",
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "default": "",
+            "title": "Name En",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": ["kind"],
+        "title": "UnitIn",
+        "type": "object"
+      },
+      "UnitMemberOut": {
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": ["member", "since"],
+        "title": "UnitMemberOut",
+        "type": "object"
+      },
+      "UnitOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "function": {
+            "enum": ["", "sales"],
+            "title": "Function",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["department", "group", "team"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "leaders": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderOut"
+            },
+            "title": "Leaders",
+            "type": "array"
+          },
+          "members_count": {
+            "title": "Members Count",
+            "type": "integer"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "function",
+          "name_en",
+          "name_ar",
+          "parent_id",
+          "depth",
+          "archived",
+          "leaders",
+          "members_count",
+          "can_manage",
+          "full"
+        ],
+        "title": "UnitOut",
+        "type": "object"
+      },
+      "UnitPatch": {
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "name_ar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ar"
+          },
+          "name_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name En"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "title": "UnitPatch",
+        "type": "object"
+      },
+      "UnitRefOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/NameOut"
+          }
+        },
+        "required": ["id", "name"],
+        "title": "UnitRefOut",
+        "type": "object"
+      },
       "UploadTarget": {
         "properties": {
           "fields": {
@@ -1362,6 +1766,23 @@
                 }
               ],
               "title": "Filter[Owner Id]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[team_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Team Id]"
             }
           },
           {
@@ -1567,6 +1988,41 @@
           }
         ],
         "summary": "Import Companies",
+        "tags": ["crm"]
+      }
+    },
+    "/api/v1/companies/reassign": {
+      "post": {
+        "operationId": "contexts_crm_api_routes_reassign_companies",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReassignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReassignOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Reassign Companies",
         "tags": ["crm"]
       }
     },
@@ -2003,6 +2459,36 @@
           }
         ],
         "summary": "Update Contact",
+        "tags": ["crm"]
+      }
+    },
+    "/api/v1/crm/assignees": {
+      "get": {
+        "description": "People the caller may make owners of records: their teams' members and themselves (all staff for scope A).",
+        "operationId": "contexts_crm_api_routes_assignees",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Assignees",
         "tags": ["crm"]
       }
     },
@@ -2681,6 +3167,392 @@
         "tags": ["notifications"]
       }
     },
+    "/api/v1/org/leaderships/{leadership_id}": {
+      "delete": {
+        "operationId": "contexts_org_api_routes_end_leadership",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "leadership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Leadership Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "End Leadership",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/people": {
+      "get": {
+        "description": "Candidates for placements, leadership and delegation (one's own department; see views.people).",
+        "operationId": "contexts_org_api_routes_list_people",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ColleagueOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List People",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/units": {
+      "get": {
+        "operationId": "contexts_org_api_routes_list_units",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnitOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Units",
+        "tags": ["org"]
+      },
+      "post": {
+        "operationId": "contexts_org_api_routes_create_unit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Unit",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/units/{unit_id}": {
+      "patch": {
+        "operationId": "contexts_org_api_routes_update_unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Unit",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/units/{unit_id}/delegations": {
+      "post": {
+        "operationId": "contexts_org_api_routes_delegate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Delegate",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/units/{unit_id}/leaders": {
+      "post": {
+        "operationId": "contexts_org_api_routes_appoint_leader",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Appoint Leader",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/units/{unit_id}/members": {
+      "get": {
+        "operationId": "contexts_org_api_routes_list_members",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnitMemberOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Members",
+        "tags": ["org"]
+      },
+      "post": {
+        "operationId": "contexts_org_api_routes_place_member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Place Member",
+        "tags": ["org"]
+      }
+    },
+    "/api/v1/org/units/{unit_id}/members/{membership_id}": {
+      "delete": {
+        "operationId": "contexts_org_api_routes_remove_member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membership Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "records",
+            "required": false,
+            "schema": {
+              "default": "follow",
+              "enum": ["follow", "keep"],
+              "title": "Records",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Remove Member",
+        "tags": ["org"]
+      }
+    },
     "/api/v1/organizations": {
       "get": {
         "operationId": "contexts_iam_api_my_organizations",
@@ -2885,6 +3757,35 @@
         ],
         "summary": "List Role Templates",
         "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/sales/reports/clients": {
+      "get": {
+        "operationId": "contexts_crm_api_routes_clients_by_team",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnitCountsOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Clients By Team",
+        "tags": ["crm"]
       }
     },
     "/api/v1/session/leave-organization": {

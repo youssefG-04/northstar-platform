@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reassign Companies */
+        post: operations["contexts_crm_api_routes_reassign_companies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}": {
         parameters: {
             query?: never;
@@ -142,6 +159,26 @@ export interface paths {
         head?: never;
         /** Update Contact */
         patch: operations["contexts_crm_api_routes_update_contact"];
+        trace?: never;
+    };
+    "/api/v1/crm/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assignees
+         * @description People the caller may make owners of records: their teams' members and themselves (all staff for scope A).
+         */
+        get: operations["contexts_crm_api_routes_assignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/crm/import-template": {
@@ -453,6 +490,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/org/leaderships/{leadership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End Leadership */
+        delete: operations["contexts_org_api_routes_end_leadership"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List People
+         * @description Candidates for placements, leadership and delegation (one's own department; see views.people).
+         */
+        get: operations["contexts_org_api_routes_list_people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Units */
+        get: operations["contexts_org_api_routes_list_units"];
+        put?: never;
+        /** Create Unit */
+        post: operations["contexts_org_api_routes_create_unit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/units/{unit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Unit */
+        patch: operations["contexts_org_api_routes_update_unit"];
+        trace?: never;
+    };
+    "/api/v1/org/units/{unit_id}/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delegate */
+        post: operations["contexts_org_api_routes_delegate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/units/{unit_id}/leaders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Appoint Leader */
+        post: operations["contexts_org_api_routes_appoint_leader"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/units/{unit_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Members */
+        get: operations["contexts_org_api_routes_list_members"];
+        put?: never;
+        /** Place Member */
+        post: operations["contexts_org_api_routes_place_member"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/units/{unit_id}/members/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member */
+        delete: operations["contexts_org_api_routes_remove_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations": {
         parameters: {
             query?: never;
@@ -556,6 +734,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/reports/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clients By Team */
+        get: operations["contexts_crm_api_routes_clients_by_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session/leave-organization": {
         parameters: {
             query?: never;
@@ -609,6 +804,12 @@ export interface components {
         ClassIn: {
             /** Data Class */
             data_class: string;
+        };
+        /** ColleagueOut */
+        ColleagueOut: {
+            member: components["schemas"]["PersonOut"];
+            /** Unit Id */
+            unit_id: string | null;
         };
         /** CompanyIn */
         CompanyIn: {
@@ -689,6 +890,7 @@ export interface components {
             phone: string;
             /** Tax Id */
             tax_id: string;
+            team: components["schemas"]["UnitRefOut"] | null;
             /**
              * Updated At
              * Format: date-time
@@ -834,6 +1036,19 @@ export interface components {
             /** Preferred Channel */
             preferred_channel?: string | null;
         };
+        /** DelegationIn */
+        DelegationIn: {
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
         /** FileOut */
         FileOut: {
             /** Content Type */
@@ -961,6 +1176,35 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** LeaderIn */
+        LeaderIn: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+        };
+        /** LeaderOut */
+        LeaderOut: {
+            /** Ends At */
+            ends_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "lead" | "delegate";
+            member: components["schemas"]["PersonOut"];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
         };
         /** MeOut */
         MeOut: {
@@ -1119,6 +1363,32 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PersonOut */
+        PersonOut: {
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PlaceIn */
+        PlaceIn: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Records
+             * @default follow
+             * @enum {string}
+             */
+            records: "follow" | "keep";
+        };
         /** PrivilegedGrantOut */
         PrivilegedGrantOut: {
             /**
@@ -1150,6 +1420,21 @@ export interface components {
             all: boolean;
             /** Ids */
             ids?: string[];
+        };
+        /** ReassignIn */
+        ReassignIn: {
+            /** Company Ids */
+            company_ids: string[];
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+        };
+        /** ReassignOut */
+        ReassignOut: {
+            /** Reassigned */
+            reassigned: number;
         };
         /** RoleIn */
         RoleIn: {
@@ -1193,6 +1478,105 @@ export interface components {
              */
             membership_id: string;
         };
+        /** UnitCountsOut */
+        UnitCountsOut: {
+            /** Client */
+            client: number;
+            /** Former */
+            former: number;
+            /** Prospect */
+            prospect: number;
+            team: components["schemas"]["UnitRefOut"] | null;
+            /** Total */
+            total: number;
+        };
+        /** UnitIn */
+        UnitIn: {
+            /**
+             * Function
+             * @default
+             */
+            function: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /** UnitMemberOut */
+        UnitMemberOut: {
+            member: components["schemas"]["PersonOut"];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+        };
+        /** UnitOut */
+        UnitOut: {
+            /** Archived */
+            archived: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Depth */
+            depth: number;
+            /** Full */
+            full: boolean;
+            /**
+             * Function
+             * @enum {string}
+             */
+            function: "" | "sales";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "department" | "group" | "team";
+            /** Leaders */
+            leaders: components["schemas"]["LeaderOut"][];
+            /** Members Count */
+            members_count: number;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Parent Id */
+            parent_id: string | null;
+        };
+        /** UnitPatch */
+        UnitPatch: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Name Ar */
+            name_ar?: string | null;
+            /** Name En */
+            name_en?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /** UnitRefOut */
+        UnitRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            name: components["schemas"]["NameOut"];
+        };
         /** UploadTarget */
         UploadTarget: {
             /** Fields */
@@ -1217,6 +1601,7 @@ export interface operations {
                 q?: string;
                 "filter[lifecycle]"?: string;
                 "filter[owner_id]"?: string | null;
+                "filter[team_id]"?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -1316,6 +1701,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_routes_reassign_companies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReassignOut"];
                 };
             };
         };
@@ -1524,6 +1933,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactOut"];
+                };
+            };
+        };
+    };
+    contexts_crm_api_routes_assignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"][];
                 };
             };
         };
@@ -1938,6 +2367,237 @@ export interface operations {
             };
         };
     };
+    contexts_org_api_routes_end_leadership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leadership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_org_api_routes_list_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColleagueOut"][];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_list_units: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitOut"][];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_create_unit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitOut"];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_update_unit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitOut"];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_delegate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderOut"];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_appoint_leader: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaderIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderOut"];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_list_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitMemberOut"][];
+                };
+            };
+        };
+    };
+    contexts_org_api_routes_place_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_org_api_routes_remove_member: {
+        parameters: {
+            query?: {
+                records?: "follow" | "keep";
+            };
+            header?: never;
+            path: {
+                unit_id: string;
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     contexts_iam_api_my_organizations: {
         parameters: {
             query?: never;
@@ -2080,6 +2740,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleTemplateOut"][];
+                };
+            };
+        };
+    };
+    contexts_crm_api_routes_clients_by_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitCountsOut"][];
                 };
             };
         };

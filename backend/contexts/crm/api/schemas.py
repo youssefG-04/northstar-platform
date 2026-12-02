@@ -31,6 +31,11 @@ class MemberOut(Schema):
     email: str
 
 
+class UnitRefOut(Schema):
+    id: uuid.UUID
+    name: NameOut
+
+
 class CompanyOut(Schema):
     id: uuid.UUID
     name: NameOut
@@ -44,6 +49,7 @@ class CompanyOut(Schema):
     notes: str
     owner: MemberOut | None
     account_manager: MemberOut | None
+    team: UnitRefOut | None
     contacts_count: int
     version: int
     created_at: datetime
@@ -146,3 +152,20 @@ class ImportOut(Schema):
     committed: bool
     ignored_columns: list[str]
     errors: list[RowError]
+
+
+class ReassignIn(Schema):
+    company_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+    owner_id: uuid.UUID
+
+
+class ReassignOut(Schema):
+    reassigned: int
+
+
+class UnitCountsOut(Schema):
+    team: UnitRefOut | None
+    prospect: int
+    client: int
+    former: int
+    total: int

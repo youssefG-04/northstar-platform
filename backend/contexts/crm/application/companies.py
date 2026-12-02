@@ -10,6 +10,7 @@ from django.db import models
 
 from contexts.iam import directory
 from contexts.iam.policy import Actor, can, can_annotation, scope_filter
+from contexts.org.application import queries as org
 from kernel import audit, clock, outbox
 from kernel.pagination import InvalidCursor, keyset_page
 from kernel.problems import Problem
@@ -17,7 +18,7 @@ from kernel.problems import Problem
 from ..domain.normalize import search_key
 from ..domain.records import COMPANY_FIELDS, LIFECYCLES, CompanyData, FieldError, clean_company
 from ..infrastructure.models import Company
-from ..policies import MANAGE, READ
+from ..policies import MANAGE, READ, REASSIGN, REPORTS
 from .common import Member, check_version, duplicates, invalid, members, plain, save_unique
 
 UNSET: Any = object()
@@ -27,6 +28,12 @@ UNSET: Any = object()
 class Name:
     en: str
     ar: str
+
+
+@dataclass(frozen=True)
+class UnitView:
+    id: uuid.UUID
+    name: Name
 
 
 @dataclass(frozen=True)
@@ -43,6 +50,7 @@ class CompanyView:
     notes: str
     owner: Member | None
     account_manager: Member | None
+    team: UnitView | None
     contacts_count: int
     version: int
     created_at: datetime
@@ -59,6 +67,7 @@ def _annotated(actor: Actor) -> "models.QuerySet[Company]":
 
 def _views(companies: list[Company]) -> list[CompanyView]:
     people = members([c.owner_id for c in companies] + [c.account_manager_id for c in companies])
+    units = org.unit_refs(c.owning_unit_id for c in companies)
     return [
         CompanyView(
             id=c.id,
@@ -73,6 +82,11 @@ def _views(companies: list[Company]) -> list[CompanyView]:
             notes=c.notes,
             owner=people.get(c.owner_id),
             account_manager=people.get(c.account_manager_id) if c.account_manager_id else None,
+            team=(
+                UnitView(c.owning_unit_id, Name(units[c.owning_unit_id].name_en, units[c.owning_unit_id].name_ar))
+                if c.owning_unit_id in units
+                else None
+            ),
             contacts_count=getattr(c, "contacts_count", 0),
             version=c.version,
             created_at=c.created_at,
@@ -86,8 +100,17 @@ def _views(companies: list[Company]) -> list[CompanyView]:
 # queries ---------------------------------------------------------------------------------------------------------
 
 
-def filtered(actor: Actor, *, q: str = "", lifecycle: str = "", owner_id: uuid.UUID | None = None) -> Any:
+def filtered(
+    actor: Actor,
+    *,
+    q: str = "",
+    lifecycle: str = "",
+    owner_id: uuid.UUID | None = None,
+    unit_id: uuid.UUID | None = None,
+) -> Any:
     queryset = _annotated(actor)
+    if unit_id is not None:
+        queryset = queryset.filter(owning_unit_id=unit_id)  # narrows the caller's scope; never widens it
     if q.strip():
         queryset = queryset.filter(search_text__contains=search_key(q))
     if lifecycle:
@@ -105,11 +128,13 @@ def list_companies(
     q: str = "",
     lifecycle: str = "",
     owner_id: uuid.UUID | None = None,
+    unit_id: uuid.UUID | None = None,
     cursor: str | None = None,
     limit: int = 50,
 ) -> tuple[list[CompanyView], str | None]:
     try:
-        page = keyset_page(filtered(actor, q=q, lifecycle=lifecycle, owner_id=owner_id), cursor=cursor, limit=limit)
+        queryset = filtered(actor, q=q, lifecycle=lifecycle, owner_id=owner_id, unit_id=unit_id)
+        page = keyset_page(queryset, cursor=cursor, limit=limit)
     except (InvalidCursor, ValueError) as exc:
         raise Problem("validation.invalid", str(exc)) from exc
     return _views(page.items), page.next_cursor
@@ -134,6 +159,50 @@ def _people_errors(owner_id: uuid.UUID, account_manager_id: uuid.UUID | None) ->
     if account_manager_id and account_manager_id not in staff:
         errors.append(FieldError("account_manager_id", "invalid_member"))
     return errors
+
+
+@dataclass(frozen=True)
+class Assignable:
+    everyone: bool
+    ids: frozenset[uuid.UUID]
+
+    def allows(self, membership_id: uuid.UUID) -> bool:
+        return self.everyone or membership_id in self.ids
+
+
+def assignable(actor: Actor) -> Assignable:
+    """Whom the actor may make the owner of a record (ADR-0029): anyone (scope A); the people placed in the units
+    their leadership covers (T, D); otherwise only themselves."""
+    scopes = actor.scopes(REASSIGN)
+    if "A" in scopes:
+        return Assignable(True, frozenset())
+    ids = {actor.membership_id}
+    for scope in scopes & {"T", "D"}:
+        ids |= org.members_of(org.coverage(actor, scope).unit_ids)
+    return Assignable(False, frozenset(ids))
+
+
+def check_assignment(actor: Actor, owner_changed: bool, owner_id: uuid.UUID, manager_changed: bool) -> None:
+    """Changing who owns or manages a record is the separate `crm.reassign` permission (Salesforce's Transfer
+    Record); the new owner must be someone the actor may assign to (L-2)."""
+    if not (owner_changed or manager_changed):
+        return
+    if not actor.scopes(REASSIGN):
+        raise Problem("policy.forbidden", "Reassigning records needs the reassign permission.")
+    if owner_changed and not assignable(actor).allows(owner_id):
+        raise Problem("policy.forbidden", "The new owner is outside your teams.")
+
+
+def assignee_list(actor: Actor) -> list[Member]:
+    reach = assignable(actor)
+    ids = directory.all_active_staff() if reach.everyone else directory.active_staff(reach.ids)
+    people = members(ids)
+    return sorted(people.values(), key=lambda m: m.email)
+
+
+def stamp(company: Company) -> None:
+    """The owner's current home unit (ADR-0029): hierarchical scopes filter on it."""
+    company.owning_unit_id = org.home_units([company.owner_id]).get(company.owner_id)
 
 
 def default_assignment(actor: Actor) -> tuple[uuid.UUID, uuid.UUID | None]:
@@ -166,6 +235,7 @@ def create_company(
     default_owner, default_manager = default_assignment(actor)
     owner_id = owner_id or default_owner
     manager_id = default_manager if account_manager_id is UNSET else account_manager_id
+    check_assignment(actor, owner_id != default_owner, owner_id, manager_id != default_manager)
     errors += _people_errors(owner_id, manager_id)
     if errors or data is None:
         raise invalid(errors)
@@ -180,6 +250,7 @@ def create_company(
         updated_at=now,
     )
     _apply(company, data)
+    stamp(company)
     save_unique(company, force_insert=True)
     _in_scope_or_forbidden(actor, company)
     audit.record(
@@ -212,13 +283,17 @@ def update_company(
     data, errors = clean_company({f: before[f] for f in COMPANY_FIELDS} | dict(changes))
     new_owner = company.owner_id if owner_id is UNSET or owner_id is None else owner_id
     new_manager = company.account_manager_id if account_manager_id is UNSET else account_manager_id
+    check_assignment(actor, new_owner != company.owner_id, new_owner, new_manager != company.account_manager_id)
     errors += _people_errors(new_owner, new_manager)
     if errors or data is None:
         raise invalid(errors)
     if conflict := duplicates(actor, Company, data.duplicate_keys(), exclude=company.id):
         raise conflict
     _apply(company, data)
-    company.owner_id, company.account_manager_id = new_owner, new_manager
+    if new_owner != company.owner_id:
+        company.owner_id = new_owner
+        stamp(company)
+    company.account_manager_id = new_manager
     after = {f: getattr(company, f) for f in before}
     diff = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
     if not diff:
@@ -230,3 +305,76 @@ def update_company(
     audit.record("crm.company.updated", "company", company.id, plain(diff), actor_id=actor.identity_id)
     outbox.emit("crm.company_updated", {"company_id": str(company.id), "fields": sorted(diff)})
     return get_company(actor, company.id)
+
+
+MAX_BULK = 500
+
+
+def reassign_companies(actor: Actor, company_ids: list[uuid.UUID], owner_id: uuid.UUID) -> int:
+    """Hand a set of records to one owner, all or nothing (vacancies, team changes)."""
+    if not 1 <= len(set(company_ids)) <= MAX_BULK:
+        raise invalid([FieldError("company_ids", "invalid")])
+    wanted = set(company_ids)
+    rows = list(Company.objects.select_for_update().filter(scope_filter(actor, REASSIGN, Company), id__in=wanted))
+    if len(rows) != len(wanted):
+        raise Problem("not_found")  # one or more records are outside the caller's reach: nothing changes
+    check_assignment(actor, True, owner_id, False)
+    if _people_errors(owner_id, None):
+        raise invalid([FieldError("owner_id", "invalid_member")])
+    unit = org.home_units([owner_id]).get(owner_id)
+    now = clock.now()
+    changed = [c for c in rows if c.owner_id != owner_id]
+    for company in changed:
+        audit.record(
+            "crm.company.reassigned",
+            "company",
+            company.id,
+            plain({"owner_id": [company.owner_id, owner_id], "owning_unit_id": [company.owning_unit_id, unit]}),
+            actor_id=actor.identity_id,
+        )
+    Company.objects.filter(id__in=[c.id for c in changed]).update(
+        owner_id=owner_id, owning_unit_id=unit, version=models.F("version") + 1, updated_at=now
+    )
+    # Positive filter only: an organization-wide scope is an empty Q(), and exclude(Q()) does not mean "nothing".
+    kept = set(Company.objects.filter(scope_filter(actor, MANAGE, Company), id__in=wanted).values_list("id", flat=True))
+    if kept != wanted:
+        raise Problem("policy.forbidden", "The new owner is outside your teams.")
+    if changed:
+        outbox.emit("crm.companies_reassigned", {"count": len(changed), "owner_id": str(owner_id)})
+    return len(changed)
+
+
+def restamp_owner(membership_id: uuid.UUID, old_unit: uuid.UUID | None, new_unit: uuid.UUID | None) -> None:
+    """Hook for org moves with "records follow": the owner's records move with them, in the same transaction."""
+    Company.objects.filter(owner_id=membership_id, owning_unit_id=old_unit).update(owning_unit_id=new_unit)
+
+
+@dataclass(frozen=True)
+class UnitCounts:
+    team: UnitView | None
+    prospect: int
+    client: int
+    former: int
+    total: int
+
+
+def clients_by_unit(actor: Actor) -> list[UnitCounts]:
+    """Sales report: clients by owning team and stage, over exactly the rows the reports scope allows."""
+    rows = (
+        Company.objects.filter(scope_filter(actor, REPORTS, Company))
+        .values("owning_unit_id")
+        .annotate(
+            prospect=models.Count("id", filter=models.Q(lifecycle="prospect")),
+            client=models.Count("id", filter=models.Q(lifecycle="client")),
+            former=models.Count("id", filter=models.Q(lifecycle="former")),
+            total=models.Count("id"),
+        )
+        .order_by("owning_unit_id")
+    )
+    units = org.unit_refs(r["owning_unit_id"] for r in rows)
+    result = []
+    for r in rows:
+        ref = units.get(r["owning_unit_id"])
+        team = UnitView(ref.id, Name(ref.name_en, ref.name_ar)) if ref else None
+        result.append(UnitCounts(team, r["prospect"], r["client"], r["former"], r["total"]))
+    return result

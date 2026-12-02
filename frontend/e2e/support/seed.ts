@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '.auth');
 export const OWNER_STATE = join(AUTH_DIR, 'owner.json');
 export const SALES_STATE = join(AUTH_DIR, 'sales.json');
+export const ADMIN_STATE = join(AUTH_DIR, 'admin.json');
 
 export interface Seed {
   password: string;
   owner: { email: string; totp_secret: string; recovery_codes: string[] };
   member: { email: string };
   sales: { email: string };
+  admin: { email: string; totp_secret: string };
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };
 }
