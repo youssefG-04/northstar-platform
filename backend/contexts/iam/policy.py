@@ -101,9 +101,15 @@ _SCOPE_RESOLVERS: dict[tuple[str, str], ScopeResolver] = {}
 _OBJECT_CHECKS: dict[tuple[str, str], Callable[[Actor, Any], bool]] = {}
 
 
-def register_scope(model: type[models.Model], scope: str, resolver: ScopeResolver) -> None:
-    """Modules teach the policy how a scope (D, T, P, C, O...) filters their model, as a SQL expression (R-5)."""
-    _SCOPE_RESOLVERS[(model._meta.label_lower, scope)] = resolver
+def register_scope(model: type[models.Model] | str, scope: str, resolver: ScopeResolver) -> None:
+    """Modules teach the policy how a scope (D, T, P, C, O...) filters their model, as a SQL expression (R-5).
+
+    A context that defines a scope for another context's model (delivery's P, "assigned projects") names it by its
+    label ("crm.company"), so it need not import that context's persistence. Each pair has exactly one owner."""
+    key = (model.lower() if isinstance(model, str) else model._meta.label_lower, scope)
+    if key in _SCOPE_RESOLVERS:
+        raise ValueError(f"Scope {scope} of {key[0]} is already defined.")
+    _SCOPE_RESOLVERS[key] = resolver
 
 
 def scope_filter(actor: Actor, permission: str, model: type[models.Model]) -> models.Q:

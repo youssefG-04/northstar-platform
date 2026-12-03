@@ -21,6 +21,9 @@ interface NavItem {
     | '/leads'
     | '/proposals'
     | '/agreements'
+    | '/projects'
+    | '/tasks'
+    | '/campaigns'
     | '/people'
     | '/approvals'
     | '/leave'
@@ -32,6 +35,7 @@ interface NavItem {
     | '/settings/people'
     | '/settings/calendar'
     | '/settings/approvals'
+    | '/settings/delivery'
     | '/settings/members';
   label: MessageKey;
   icon: IconName;
@@ -48,6 +52,9 @@ const NAV: NavItem[] = [
     icon: 'calendar',
     permission: ['people.leave:request', 'people.leave:approve'],
   },
+  { to: '/tasks', label: 'shell.nav.tasks', icon: 'check', permission: 'delivery.tasks:read' },
+  { to: '/projects', label: 'shell.nav.projects', icon: 'briefcase', permission: 'delivery.projects:read' },
+  { to: '/campaigns', label: 'shell.nav.campaigns', icon: 'globe', permission: 'delivery.projects:read' },
   { to: '/clients', label: 'shell.nav.clients', icon: 'building', permission: 'crm.companies:read' },
   { to: '/pipeline', label: 'shell.nav.pipeline', icon: 'kanban', permission: 'crm.pipeline:read' },
   { to: '/leads', label: 'shell.nav.leads', icon: 'target', permission: 'crm.pipeline:read' },
@@ -61,6 +68,12 @@ const NAV: NavItem[] = [
   { to: '/settings/structure', label: 'shell.nav.structure', icon: 'network', permission: 'people.structure:manage' },
   { to: '/settings/people', label: 'shell.nav.peopleSettings', icon: 'settings', permission: 'people.profiles:manage' },
   { to: '/settings/calendar', label: 'shell.nav.calendar', icon: 'settings', permission: 'org.settings:manage' },
+  {
+    to: '/settings/delivery',
+    label: 'shell.nav.deliverySettings',
+    icon: 'settings',
+    permission: ['delivery.projects:manage', 'org.settings:manage'],
+  },
   { to: '/settings/approvals', label: 'shell.nav.chains', icon: 'settings', permission: 'org.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
@@ -239,12 +252,12 @@ export function AppShell() {
       <div className="flex">
         {/* The column spans the page height (background and border); the navigation inside stays in view. */}
         <div className="hidden w-60 shrink-0 border-e border-line bg-surface md:block">
-          <nav aria-label={t('shell.nav.label')} className="sticky top-14 h-[calc(100dvh-3.5rem)] p-3">
+          <nav aria-label={t('shell.nav.label')} className="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-y-auto p-3">
             <Navigation />
           </nav>
         </div>
         <Drawer open={drawer} onOpenChange={setDrawer} title={t('shell.nav.label')}>
-          <nav aria-label={t('shell.nav.label')}>
+          <nav aria-label={t('shell.nav.label')} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
             <Navigation onNavigate={() => setDrawer(false)} />
           </nav>
         </Drawer>

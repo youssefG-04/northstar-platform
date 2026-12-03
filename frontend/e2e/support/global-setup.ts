@@ -4,7 +4,7 @@
  */
 import { request, type FullConfig } from '@playwright/test';
 
-import { ADMIN_STATE, HR_STATE, OWNER_STATE, SALES_STATE, seed } from './seed';
+import { ADMIN_STATE, HR_STATE, OWNER_STATE, PM_STATE, SALES_STATE, seed } from './seed';
 import { totp } from './totp';
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
@@ -70,4 +70,17 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   if (hrBind.status() !== 200) throw new Error(`HR binding failed: ${hrBind.status()}`);
   await hr.storageState({ path: HR_STATE });
   await hr.dispose();
+
+  // The Delta Studio project manager creates projects and deliverables in tests (password only).
+  const pm = await request.newContext(baseURL ? { baseURL } : {});
+  const pmCsrf = async () => (await pm.storageState()).cookies.find((c) => c.name === 'csrftoken')?.value ?? '';
+  const pmPost = async (url: string, body: unknown) =>
+    pm.post(url, { data: body, headers: { 'X-CSRFToken': await pmCsrf(), 'Content-Type': 'application/json' } });
+  await pm.get('/_allauth/browser/v1/auth/session');
+  const pmLogin = await pmPost('/_allauth/browser/v1/auth/login', { email: data.pm.email, password: data.password });
+  if (pmLogin.status() !== 200) throw new Error(`PM login failed: ${pmLogin.status()} ${await pmLogin.text()}`);
+  const pmBind = await pmPost('/api/v1/session/organization', { organization_id: data.organizations.delta });
+  if (pmBind.status() !== 200) throw new Error(`PM binding failed: ${pmBind.status()}`);
+  await pm.storageState({ path: PM_STATE });
+  await pm.dispose();
 }

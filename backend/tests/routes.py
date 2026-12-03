@@ -112,6 +112,18 @@ def _random_future(days_from: int = 500) -> str:
     return (clock.now().date() + timedelta(days=days_from + uuid.uuid4().int % 20_000)).isoformat()
 
 
+def _project(w: World) -> dict[str, str]:
+    return {"project_id": str(w.project_id)}
+
+
+def _task(w: World) -> dict[str, str]:
+    return {"task_id": str(w.task_id)}
+
+
+def _deliverable(w: World) -> dict[str, str]:
+    return {"deliverable_id": str(w.deliverable_id)}
+
+
 ROUTES: dict[tuple[str, str], Case] = {
     # identity and session
     ("GET", "/api/v1/me"): Case(),
@@ -578,6 +590,116 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("POST", "/api/v1/leave/adjustments/{membership_id}"): Case(
         _person,
         body=lambda w: {"leave_type_id": str(w.leave_type_id), "year": 2026, "units": "1", "note": "Correction"},
+        cross_tenant_status=404,
+    ),
+    # S1.5a delivery
+    ("GET", "/api/v1/project-templates"): Case(),
+    ("POST", "/api/v1/project-templates"): Case(body=lambda w: {"name_en": "Retainer", "phases": []}),
+    ("PUT", "/api/v1/project-templates/{template_id}"): Case(
+        lambda w: {"template_id": str(w.project_template_id)},
+        body=lambda w: {"name_en": "Launch"},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/projects"): Case(),
+    ("POST", "/api/v1/projects"): Case(body=lambda w: {"name": "Internal tools", "start_date": "2027-01-03"}),
+    ("GET", "/api/v1/projects/{project_id}"): Case(_project, cross_tenant_status=404),
+    ("PATCH", "/api/v1/projects/{project_id}"): Case(
+        _project, body=lambda w: {"description": "Brief"}, headers=_version_1, cross_tenant_status=404
+    ),
+    # the world's project still has open work, so closing it is refused (L-12); tests/test_delivery.py closes one
+    ("POST", "/api/v1/projects/{project_id}/close"): Case(
+        _project, headers=_version_1, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/projects/{project_id}/members"): Case(
+        _project, body=lambda w: {"membership_id": str(w.member_membership_id)}, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/projects/{project_id}/members/{membership_id}"): Case(
+        lambda w: {"project_id": str(w.project_id), "membership_id": str(w.co_owner_membership_id)},
+        cross_tenant_status=404,
+    ),
+    ("PUT", "/api/v1/projects/{project_id}/budget"): Case(
+        _project,
+        body=lambda w: {"lines": [{"job_role_id": str(w.job_role_id), "minutes": 600}]},
+        cross_tenant_status=404,
+    ),
+    ("POST", "/api/v1/projects/{project_id}/milestones"): Case(
+        _project, body=lambda w: {"title": "Beta", "due_date": "2027-06-01"}, cross_tenant_status=404
+    ),
+    ("PATCH", "/api/v1/projects/{project_id}/milestones/{milestone_id}"): Case(
+        lambda w: {"project_id": str(w.project_id), "milestone_id": str(w.milestone_id)},
+        body=lambda w: {"done": True},
+        cross_tenant_status=404,
+    ),
+    ("POST", "/api/v1/projects/{project_id}/risks"): Case(
+        _project,
+        body=lambda w: {"title": "Budget overrun", "owner_id": str(w.owner_membership_id)},
+        cross_tenant_status=404,
+    ),
+    ("PATCH", "/api/v1/projects/{project_id}/risks/{risk_id}"): Case(
+        lambda w: {"project_id": str(w.project_id), "risk_id": str(w.risk_id)},
+        body=lambda w: {"mitigation": "Review early"},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/delivery/people"): Case(),
+    ("GET", "/api/v1/tasks"): Case(),
+    ("GET", "/api/v1/tasks/board"): Case(),
+    ("POST", "/api/v1/tasks"): Case(
+        body=lambda w: {"project_id": str(w.project_id), "title": "Extra round"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/tasks/{task_id}"): Case(_task, cross_tenant_status=404),
+    ("PATCH", "/api/v1/tasks/{task_id}"): Case(
+        _task, body=lambda w: {"description": "Use the new palette"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/tasks/{task_id}/status"): Case(
+        _task, body=lambda w: {"status": "in_progress"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/tasks/{task_id}/dependencies"): Case(
+        _task, body=lambda w: {"depends_on": str(w.second_task_id)}, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/tasks/{task_id}/dependencies/{depends_on}"): Case(
+        lambda w: {"task_id": str(w.task_id), "depends_on": str(w.second_task_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/deliverable-types"): Case(),
+    ("POST", "/api/v1/deliverable-types"): Case(body=lambda w: {"name_en": "Video", "fields": []}),
+    ("PUT", "/api/v1/deliverable-types/{type_id}"): Case(
+        lambda w: {"type_id": str(w.deliverable_type_id)},
+        body=lambda w: {"name_en": "Social post"},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/deliverables"): Case(),
+    ("POST", "/api/v1/projects/{project_id}/deliverables"): Case(
+        _project,
+        body=lambda w: {
+            "deliverable_type_id": str(w.deliverable_type_id),
+            "title": "Story",
+            "values": {"caption": "x"},
+        },
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/deliverables/{deliverable_id}"): Case(_deliverable, cross_tenant_status=404),
+    ("PATCH", "/api/v1/deliverables/{deliverable_id}"): Case(
+        _deliverable, body=lambda w: {"title": "Hero post, final"}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/deliverables/{deliverable_id}/submit"): Case(
+        _deliverable,
+        body=lambda w: {"link": "https://assets.example.test/hero"},
+        headers=_version_1,
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/campaigns"): Case(),
+    ("POST", "/api/v1/campaigns"): Case(
+        body=lambda w: {
+            "company_id": str(w.client_id),
+            "name": "Summer",
+            "start_date": "2027-06-01",
+            "end_date": "2027-07-01",
+        },
+        cross_tenant_status=404,
+    ),
+    ("PATCH", "/api/v1/campaigns/{campaign_id}"): Case(
+        lambda w: {"campaign_id": str(w.campaign_id)},
+        body=lambda w: {"objective": "Awareness"},
+        headers=_version_1,
         cross_tenant_status=404,
     ),
     # test-only tenant module (S0.3)

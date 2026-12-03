@@ -7,6 +7,7 @@ export const OWNER_STATE = join(AUTH_DIR, 'owner.json');
 export const SALES_STATE = join(AUTH_DIR, 'sales.json');
 export const ADMIN_STATE = join(AUTH_DIR, 'admin.json');
 export const HR_STATE = join(AUTH_DIR, 'hr.json');
+export const PM_STATE = join(AUTH_DIR, 'pm.json');
 
 export interface Seed {
   password: string;
@@ -15,6 +16,7 @@ export interface Seed {
   sales: { email: string };
   admin: { email: string; totp_secret: string };
   hr: { email: string; totp_secret: string };
+  pm: { email: string };
   people: { delta_rep: string; nile_designer: string };
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };

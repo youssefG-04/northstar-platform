@@ -38,3 +38,15 @@ enforced:
   - N-13
   - N-14
   - SOD-1
+  # S1.5a Delivery: projects, tasks, deliverables, campaigns (backend/tests/test_delivery.py). D-8 (time) is S1.6.
+  - L-11
+  - L-12
+  - D-1
+  - D-2
+  - D-3
+  - D-4
+  - D-5
+  - D-6
+  - D-7
+  - D-9
+  - D-10

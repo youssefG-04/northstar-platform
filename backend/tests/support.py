@@ -39,6 +39,20 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "delivery_campaign",
+    "delivery_deliverableversion",
+    "delivery_deliverable",
+    "delivery_deliverabletype",
+    "delivery_taskdependency",
+    "delivery_taskskill",
+    "delivery_task",
+    "delivery_risk",
+    "delivery_milestone",
+    "delivery_phase",
+    "delivery_budgetline",
+    "delivery_projectmember",
+    "delivery_project",
+    "delivery_projecttemplate",
     "approvals_approvalstep",
     "approvals_approvalrequest",
     "approvals_approvalpolicy",
@@ -183,6 +197,18 @@ class World:
     leave_type_id: uuid.UUID
     leave_request_id: uuid.UUID
     leave_approval_id: uuid.UUID
+    # S1.5a delivery: a billable project on the approved agreement (from a template, the owner manages it, the team
+    # member works on it), two tasks (the first assigned to the member), a risk, a deliverable and a campaign
+    client_id: uuid.UUID
+    project_template_id: uuid.UUID
+    deliverable_type_id: uuid.UUID
+    project_id: uuid.UUID
+    milestone_id: uuid.UUID
+    risk_id: uuid.UUID
+    task_id: uuid.UUID
+    second_task_id: uuid.UUID
+    deliverable_id: uuid.UUID
+    campaign_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -252,6 +278,7 @@ def build_world(name: str) -> World:
         commercial = _commercial(actor, co_owner_id, marker)
         people = _people(actor, marker)
         people |= _leave(member_id)
+        delivery = _delivery(actor, member_id, commercial, marker)
     assert pending.request_id is not None
     return World(
         org,
@@ -282,6 +309,7 @@ def build_world(name: str) -> World:
         field.id,
         **commercial,
         **people,
+        **delivery,
     )
 
 
@@ -330,6 +358,53 @@ def _people(actor: Any, marker: str) -> dict[str, Any]:
             "holiday_id": holiday.id}  # fmt: skip
 
 
+def _delivery(actor: Any, member_id: uuid.UUID, commercial: dict[str, Any], marker: str) -> dict[str, Any]:
+    from datetime import timedelta
+
+    from contexts.delivery.application import campaigns, deliverables, projects, tasks
+    from kernel import clock
+
+    role = str(commercial["job_role_id"])
+    template = projects.save_template(
+        actor, None,
+        {"name_en": f"Launch {marker}", "phases": [{"name_en": "Plan", "tasks": [
+            {"title_en": "Kickoff", "offset_days": 0, "duration_days": 2, "estimate_minutes": 120, "job_role_id": role},
+        ]}], "milestones": [{"title_en": "Go live", "offset_days": 20}]},
+    )  # fmt: skip
+    dtype = deliverables.save_type(
+        actor, None, {"name_en": f"Social post {marker}",
+                      "fields": [{"key": "caption", "label_en": "Caption", "kind": "text", "required": True}]},
+    )  # fmt: skip
+    today = clock.now().date()
+    project = projects.create_project(
+        actor, {"name": f"Launch {marker}", "company_id": str(commercial["client_id"]),
+                "agreement_id": str(commercial["agreement_id"]), "template_id": str(template.id),
+                "start_date": today.isoformat()},
+    )  # fmt: skip
+    projects.add_member(actor, project.id, member_id, "Designer")
+    task = tasks.create_task(
+        actor, {"project_id": str(project.id), "title": f"Hero visual {marker}", "assignee_id": str(member_id),
+                "estimate_minutes": 240, "job_role_id": role},
+    )  # fmt: skip
+    second = tasks.create_task(actor, {"project_id": str(project.id), "title": f"Copy review {marker}"})
+    view = projects.save_risk(actor, project.id, None, {"title": "Late assets", "severity": "high",
+                                                        "owner_id": str(project.manager_id)})  # fmt: skip
+    deliverable = deliverables.create_deliverable(
+        actor, project.id, {"deliverable_type_id": str(dtype.id), "title": f"Hero post {marker}",
+                            "task_id": str(task.id), "contributor_id": str(member_id), "values": {"caption": "Hi"}},
+    )  # fmt: skip
+    campaign = campaigns.create_campaign(
+        actor, {"company_id": str(commercial["client_id"]), "project_id": str(project.id), "name": f"Eid {marker}",
+                "channels": ["meta"], "start_date": today.isoformat(),
+                "end_date": (today + timedelta(days=30)).isoformat()},
+    )  # fmt: skip
+    return {
+        "project_template_id": template.id, "deliverable_type_id": dtype.id, "project_id": project.id,
+        "milestone_id": view.milestones[0].id, "risk_id": view.risks[0].id, "task_id": task.id,
+        "second_task_id": second.id, "deliverable_id": deliverable.id, "campaign_id": campaign.id,
+    }  # fmt: skip
+
+
 def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, Any]:
     """Commercial records for one world, created through the use cases (inside the tenant context). They use their
     own client, because converting an opportunity makes its company a client (a new company version)."""
@@ -374,7 +449,7 @@ def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, An
     return {
         "legal_entity_id": entity.id, "tax_code_id": vat.id, "job_role_id": role.id, "service_id": service.id,
         "rate_card_id": card.id, "proposal_id": proposal.id, "agreement_id": agreement.id,
-        "change_order_id": change.id,
+        "change_order_id": change.id, "client_id": company_id,
     }  # fmt: skip
 
 

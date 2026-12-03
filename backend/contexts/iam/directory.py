@@ -63,3 +63,17 @@ def holders_of_role(role_key: str) -> set[uuid.UUID]:
             membership__type=Membership.Type.STAFF,
         ).values_list("membership_id", flat=True)
     )  # fmt: skip
+
+
+def holders_of_permission(permission: str, ids: Iterable[uuid.UUID] | None = None) -> set[uuid.UUID]:
+    """Active staff whose roles grant a permission at any scope, optionally among the given memberships (a project's
+    manager must be able to manage projects)."""
+    from .models import RoleTemplateGrant
+
+    templates = RoleTemplateGrant.objects.filter(permission=permission).values("template_id")
+    rows = MembershipRole.objects.filter(
+        template_id__in=templates, membership__status=Membership.Status.ACTIVE, membership__type=Membership.Type.STAFF
+    )
+    if ids is not None:
+        rows = rows.filter(membership_id__in=set(ids))
+    return set(rows.values_list("membership_id", flat=True))

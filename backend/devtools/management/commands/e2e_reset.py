@@ -335,6 +335,95 @@ def seed_delta_commercial(organization_id: Any, owner: Membership, rep: Membersh
     return {"accept_token": token, "draft_opportunity": str(second.id)}
 
 
+def _delivery_setup(actor: Any) -> tuple[Any, Any]:
+    """A launch template (phases with tasks by role, a milestone) and a social post type with a required caption."""
+    from contexts.commercial.application import catalogue
+    from contexts.delivery.application import deliverables, projects
+
+    roles = {r.name_en: str(r.id) for r in catalogue.list_job_roles()}
+    template = projects.save_template(actor, None, {
+        "name_en": "Social campaign launch", "name_ar": "إطلاق حملة على التواصل الاجتماعي",
+        "phases": [
+            {"name_en": "Plan", "name_ar": "التخطيط", "tasks": [
+                {"title_en": "Kickoff and brief", "title_ar": "اجتماع البدء والموجز", "offset_days": 0,
+                 "duration_days": 2, "estimate_minutes": 180, "job_role_id": roles.get("Designer")},
+            ]},
+            {"name_en": "Produce", "name_ar": "الإنتاج", "tasks": [
+                {"title_en": "Design posts", "title_ar": "تصميم المنشورات", "offset_days": 2, "duration_days": 8,
+                 "estimate_minutes": 1200, "job_role_id": roles.get("Designer")},
+                {"title_en": "Edit launch video", "title_ar": "مونتاج فيديو الإطلاق", "offset_days": 4,
+                 "duration_days": 6, "estimate_minutes": 960, "job_role_id": roles.get("Video editor")},
+            ]},
+        ],
+        "milestones": [{"title_en": "Go live", "title_ar": "الإطلاق", "offset_days": 20}],
+    })  # fmt: skip
+    post = deliverables.save_type(actor, None, {
+        "name_en": "Social post", "name_ar": "منشور تواصل اجتماعي",
+        "fields": [
+            {"key": "caption", "label_en": "Caption", "label_ar": "النص المرافق", "kind": "long_text",
+             "required": True},
+            {"key": "platform", "label_en": "Platform", "label_ar": "المنصة", "kind": "choice", "required": True,
+             "choices": ["Instagram", "TikTok", "Facebook"]},
+            {"key": "publish_on", "label_en": "Publish on", "label_ar": "تاريخ النشر", "kind": "date"},
+        ],
+    })  # fmt: skip
+    return template, post
+
+
+def seed_delivery(organization_id: Any, owner: Membership, colleagues: list[Membership], client_id: Any) -> None:
+    """Nile Creative (baselines): the Ramadan launch for Nile Foods from the template, with its team, the design
+    work in progress, a budget, a risk, a deliverable and the campaign."""
+    from datetime import UTC, datetime
+
+    from contexts.commercial.application import catalogue
+    from contexts.delivery.application import campaigns, deliverables, projects, tasks
+    from kernel import clock
+
+    designer, lead_design, editor = colleagues[9], colleagues[5], colleagues[7]
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        template, post = _delivery_setup(actor)
+        project = projects.create_project(actor, {
+            "name": "Ramadan launch", "company_id": str(client_id), "template_id": str(template.id),
+            "start_date": "2026-11-15", "description": "Posts and a launch film for Nile Foods' Ramadan range.",
+        })  # fmt: skip
+        for person, responsibility in ((lead_design, "Creative lead"), (designer, "Designer"), (editor, "Editor")):
+            projects.add_member(actor, project.id, person.id, responsibility)
+        work = {t.title: t for t in tasks.list_tasks(actor, project_id=project.id)}
+        design = tasks.update_task(actor, work["Design posts"].id, {"assignee_id": str(designer.id)},
+                                   lock=work["Design posts"].version)  # fmt: skip
+        tasks.set_status(actor, design.id, "in_progress", lock=design.version)
+        video = work["Edit launch video"]
+        tasks.update_task(actor, video.id, {"assignee_id": str(editor.id)}, lock=video.version)
+        roles = {r.name_en: str(r.id) for r in catalogue.list_job_roles()}
+        projects.set_budget(actor, project.id, [{"job_role_id": roles["Designer"], "minutes": 1800},
+                                                {"job_role_id": roles["Video editor"], "minutes": 960}])  # fmt: skip
+        projects.save_risk(actor, project.id, None, {
+            "title": "Late product photos from the client", "severity": "high", "owner_id": str(lead_design.id),
+            "mitigation": "Shoot stand-in photos in week one.",
+        })  # fmt: skip
+        deliverables.create_deliverable(actor, project.id, {
+            "deliverable_type_id": str(post.id), "title": "Ramadan countdown post", "task_id": str(design.id),
+            "contributor_id": str(designer.id),
+            "values": {"caption": "Thirty days of taste.", "platform": "Instagram", "publish_on": "2027-02-17"},
+        })  # fmt: skip
+        campaigns.create_campaign(actor, {
+            "company_id": str(client_id), "project_id": str(project.id), "name": "Ramadan 2027",
+            "channels": ["Meta", "TikTok"], "objective": "Awareness", "start_date": "2027-02-15",
+            "end_date": "2027-04-15", "status": "planned", "media_budget_minor": 25_000_000, "currency": "EGP",
+        })  # fmt: skip
+
+
+def seed_delta_delivery(organization_id: Any, owner: Membership) -> None:
+    """Delta Studio (tests change data here): the same template and deliverable type, for the project manager."""
+    from datetime import UTC, datetime
+
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        _delivery_setup(load_actor(owner, mfa_enabled=True))
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e database (development only)."
 
@@ -394,6 +483,9 @@ class Command(BaseCommand):
         TOTP.activate(delta_hr, HR_TOTP_SECRET)
         hr_member = member(delta.id, delta_hr, "hr_manager")  # edits Delta profiles in tests (personal data, PERS)
         seed_leave(nile.id, colleagues[5])  # colleague06, the Design lead
+        seed_delivery(nile.id, nile_owner, colleagues, crm["Nile Foods"])
+        seed_delta_delivery(delta.id, delta_owner)
+        member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects in tests
         with tenant_context(delta.id):  # Delta HR is the rep's line manager: the first step of the rep's leave chain
             from contexts.people.application.profiles import ensure_profiles
             from contexts.people.models import EmployeeProfile
@@ -408,6 +500,7 @@ class Command(BaseCommand):
             "sales": {"email": "sales@e2e.test"},
             "admin": {"email": "admin@e2e.test", "totp_secret": ADMIN_TOTP_SECRET},
             "hr": {"email": "hr@e2e.test", "totp_secret": HR_TOTP_SECRET},
+            "pm": {"email": "pm@e2e.test"},
             "people": {"delta_rep": str(delta_rep.id), "nile_designer": str(colleagues[9].id)},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
             "companies": {"nile_foods": crm["Nile Foods"]},

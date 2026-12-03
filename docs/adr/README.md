@@ -34,5 +34,6 @@
 | [0030](ADR-0030-pdf-rendering.md) | PDF rendering: WeasyPrint in the kernel, bundled Noto fonts, R-6 template rules | Accepted |
 | [0031](ADR-0031-field-level-encryption.md) | Field-level encryption of national ID and passport numbers: AES-GCM key ring outside the database, row-bound ciphertexts, blind index for duplicates | Accepted |
 | [0032](ADR-0032-approvals-engine.md) | One approvals engine for every context: versioned rule-based chains, version-bound decisions, SOD-1 with a database backstop, one inbox | Accepted |
+| [0033](ADR-0033-delivery-context.md) | The delivery context: scope P owned by delivery and registered by model label (one owner per scope), quality and review approvals on the engine, project administration as a relation, staffing list | Proposed |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

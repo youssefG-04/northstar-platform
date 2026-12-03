@@ -37,6 +37,17 @@ const DYNAMIC_PREFIXES = [
   'settings.outcome.',
   'settings.entity.',
   'settings.kind.',
+  'task.status.',
+  'task.priority.',
+  'project.status.',
+  'project.tab.',
+  'deliverable.status.',
+  'deliverables.decision.',
+  'campaign.status.',
+  'risk.severity.',
+  'fieldKind.',
+  'tasks.view.',
+  'tasks.moveTo.',
 ];
 const problems = [];
 const keys = new Set([...Object.keys(en), ...Object.keys(ar)]);

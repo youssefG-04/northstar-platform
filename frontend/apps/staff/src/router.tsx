@@ -200,6 +200,41 @@ const approvalSettings = createRoute({
   path: '/settings/approvals',
   component: lazyRouteComponent(() => import('./pages/settings/approvals'), 'ApprovalSettingsPage'),
 });
+const projects = createRoute({
+  getParentRoute: () => app,
+  path: '/projects',
+  component: lazyRouteComponent(() => import('./pages/delivery/projects'), 'ProjectsPage'),
+});
+const project = createRoute({
+  getParentRoute: () => app,
+  path: '/projects/$projectId',
+  component: lazyRouteComponent(() => import('./pages/delivery/projects'), 'ProjectPage'),
+});
+const tasks = createRoute({
+  getParentRoute: () => app,
+  path: '/tasks',
+  component: lazyRouteComponent(() => import('./pages/delivery/tasks'), 'TasksPage'),
+});
+const task = createRoute({
+  getParentRoute: () => app,
+  path: '/tasks/$taskId',
+  component: lazyRouteComponent(() => import('./pages/delivery/tasks'), 'TaskPage'),
+});
+const deliverable = createRoute({
+  getParentRoute: () => app,
+  path: '/deliverables/$deliverableId',
+  component: lazyRouteComponent(() => import('./pages/delivery/deliverables'), 'DeliverablePage'),
+});
+const campaigns = createRoute({
+  getParentRoute: () => app,
+  path: '/campaigns',
+  component: lazyRouteComponent(() => import('./pages/delivery/campaigns'), 'CampaignsPage'),
+});
+const deliverySettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/delivery',
+  component: lazyRouteComponent(() => import('./pages/settings/delivery'), 'DeliverySettingsPage'),
+});
 // The client's decision link (no sign-in; S1.4 until the client portal).
 const decide = createRoute({
   getParentRoute: () => publicLayout,
@@ -230,6 +265,13 @@ const routeTree = root.addChildren([
     proposal,
     agreements,
     agreement,
+    projects,
+    project,
+    tasks,
+    task,
+    deliverable,
+    campaigns,
+    deliverySettings,
     peopleDirectory,
     person,
     approvalsInbox,

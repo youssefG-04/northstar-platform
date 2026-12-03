@@ -810,3 +810,9 @@ def apply_change_order(actor: Actor, change_order_id: uuid.UUID, *, lock: int | 
                  actor_id=actor.identity_id)  # fmt: skip
     outbox.emit("commercial.agreement_changed", {"agreement_id": str(a.id), "version": new.number})
     return get_agreement(actor, a.id)
+
+
+def status_of(agreement_id: uuid.UUID) -> tuple[str, uuid.UUID] | None:
+    """For delivery's L-11 check: the agreement's status and client (None when unknown in this organization)."""
+    row = Agreement.objects.filter(id=agreement_id).values_list("status", "company_id").first()
+    return (row[0], row[1]) if row else None

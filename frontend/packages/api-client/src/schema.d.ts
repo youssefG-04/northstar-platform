@@ -327,6 +327,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Campaigns */
+        get: operations["contexts_delivery_api_routes_list_campaigns"];
+        put?: never;
+        /** Create Campaign */
+        post: operations["contexts_delivery_api_routes_create_campaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Campaign
+         * @description D-10: an active campaign past its end date needs an extension reason.
+         */
+        patch: operations["contexts_delivery_api_routes_update_campaign"];
+        trace?: never;
+    };
     "/api/v1/change-orders/{change_order_id}": {
         parameters: {
             query?: never;
@@ -938,6 +976,116 @@ export interface paths {
         head?: never;
         /** Update Source */
         patch: operations["contexts_crm_api_sales_routes_update_source"];
+        trace?: never;
+    };
+    "/api/v1/deliverable-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deliverable Types */
+        get: operations["contexts_delivery_api_routes_list_deliverable_types"];
+        put?: never;
+        /** Create Deliverable Type */
+        post: operations["contexts_delivery_api_routes_create_deliverable_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverable-types/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Deliverable Type */
+        put: operations["contexts_delivery_api_routes_update_deliverable_type"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deliverables */
+        get: operations["contexts_delivery_api_routes_list_deliverables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables/{deliverable_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deliverable */
+        get: operations["contexts_delivery_api_routes_get_deliverable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Deliverable */
+        patch: operations["contexts_delivery_api_routes_update_deliverable"];
+        trace?: never;
+    };
+    "/api/v1/deliverables/{deliverable_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Deliverable
+         * @description D-7 required fields, then internal review of this exact version in the approvals inbox (D-6).
+         */
+        post: operations["contexts_delivery_api_routes_submit_deliverable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staffing
+         * @description People one may put on projects or tasks (the choices; D-1 and D-9 decide).
+         */
+        get: operations["contexts_delivery_api_routes_staffing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/files/upload-intents": {
@@ -2100,6 +2248,236 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/project-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["contexts_delivery_api_routes_list_templates"];
+        put?: never;
+        /** Create Template */
+        post: operations["contexts_delivery_api_routes_create_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/project-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Template */
+        put: operations["contexts_delivery_api_routes_update_template"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Projects */
+        get: operations["contexts_delivery_api_routes_list_projects"];
+        put?: never;
+        /** Create Project */
+        post: operations["contexts_delivery_api_routes_create_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project */
+        get: operations["contexts_delivery_api_routes_get_project"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Project
+         * @description D-9: administered by the project's manager (refused for other readers).
+         */
+        patch: operations["contexts_delivery_api_routes_update_project"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Budget */
+        put: operations["contexts_delivery_api_routes_set_budget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Project
+         * @description L-12: refused while tasks are open, deliverables unapproved or milestones open (the counts are named).
+         */
+        post: operations["contexts_delivery_api_routes_close_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/deliverables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Deliverable */
+        post: operations["contexts_delivery_api_routes_create_deliverable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Member */
+        post: operations["contexts_delivery_api_routes_add_member"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/members/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member */
+        delete: operations["contexts_delivery_api_routes_remove_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Milestone */
+        post: operations["contexts_delivery_api_routes_add_milestone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Milestone */
+        patch: operations["contexts_delivery_api_routes_update_milestone"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/risks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Risk */
+        post: operations["contexts_delivery_api_routes_add_risk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/risks/{risk_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Risk */
+        patch: operations["contexts_delivery_api_routes_update_risk"];
+        trace?: never;
+    };
     "/api/v1/proposals": {
         parameters: {
             query?: never;
@@ -2400,6 +2778,116 @@ export interface paths {
          * @description Switch the session to another organization the identity belongs to (MULTI_TENANCY_DESIGN §2).
          */
         post: operations["contexts_iam_api_bind_organization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tasks */
+        get: operations["contexts_delivery_api_routes_list_tasks"];
+        put?: never;
+        /** Create Task */
+        post: operations["contexts_delivery_api_routes_create_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Task Board */
+        get: operations["contexts_delivery_api_routes_task_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task */
+        get: operations["contexts_delivery_api_routes_get_task"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Task
+         * @description D-3: planning fields by a responsible supervisor only; D-2 keeps tasks with deliverables in place.
+         */
+        patch: operations["contexts_delivery_api_routes_update_task"];
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Dependency */
+        post: operations["contexts_delivery_api_routes_add_dependency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/dependencies/{depends_on}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Dependency */
+        delete: operations["contexts_delivery_api_routes_remove_dependency"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Task Status
+         * @description In review opens the quality approval (D-5); done is reached only through it.
+         */
+        post: operations["contexts_delivery_api_routes_set_task_status"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2874,6 +3362,151 @@ export interface components {
              * Format: uuid
              */
             pipeline_id: string;
+        };
+        /** BudgetIn */
+        BudgetIn: {
+            /**
+             * Job Role Id
+             * Format: uuid
+             */
+            job_role_id: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** BudgetLineOut */
+        BudgetLineOut: {
+            /** Cost Minor */
+            cost_minor: number | null;
+            /**
+             * Job Role Id
+             * Format: uuid
+             */
+            job_role_id: string;
+            /** Minutes */
+            minutes: number;
+            /** Planned Minutes */
+            planned_minutes: number;
+        };
+        /** BudgetLinesIn */
+        BudgetLinesIn: {
+            /** Lines */
+            lines: components["schemas"]["BudgetIn"][];
+        };
+        /** CampaignIn */
+        CampaignIn: {
+            /** Channels */
+            channels?: string[];
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Currency
+             * @default EGP
+             */
+            currency?: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Extension Reason
+             * @default
+             */
+            extension_reason?: string;
+            /**
+             * Media Budget Minor
+             * @default 0
+             */
+            media_budget_minor?: number;
+            /** Name */
+            name: string;
+            /**
+             * Objective
+             * @default
+             */
+            objective?: string;
+            /** Project Id */
+            project_id?: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "active" | "paused" | "ended";
+        };
+        /** CampaignOut */
+        CampaignOut: {
+            /** Channels */
+            channels: string[];
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Extension Reason */
+            extension_reason: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Media Budget Minor */
+            media_budget_minor: number;
+            /** Name */
+            name: string;
+            /** Objective */
+            objective: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Project Id */
+            project_id: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+        };
+        /** CampaignPatch */
+        CampaignPatch: {
+            /** Channels */
+            channels?: string[] | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Extension Reason */
+            extension_reason?: string | null;
+            /** Media Budget Minor */
+            media_budget_minor?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Objective */
+            objective?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Status */
+            status?: ("planned" | "active" | "paused" | "ended") | null;
         };
         /** CancelIn */
         CancelIn: {
@@ -3573,6 +4206,154 @@ export interface components {
              */
             membership_id: string;
         };
+        /** DeliverableIn */
+        DeliverableIn: {
+            /** Contributor Id */
+            contributor_id?: string | null;
+            /**
+             * Deliverable Type Id
+             * Format: uuid
+             */
+            deliverable_type_id: string;
+            /** Task Id */
+            task_id?: string | null;
+            /** Title */
+            title: string;
+            /** Values */
+            values?: {
+                [key: string]: unknown;
+            };
+        };
+        /** DeliverableOut */
+        DeliverableOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Review */
+            can_review: boolean;
+            /**
+             * Contributor Id
+             * Format: uuid
+             */
+            contributor_id: string;
+            /** Contributor Name */
+            contributor_name: string;
+            /** Current Version */
+            current_version: number;
+            /**
+             * Deliverable Type Id
+             * Format: uuid
+             */
+            deliverable_type_id: string;
+            /** Fields */
+            fields: components["schemas"]["FieldSpecSchema"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lock */
+            lock: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Status */
+            status: string;
+            /** Task Id */
+            task_id: string | null;
+            /** Title */
+            title: string;
+            /** Type Name Ar */
+            type_name_ar: string;
+            /** Type Name En */
+            type_name_en: string;
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+            /** Versions */
+            versions: components["schemas"]["DeliverableVersionOut"][];
+        };
+        /** DeliverablePatch */
+        DeliverablePatch: {
+            /** Title */
+            title?: string | null;
+            /** Values */
+            values?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** DeliverableTypeIn */
+        DeliverableTypeIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Fields */
+            fields?: components["schemas"]["FieldSpecSchema"][];
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Unit Id */
+            unit_id?: string | null;
+        };
+        /** DeliverableTypeOut */
+        DeliverableTypeOut: {
+            /** Archived */
+            archived: boolean;
+            /** Fields */
+            fields: components["schemas"]["FieldSpecSchema"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Unit Id */
+            unit_id: string | null;
+        };
+        /** DeliverableVersionOut */
+        DeliverableVersionOut: {
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision */
+            decision: string;
+            /** File Id */
+            file_id: string | null;
+            /** Link */
+            link: string;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Review Comment */
+            review_comment: string;
+            /** Reviewer */
+            reviewer: string;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By */
+            submitted_by: string;
+        };
+        /** DependencyIn */
+        DependencyIn: {
+            /**
+             * Depends On
+             * Format: uuid
+             */
+            depends_on: string;
+        };
         /** DirectoryEntryOut */
         DirectoryEntryOut: {
             /** Email */
@@ -3689,6 +4470,33 @@ export interface components {
             en?: string;
             /** Value */
             value: string;
+        };
+        /** FieldSpecSchema */
+        FieldSpecSchema: {
+            /** Choices */
+            choices?: string[];
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "long_text" | "date" | "number" | "url" | "choice";
+            /**
+             * Label Ar
+             * @default
+             */
+            label_ar?: string;
+            /**
+             * Label En
+             * @default
+             */
+            label_en?: string;
+            /**
+             * Required
+             * @default false
+             */
+            required?: boolean;
         };
         /** FileOut */
         FileOut: {
@@ -4389,6 +5197,19 @@ export interface components {
             mfa_required: boolean;
             organization: components["schemas"]["OrganizationBrief"] | null;
         };
+        /** MemberIn */
+        MemberIn: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Responsibility
+             * @default
+             */
+            responsibility?: string;
+        };
         /** MemberOut */
         MemberOut: {
             /** Email */
@@ -4450,6 +5271,32 @@ export interface components {
              * Format: uuid
              */
             survivor_id: string;
+        };
+        /** MilestoneIn */
+        MilestoneIn: {
+            /** Done */
+            done?: boolean | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** MilestoneOut */
+        MilestoneOut: {
+            /** Done */
+            done: boolean;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** MoveStageIn */
         MoveStageIn: {
@@ -4791,6 +5638,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PhaseOut */
+        PhaseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
         /** PipelineIn */
         PipelineIn: {
             /**
@@ -5043,6 +5902,200 @@ export interface components {
             work_mode?: ("office" | "remote" | "hybrid") | null;
             /** Work Phone */
             work_phone?: string | null;
+        };
+        /** ProjectIn */
+        ProjectIn: {
+            /** Agreement Id */
+            agreement_id?: string | null;
+            /** Billable */
+            billable?: boolean | null;
+            /** Company Id */
+            company_id?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Due Date */
+            due_date?: string | null;
+            /** Manager Id */
+            manager_id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Template Id */
+            template_id?: string | null;
+        };
+        /** ProjectMemberOut */
+        ProjectMemberOut: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Name */
+            name: string;
+            /** Responsibility */
+            responsibility: string;
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /** Agreement Id */
+            agreement_id: string | null;
+            /** Billable */
+            billable: boolean;
+            /** Budget */
+            budget: components["schemas"]["BudgetLineOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Company Id */
+            company_id: string | null;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Description */
+            description: string;
+            /** Done Tasks */
+            done_tasks: number;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Manager Id
+             * Format: uuid
+             */
+            manager_id: string;
+            /** Manager Name */
+            manager_name: string;
+            /** Members */
+            members: components["schemas"]["ProjectMemberOut"][];
+            /** Milestones */
+            milestones: components["schemas"]["MilestoneOut"][];
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Open Tasks */
+            open_tasks: number;
+            /** Phases */
+            phases: components["schemas"]["PhaseOut"][];
+            /** Risks */
+            risks: components["schemas"]["RiskOut"][];
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+        };
+        /** ProjectPatch */
+        ProjectPatch: {
+            /** Description */
+            description?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Manager Id */
+            manager_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Status */
+            status?: ("planning" | "active" | "on_hold") | null;
+        };
+        /** ProjectRowOut */
+        ProjectRowOut: {
+            /** Company Id */
+            company_id: string | null;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Done Tasks */
+            done_tasks: number;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Manager Name */
+            manager_name: string;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Open Tasks */
+            open_tasks: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Status */
+            status: string;
+        };
+        /** ProjectTemplateIn */
+        ProjectTemplateIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Milestones */
+            milestones?: components["schemas"]["TemplateMilestoneSchema"][];
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Phases */
+            phases?: components["schemas"]["TemplatePhaseSchema"][];
+            /** Service Id */
+            service_id?: string | null;
+        };
+        /** ProjectTemplateOut */
+        ProjectTemplateOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Milestones */
+            milestones: components["schemas"]["TemplateMilestoneSchema"][];
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Phases */
+            phases: components["schemas"]["TemplatePhaseSchema"][];
+            /** Service Id */
+            service_id: string | null;
+            /** Task Count */
+            task_count: number;
         };
         /** ProposalIn */
         ProposalIn: {
@@ -5299,6 +6352,42 @@ export interface components {
              */
             decision: "approve" | "return";
         };
+        /** RiskIn */
+        RiskIn: {
+            /** Closed */
+            closed?: boolean | null;
+            /** Mitigation */
+            mitigation?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Severity */
+            severity?: ("low" | "medium" | "high") | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** RiskOut */
+        RiskOut: {
+            /** Closed */
+            closed: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mitigation */
+            mitigation: string;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Owner Name */
+            owner_name: string;
+            /** Severity */
+            severity: string;
+            /** Title */
+            title: string;
+        };
         /** RoleIn */
         RoleIn: {
             /** Role */
@@ -5550,6 +6639,18 @@ export interface components {
             /** Name En */
             name_en: string;
         };
+        /** StaffOut */
+        StaffOut: {
+            /** Manages Projects */
+            manages_projects: boolean;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Name */
+            name: string;
+        };
         /** StageIn */
         StageIn: {
             /** Id */
@@ -5626,6 +6727,21 @@ export interface components {
             /** Name En */
             name_en: string;
         };
+        /** SubmitVersionIn */
+        SubmitVersionIn: {
+            /** File Id */
+            file_id?: string | null;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
         /** TargetIn */
         TargetIn: {
             /** Amount Minor */
@@ -5638,6 +6754,125 @@ export interface components {
             month: string;
             /** Unit Id */
             unit_id?: string | null;
+        };
+        /** TaskColumnOut */
+        TaskColumnOut: {
+            /** Status */
+            status: string;
+            /** Tasks */
+            tasks: components["schemas"]["TaskOut"][];
+        };
+        /** TaskIn */
+        TaskIn: {
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Due Date */
+            due_date?: string | null;
+            /**
+             * Estimate Minutes
+             * @default 0
+             */
+            estimate_minutes?: number;
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /** Phase Id */
+            phase_id?: string | null;
+            /**
+             * Priority
+             * @default medium
+             * @enum {string}
+             */
+            priority?: "low" | "medium" | "high" | "urgent";
+            /** Project Id */
+            project_id?: string | null;
+            /** Required Skill Ids */
+            required_skill_ids?: string[];
+            /** Start Date */
+            start_date?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** TaskOut */
+        TaskOut: {
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string;
+            /** Can Plan */
+            can_plan: boolean;
+            /** Can Work */
+            can_work: boolean;
+            /** Completed At */
+            completed_at: string | null;
+            /** Depends On */
+            depends_on: string[];
+            /** Description */
+            description: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Estimate Minutes */
+            estimate_minutes: number;
+            /** Has Deliverables */
+            has_deliverables: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Role Id */
+            job_role_id: string | null;
+            /** Phase Id */
+            phase_id: string | null;
+            /** Priority */
+            priority: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Project Name */
+            project_name: string;
+            /** Required Skill Ids */
+            required_skill_ids: string[];
+            /** Start Date */
+            start_date: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /** TaskPatch */
+        TaskPatch: {
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Estimate Minutes */
+            estimate_minutes?: number | null;
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /** Priority */
+            priority?: ("low" | "medium" | "high" | "urgent") | null;
+            /** Required Skill Ids */
+            required_skill_ids?: string[] | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** TaskStatusIn */
+        TaskStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "backlog" | "to_do" | "in_progress" | "in_review" | "cancelled";
         };
         /** TaxCodeIn */
         TaxCodeIn: {
@@ -5687,6 +6922,69 @@ export interface components {
             name_en: string;
             /** Rates */
             rates: components["schemas"]["RateSchema"][];
+        };
+        /** TemplateMilestoneSchema */
+        TemplateMilestoneSchema: {
+            /**
+             * Offset Days
+             * @default 0
+             */
+            offset_days?: number;
+            /**
+             * Title Ar
+             * @default
+             */
+            title_ar?: string;
+            /**
+             * Title En
+             * @default
+             */
+            title_en?: string;
+        };
+        /** TemplatePhaseSchema */
+        TemplatePhaseSchema: {
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Tasks */
+            tasks?: components["schemas"]["TemplateTaskSchema"][];
+        };
+        /** TemplateTaskSchema */
+        TemplateTaskSchema: {
+            /**
+             * Duration Days
+             * @default 1
+             */
+            duration_days?: number;
+            /**
+             * Estimate Minutes
+             * @default 0
+             */
+            estimate_minutes?: number;
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /**
+             * Offset Days
+             * @default 0
+             */
+            offset_days?: number;
+            /**
+             * Title Ar
+             * @default
+             */
+            title_ar?: string;
+            /**
+             * Title En
+             * @default
+             */
+            title_en?: string;
         };
         /** TierIn */
         TierIn: {
@@ -6520,6 +7818,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_delivery_api_routes_list_campaigns: {
+        parameters: {
+            query?: {
+                "filter[company_id]"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_create_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_campaign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
             };
         };
     };
@@ -7668,6 +9040,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_list_deliverable_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableTypeOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_create_deliverable_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverableTypeIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableTypeOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_deliverable_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverableTypeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableTypeOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_list_deliverables: {
+        parameters: {
+            query?: {
+                "filter[project_id]"?: string | null;
+                "filter[status]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_get_deliverable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_deliverable: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverablePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_submit_deliverable: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitVersionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_staffing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"][];
                 };
             };
         };
@@ -9608,6 +11171,404 @@ export interface operations {
             };
         };
     };
+    contexts_delivery_api_routes_list_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTemplateOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_create_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTemplateOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTemplateOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_list_projects: {
+        parameters: {
+            query?: {
+                "filter[status]"?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRowOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_create_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_get_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_project: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_set_budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetLinesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_close_project: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_create_deliverable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverableIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_add_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_remove_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_add_milestone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestoneIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_milestone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestoneIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_add_risk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_risk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                risk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+        };
+    };
     contexts_commercial_api_routes_list_proposals: {
         parameters: {
             query?: {
@@ -10078,6 +12039,205 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationBrief"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_list_tasks: {
+        parameters: {
+            query?: {
+                "filter[project_id]"?: string | null;
+                "filter[mine]"?: boolean;
+                "filter[status]"?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_create_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_task_board: {
+        parameters: {
+            query?: {
+                "filter[project_id]"?: string | null;
+                "filter[mine]"?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskColumnOut"][];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_get_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_update_task: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_add_dependency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DependencyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_remove_dependency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                depends_on: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_set_task_status: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskStatusIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
                 };
             };
         };

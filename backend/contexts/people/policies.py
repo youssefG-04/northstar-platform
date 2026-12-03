@@ -1,7 +1,8 @@
 """Scopes and sensitive classes for people records (USER_ROLES §3, §6; ADR-0029; ST-AUTHZ-05).
 
 Profiles follow the person's place in the organization: O is oneself; T and D reach the people whose home unit is
-below a unit the reader leads; P (assigned projects) reaches only oneself until projects exist (S1.5).
+below a unit the reader leads; P (assigned projects) for profiles is defined by delivery (oneself and colleagues on
+one's projects); for pay and leave it stays oneself.
 Compensation is a separate resource: `people.compensation` and the `COMP` class, both.
 """
 
@@ -36,6 +37,7 @@ def _rule(scope: str) -> Callable[[Actor], Q]:
 
 
 for _scope in ("O", "T", "D", "P"):
-    register_scope(EmployeeProfile, _scope, _rule("O" if _scope == "P" else _scope))
+    if _scope != "P":  # P for profiles (colleagues on one's projects) is defined by delivery, which knows projects
+        register_scope(EmployeeProfile, _scope, _rule(_scope))
     register_scope(Compensation, _scope, _rule("O" if _scope == "P" else _scope))
     register_scope(LeaveRequest, _scope, _rule("O" if _scope == "P" else _scope))
