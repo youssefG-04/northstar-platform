@@ -126,3 +126,18 @@ def structure_authority(actor: Actor) -> StructureAuthority:
 def subtree_of(unit_id: uuid.UUID) -> frozenset[uuid.UUID]:
     """A unit and every unit below it (empty when the unit does not exist)."""
     return subtree_ids(OrgUnit.objects.filter(id=unit_id).only("path"))
+
+
+def leaders_of(unit_id: uuid.UUID) -> list[uuid.UUID]:
+    """The unit's current leaders and delegates (approval chains: team lead, department head)."""
+    return list(
+        UnitLeadership.objects.filter(_current(), unit_id=unit_id)
+        .order_by("kind", "starts_at")
+        .values_list("membership_id", flat=True)
+    )
+
+
+def ancestry(unit_id: uuid.UUID) -> list[uuid.UUID]:
+    """The unit and its ancestors, from the root department down to the unit (empty if unknown)."""
+    path = OrgUnit.objects.filter(id=unit_id).values_list("path", flat=True).first()
+    return [uuid.UUID(part) for part in path.strip("/").split("/")] if path else []

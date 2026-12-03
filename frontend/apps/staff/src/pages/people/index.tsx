@@ -145,7 +145,9 @@ function WorkDialog({ profile, onClose }: { profile: Profile; onClose: () => voi
   const positions = $api.useQuery('get', '/api/v1/people-settings/positions');
   const seniorities = $api.useQuery('get', '/api/v1/people-settings/seniorities');
   const people = $api.useQuery('get', '/api/v1/people', { params: { query: {} } });
+  const entities = $api.useQuery('get', '/api/v1/finance/legal-entities');
   const [form, setForm] = useState({
+    legal_entity_id: profile.legal_entity_id ?? '',
     employee_number: profile.employee_number,
     position_id: profile.position?.id ?? '',
     seniority_id: profile.seniority?.id ?? '',
@@ -176,6 +178,7 @@ function WorkDialog({ profile, onClose }: { profile: Profile; onClose: () => voi
           end_date: form.end_date || null,
           capacity_percent: Number(form.capacity_percent),
           work_phone: form.work_phone,
+          legal_entity_id: form.legal_entity_id || null,
         },
       }),
     );
@@ -261,6 +264,18 @@ function WorkDialog({ profile, onClose }: { profile: Profile; onClose: () => voi
             onChange={set('capacity_percent')}
           />
           <TextField id="p-phone" label={t('people.workPhone')} value={form.work_phone} onChange={set('work_phone')} />
+          {(entities.data ?? []).length > 0 ? (
+            <SelectField
+              id="p-entity"
+              label={t('people.legalEntity')}
+              value={form.legal_entity_id}
+              options={[
+                { value: '', label: t('people.defaultEntity') },
+                ...(entities.data ?? []).map((e) => ({ value: e.id, label: unitName(e, locale) })),
+              ]}
+              onChange={set('legal_entity_id')}
+            />
+          ) : null}
         </div>
         <Failure message={failure} />
         <div className="flex justify-end gap-2">

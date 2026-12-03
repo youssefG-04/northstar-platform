@@ -226,6 +226,21 @@ def seed_people(organization_id: Any, owner: Membership, colleagues: list[Member
                          assessed_by_id=lead_design.id).save(force_insert=True)  # fmt: skip
 
 
+def seed_leave(organization_id: Any, requester: Membership) -> None:
+    """Nile Creative (baselines): the Design lead asks for two days. Nobody leads above him, so the chain falls back
+    to the Owner, whose inbox and team view the screenshots show."""
+    from datetime import UTC, datetime
+
+    from contexts.people.application import leave
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        actor = load_actor(requester, mfa_enabled=False)
+        annual = next(t for t in leave.list_types() if t.code == "annual")
+        leave.request_leave(actor, {"leave_type_id": str(annual.id), "start_date": "2026-12-06",
+                                    "end_date": "2026-12-07", "units": "2", "reason": "Family visit"})  # fmt: skip
+
+
 def seed_finance_and_catalogue(actor: Any, prefix: str) -> dict[str, uuid.UUID]:
     """A legal entity with 14% VAT, two services with effort templates, and an EGP rate card."""
     from contexts.commercial.application import catalogue
@@ -377,7 +392,14 @@ class Command(BaseCommand):
         seed_people(nile.id, nile_owner, colleagues)
         delta_hr = identity("hr@e2e.test")
         TOTP.activate(delta_hr, HR_TOTP_SECRET)
-        member(delta.id, delta_hr, "hr_manager")  # edits Delta profiles in tests (personal data, PERS)
+        hr_member = member(delta.id, delta_hr, "hr_manager")  # edits Delta profiles in tests (personal data, PERS)
+        seed_leave(nile.id, colleagues[5])  # colleague06, the Design lead
+        with tenant_context(delta.id):  # Delta HR is the rep's line manager: the first step of the rep's leave chain
+            from contexts.people.application.profiles import ensure_profiles
+            from contexts.people.models import EmployeeProfile
+
+            ensure_profiles()
+            EmployeeProfile.objects.filter(membership_id=delta_rep.id).update(manager_id=hr_member.id)
 
         seed = {
             "password": PASSWORD,

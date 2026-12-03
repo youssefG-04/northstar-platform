@@ -3,18 +3,19 @@ force is never changed: a new work week starts tomorrow or later, and only futur
 any past period is always recalculated with the rules that applied to it."""
 
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 
 from contexts.iam.policy import Actor
 from kernel import audit, clock
 from kernel.problems import Problem
 
-from ..domain.calendar import EGYPT_WORK_WEEK, CalendarError, WorkWeek, check_work_week, working_minutes
+from ..domain.calendar import EGYPT_WORK_WEEK, CalendarError, WorkWeek, check_work_week, policy_on, working_minutes
 from ..infrastructure.models import Holiday, WorkWeekPolicy
 from .taxonomy import invalid
 
@@ -101,6 +102,7 @@ class HolidayView:
     name_en: str
     name_ar: str
     past: bool
+    legal_entity_id: uuid.UUID | None  # None: the whole organization
 
 
 def list_holidays(year: int | None = None) -> list[HolidayView]:
@@ -108,7 +110,7 @@ def list_holidays(year: int | None = None) -> list[HolidayView]:
     if year:
         rows = rows.filter(date__year=year)
     today = _today()
-    return [HolidayView(h.id, h.date, h.name_en, h.name_ar, h.date <= today) for h in rows]
+    return [HolidayView(h.id, h.date, h.name_en, h.name_ar, h.date <= today, h.legal_entity_id) for h in rows]
 
 
 def add_holiday(actor: Actor, data: Mapping[str, Any]) -> HolidayView:
@@ -121,7 +123,12 @@ def add_holiday(actor: Actor, data: Mapping[str, Any]) -> HolidayView:
         raise invalid(("name_en", "name_required"))
     if day <= _today():
         raise invalid(("date", "must_be_future"))  # N-21: past capacity never changes
-    holiday = Holiday(date=day, name_en=en, name_ar=ar)
+    entity = data.get("legal_entity_id") or None
+    if entity is not None:
+        from contexts.finance.application import setup as finance
+
+        entity = finance.active_entity(uuid.UUID(str(entity))).id  # refused when unknown or archived
+    holiday = Holiday(date=day, name_en=en, name_ar=ar, legal_entity_id=entity)
     try:
         with transaction.atomic():
             holiday.save(force_insert=True)
@@ -129,7 +136,7 @@ def add_holiday(actor: Actor, data: Mapping[str, Any]) -> HolidayView:
         raise Problem("conflict.duplicate", errors=[{"field": "date", "code": "duplicate"}]) from None
     audit.record("people.holiday.added", "holiday", holiday.id, {"date": day.isoformat(), "name_en": en},
                  actor_id=actor.identity_id)  # fmt: skip
-    return HolidayView(holiday.id, day, en, ar, False)
+    return HolidayView(holiday.id, day, en, ar, False, holiday.legal_entity_id)
 
 
 def remove_holiday(actor: Actor, holiday_id: uuid.UUID) -> None:
@@ -148,13 +155,30 @@ def policies() -> list[WorkWeek]:
     return [WorkWeek(p.valid_from, frozenset(p.days), p.minutes_per_day) for p in WorkWeekPolicy.objects.all()]
 
 
-def holidays_between(start: date, end: date) -> Iterable[date]:
-    return Holiday.objects.filter(date__gte=start, date__lte=end).values_list("date", flat=True)
+def holidays_between(start: date, end: date, legal_entity_id: uuid.UUID | None = None) -> set[date]:
+    """The organization's holidays plus those of one legal entity (a person's calendar)."""
+    scope = Q(legal_entity__isnull=True)
+    if legal_entity_id:
+        scope |= Q(legal_entity_id=legal_entity_id)
+    return set(Holiday.objects.filter(scope, date__gte=start, date__lte=end).values_list("date", flat=True))
 
 
-def capacity_minutes(start: date, end: date, capacity_percent: int = 100) -> int:
+def is_working_day_fn(start: date, end: date, legal_entity_id: uuid.UUID | None = None) -> Callable[[date], bool]:
+    """A predicate for counting leave days: the work week in force that day, minus holidays."""
+    weeks, off = policies(), holidays_between(start, end, legal_entity_id)
+
+    def working(day: date) -> bool:
+        policy = policy_on(weeks, day)
+        return bool(policy and day.weekday() in policy.days and day not in off)
+
+    return working
+
+
+def capacity_minutes(
+    start: date, end: date, capacity_percent: int = 100, legal_entity_id: uuid.UUID | None = None
+) -> int:
     """Working minutes of one person in a period, with the calendar in force on each day (N-21)."""
     try:
-        return working_minutes(policies(), set(holidays_between(start, end)), start, end, capacity_percent)
+        return working_minutes(policies(), holidays_between(start, end, legal_entity_id), start, end, capacity_percent)
     except CalendarError as exc:
         raise invalid(("to", str(exc))) from None

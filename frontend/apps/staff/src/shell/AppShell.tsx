@@ -22,6 +22,8 @@ interface NavItem {
     | '/proposals'
     | '/agreements'
     | '/people'
+    | '/approvals'
+    | '/leave'
     | '/sales'
     | '/settings/sales'
     | '/settings/commercial'
@@ -29,15 +31,23 @@ interface NavItem {
     | '/settings/structure'
     | '/settings/people'
     | '/settings/calendar'
+    | '/settings/approvals'
     | '/settings/members';
   label: MessageKey;
   icon: IconName;
-  permission?: string;
+  permission?: string | string[]; // any of them
   exact?: boolean;
 }
 
 const NAV: NavItem[] = [
   { to: '/', label: 'shell.nav.home', icon: 'home', exact: true },
+  { to: '/approvals', label: 'shell.nav.approvals', icon: 'checkCircle' },
+  {
+    to: '/leave',
+    label: 'shell.nav.leave',
+    icon: 'calendar',
+    permission: ['people.leave:request', 'people.leave:approve'],
+  },
   { to: '/clients', label: 'shell.nav.clients', icon: 'building', permission: 'crm.companies:read' },
   { to: '/pipeline', label: 'shell.nav.pipeline', icon: 'kanban', permission: 'crm.pipeline:read' },
   { to: '/leads', label: 'shell.nav.leads', icon: 'target', permission: 'crm.pipeline:read' },
@@ -51,6 +61,7 @@ const NAV: NavItem[] = [
   { to: '/settings/structure', label: 'shell.nav.structure', icon: 'network', permission: 'people.structure:manage' },
   { to: '/settings/people', label: 'shell.nav.peopleSettings', icon: 'settings', permission: 'people.profiles:manage' },
   { to: '/settings/calendar', label: 'shell.nav.calendar', icon: 'settings', permission: 'org.settings:manage' },
+  { to: '/settings/approvals', label: 'shell.nav.chains', icon: 'settings', permission: 'org.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 
@@ -59,7 +70,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { can } = useAuth();
   return (
     <ul className="flex flex-col gap-1">
-      {NAV.filter((item) => !item.permission || can(item.permission)).map((item) => (
+      {NAV.filter((item) => !item.permission || [item.permission].flat().some((p) => can(p))).map((item) => (
         <li key={item.to}>
           <Link
             to={item.to}

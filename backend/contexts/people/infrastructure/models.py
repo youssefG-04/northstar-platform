@@ -83,6 +83,7 @@ class EmployeeProfile(TenantModel):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     capacity_percent = models.PositiveSmallIntegerField(default=100)  # share of the organization's work week
+    legal_entity = TenantForeignKey("finance.LegalEntity", null=True, blank=True, related_name="+")  # holidays
     work_phone = models.CharField(max_length=40, blank=True, default="")
     # PERS
     birth_date = models.DateField(null=True, blank=True)
@@ -178,7 +179,10 @@ class WorkWeekPolicy(TenantModel):
 
 
 class Holiday(TenantModel):
+    """Organization-wide, or for the people of one legal entity (FR-PPL-02: calendars per legal entity)."""
+
     date = models.DateField()
+    legal_entity = TenantForeignKey("finance.LegalEntity", null=True, blank=True, related_name="+")
     name_en = models.CharField(max_length=120, blank=True, default="")
     name_ar = models.CharField(max_length=120, blank=True, default="")
     created_at = models.DateTimeField(default=clock.now)
@@ -186,6 +190,123 @@ class Holiday(TenantModel):
     class Meta(TenantModel.Meta):
         constraints: ClassVar[list[Any]] = [
             *TenantModel.Meta.constraints,
-            models.UniqueConstraint(fields=["organization", "date"], name="people_holiday_uniq"),
+            models.UniqueConstraint(
+                fields=["organization", "date"],
+                condition=models.Q(legal_entity__isnull=True),
+                name="people_holiday_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "date", "legal_entity"],
+                condition=models.Q(legal_entity__isnull=False),
+                name="people_holiday_entity_uniq",
+            ),
             models.CheckConstraint(condition=~models.Q(name_en="", name_ar=""), name="people_holiday_has_a_name"),
+        ]
+
+
+# leave (S1.2; FR-PPL-02) ---------------------------------------------------------------------------------------
+
+LEAVE_COUNTS = ("working", "calendar")  # maternity counts calendar days
+LEAVE_STATUSES = ("pending", "approved", "rejected", "returned", "cancelled")
+LEDGER_KINDS = ("accrual", "carryover", "usage", "adjustment", "reversal")
+
+
+class LeaveType(TenantModel):
+    code = models.SlugField(max_length=30)
+    name_en = models.CharField(max_length=120, blank=True, default="")
+    name_ar = models.CharField(max_length=120, blank=True, default="")
+    paid = models.BooleanField(default=True)
+    needs_balance = models.BooleanField(default=True)  # drawn from a yearly entitlement
+    deducts_from = TenantForeignKey("self", null=True, blank=True, related_name="+")  # casual leave: from annual
+    counts = models.CharField(max_length=10, choices=_choices(LEAVE_COUNTS), default="working")
+    max_per_request = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
+    yearly_cap = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)  # own usage per year
+    sensitive = models.BooleanField(default=False)  # sick leave: the reason is health data (HLTH)
+    legal_note = models.CharField(max_length=300, blank=True, default="")
+    archived_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "code"], name="people_leavetype_code_uniq"),
+            models.CheckConstraint(condition=models.Q(counts__in=LEAVE_COUNTS), name="people_leavetype_counts"),
+        ]
+
+
+class LeavePolicy(TenantModel):
+    """A leave type's entitlement from a date (FR-TEN-04): tiers by service years or age, and the carryover cap."""
+
+    leave_type = TenantForeignKey(LeaveType, related_name="policies")
+    valid_from = models.DateField()
+    tiers = models.JSONField(default=list)  # [{"days": 21, "years": 1}, {"days": 30, "age": 50}]
+    carryover_cap = models.DecimalField(max_digits=6, decimal_places=1, default=0)
+    created_by = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["organization", "leave_type", "valid_from"], name="people_leavepolicy_uniq"
+            ),
+        ]
+
+
+class LeaveRequest(TenantModel):
+    membership = TenantForeignKey("iam.Membership", related_name="+")
+    leave_type = TenantForeignKey(LeaveType, related_name="+")
+    start_date = models.DateField()
+    end_date = models.DateField()
+    start_half = models.BooleanField(default=False)  # the first day is an afternoon only
+    end_half = models.BooleanField(default=False)  # the last day is a morning only
+    units = models.DecimalField(max_digits=6, decimal_places=1)
+    per_year = models.JSONField(default=dict)  # {"2026": "1.0", "2027": "2.0"} (N-14)
+    reason = models.TextField(blank=True, default="")  # HLTH when the type is sensitive
+    status = models.CharField(max_length=10, choices=_choices(LEAVE_STATUSES), default="pending")
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(default=clock.now)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
+    cancel_reason = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="people_leave_dates"),
+            models.CheckConstraint(condition=models.Q(units__gt=0), name="people_leave_units"),
+            models.CheckConstraint(condition=models.Q(status__in=LEAVE_STATUSES), name="people_leave_status"),
+        ]
+        indexes: ClassVar[list[Any]] = [
+            models.Index(fields=["organization", "membership", "start_date"], name="people_leave_person_idx"),
+        ]
+
+
+class LeaveLedgerEntry(TenantModel):
+    """The balance ledger: balance = the sum of entries per person, balance type and year. Append-only (the app role
+    may not update or delete): a correction is a new entry (adjustment or reversal)."""
+
+    membership = TenantForeignKey("iam.Membership", related_name="+")
+    leave_type = TenantForeignKey(LeaveType, related_name="+")  # the balance it counts against
+    year = models.PositiveSmallIntegerField()
+    kind = models.CharField(max_length=12, choices=_choices(LEDGER_KINDS))
+    units = models.DecimalField(max_digits=7, decimal_places=1)  # signed: usage is negative
+    request = TenantForeignKey(LeaveRequest, null=True, blank=True, related_name="+")
+    note = models.CharField(max_length=300, blank=True, default="")
+    created_by = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(condition=models.Q(kind__in=LEDGER_KINDS), name="people_ledger_kind"),
+            # One yearly grant and one carryover per person, type and year (idempotent jobs).
+            models.UniqueConstraint(
+                fields=["organization", "membership", "leave_type", "year", "kind"],
+                condition=models.Q(kind__in=("accrual", "carryover")),
+                name="people_ledger_one_grant",
+            ),
+        ]
+        indexes: ClassVar[list[Any]] = [
+            models.Index(fields=["organization", "membership", "leave_type", "year"], name="people_ledger_balance_idx"),
         ]

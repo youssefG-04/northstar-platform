@@ -9,4 +9,6 @@ class PeopleConfig(AppConfig):
     verbose_name = "People"
 
     def ready(self) -> None:
-        from . import policies  # noqa: F401 - registers scope resolvers and field classes
+        from . import approvals_adapter, policies  # noqa: F401 - scope resolvers, field classes
+
+        approvals_adapter.register()

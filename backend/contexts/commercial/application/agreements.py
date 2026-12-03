@@ -9,6 +9,7 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 
+from contexts.approvals.application import engine as approvals
 from contexts.crm.application import companies as crm_companies
 from contexts.crm.application import opportunities as crm_opportunities
 from contexts.crm.application import settings as crm_settings
@@ -40,6 +41,8 @@ DRAFT = "commercial.contracts:draft"
 APPROVE = "commercial.contracts:approve"
 CO_READ = "commercial.change_orders:read"
 CO_MANAGE = "commercial.change_orders:manage"
+AGREEMENT_REQUEST = "agreement"
+CHANGE_ORDER_REQUEST = "change_order"
 
 
 # views -------------------------------------------------------------------------------------------------------------
@@ -452,6 +455,12 @@ def submit(actor: Actor, agreement_id: uuid.UUID, *, lock: int | None) -> Agreem
     if a.status == "draft":
         a.status = "submitted"
     _touch(a)
+    approvals.submit(  # L-10: routed by the approvals engine (S1.2), bound to this version of the agreement
+        AGREEMENT_REQUEST, a.id, version=a.version_lock, requester=actor.membership_id,
+        summary=f"{a.number}: {a.name} (version {v.number})", summary_ar=f"{a.number}: {a.name} (الإصدار {v.number})",
+        attributes={"total_minor": v.total_minor},
+        excluded=[a.created_by_id],
+    )  # fmt: skip
     audit.record("commercial.agreement.submitted", "agreement", a.id, {"version": v.number}, actor_id=actor.identity_id)
     return get_agreement(actor, a.id)
 
@@ -463,8 +472,16 @@ def review(actor: Actor, agreement_id: uuid.UUID, *, decision: str, comment: str
     a, v = _locked(actor, agreement_id, APPROVE, lock=lock)
     if v.status != "submitted":
         raise Problem("state.invalid_transition", "Only a submitted agreement can be reviewed.")
-    if actor.membership_id in (v.submitted_by_id, a.created_by_id):
-        raise Problem("policy.sod_violation", "You cannot approve an agreement you prepared.", extra={"rule": "SOD-1"})
+    approvals.decide_subject(actor, AGREEMENT_REQUEST, a.id, decision=decision, comment=comment)
+    return get_agreement(actor, a.id)
+
+
+def apply_review(actor: Actor, agreement_id: uuid.UUID, decision: str, comment: str) -> None:
+    """The engine's final outcome for an agreement approval: approval freezes the terms (L-10)."""
+    a = Agreement.objects.select_for_update().get(id=agreement_id)
+    v = AgreementVersion.objects.select_for_update().get(agreement=a, number=a.current_version)
+    if v.status != "submitted":
+        raise Problem("state.invalid_transition", "Only a submitted agreement can be reviewed.")
     if decision == "approve":
         v.status, v.approved_by_id, v.approved_at = "approved", actor.membership_id, clock.now()
         if a.status == "submitted":
@@ -473,13 +490,10 @@ def review(actor: Actor, agreement_id: uuid.UUID, *, decision: str, comment: str
         v.status = "draft"
         if a.status == "submitted":
             a.status = "draft"
-    if decision == "return" and not comment.strip():
-        raise invalid(("comment", "required"))
     v.save()
     _touch(a)
     audit.record(f"commercial.agreement.{'approved' if decision == 'approve' else 'returned'}", "agreement", a.id,
-                 {"version": v.number, "comment": comment.strip()[:5000]}, actor_id=actor.identity_id)  # fmt: skip
-    return get_agreement(actor, a.id)
+                 {"version": v.number, "comment": comment[:5000]}, actor_id=actor.identity_id)  # fmt: skip
 
 
 def activate(actor: Actor, agreement_id: uuid.UUID, *, lock: int | None) -> AgreementView:
@@ -656,6 +670,11 @@ def submit_change_order(actor: Actor, change_order_id: uuid.UUID, *, lock: int |
     co.status = "submitted"
     co.version_lock += 1
     co.save()
+    approvals.submit(  # internal approval (workflow 2.2) through the approvals engine
+        CHANGE_ORDER_REQUEST, co.id, version=co.version_lock, requester=actor.membership_id,
+        summary=f"{co.number}: {co.title}", attributes={"delta_total_minor": co.delta_total_minor},
+        excluded=[co.author_id],
+    )  # fmt: skip
     audit.record("commercial.change_order.submitted", "change_order", co.id, {}, actor_id=actor.identity_id)
     return get_change_order(actor, co.id)
 
@@ -669,18 +688,22 @@ def review_change_order(
     co = _co_locked(actor, change_order_id, APPROVE, lock=lock)
     if co.status != "submitted":
         raise Problem("state.invalid_transition", "Only a submitted change order can be reviewed.")
-    if co.author_id == actor.membership_id:
-        raise Problem("policy.sod_violation", "You cannot approve your own change order.", extra={"rule": "SOD-1"})
-    if decision == "reject" and not comment.strip():
-        raise invalid(("comment", "required"))
+    approvals.decide_subject(actor, CHANGE_ORDER_REQUEST, co.id, decision=decision, comment=comment)
+    return get_change_order(actor, co.id)
+
+
+def apply_change_review(actor: Actor, change_order_id: uuid.UUID, decision: str, comment: str) -> None:
+    """The engine's final outcome for a change order's internal approval."""
+    co = ChangeOrder.objects.select_for_update().get(id=change_order_id)
+    if co.status != "submitted":
+        raise Problem("state.invalid_transition", "Only a submitted change order can be reviewed.")
     co.status = "approved" if decision == "approve" else "rejected"
     co.approved_by_id = actor.membership_id if decision == "approve" else None
-    co.review_comment = comment.strip()[:5000]
+    co.review_comment = comment[:5000]
     co.version_lock += 1
     co.save()
     audit.record(f"commercial.change_order.{co.status}", "change_order", co.id, {"comment": co.review_comment},
                  actor_id=actor.identity_id)  # fmt: skip
-    return get_change_order(actor, co.id)
 
 
 def send_change_order(

@@ -162,6 +162,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/chains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Chains */
+        get: operations["contexts_approvals_api_routes_list_chains"];
+        put?: never;
+        /** Add Chain */
+        post: operations["contexts_approvals_api_routes_add_chain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox
+         * @description What waits for my decision now.
+         */
+        get: operations["contexts_approvals_api_routes_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["contexts_approvals_api_routes_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Request
+         * @description Participants only (requester, approvers); everyone else gets 404.
+         */
+        get: operations["contexts_approvals_api_routes_get_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/{request_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description Who may decide is the chain's business (SOD-1 included), checked by the engine for this request.
+         */
+        post: operations["contexts_approvals_api_routes_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calendar/holidays": {
         parameters: {
             query?: never;
@@ -1135,6 +1230,184 @@ export interface paths {
         put?: never;
         /** Convert Lead */
         post: operations["contexts_crm_api_sales_routes_convert_lead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/adjustments/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adjust Leave */
+        post: operations["contexts_people_api_routes_adjust_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave Balances */
+        get: operations["contexts_people_api_routes_leave_balances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Leave
+         * @description Counted days, the split by year and what would be left, before asking (A-7).
+         */
+        post: operations["contexts_people_api_routes_preview_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Leave */
+        get: operations["contexts_people_api_routes_my_leave"];
+        put?: never;
+        /** Request Leave */
+        post: operations["contexts_people_api_routes_request_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Leave */
+        get: operations["contexts_people_api_routes_get_leave"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Leave */
+        post: operations["contexts_people_api_routes_cancel_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Leave
+         * @description Who is off: pending and approved leave of the people one may approve.
+         */
+        get: operations["contexts_people_api_routes_team_leave"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leave Types */
+        get: operations["contexts_people_api_routes_list_leave_types"];
+        put?: never;
+        /** Create Leave Type */
+        post: operations["contexts_people_api_routes_create_leave_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/types/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Leave Type */
+        patch: operations["contexts_people_api_routes_update_leave_type"];
+        trace?: never;
+    };
+    "/api/v1/leave/types/{type_id}/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Leave Policy */
+        post: operations["contexts_people_api_routes_add_leave_policy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2227,6 +2500,20 @@ export interface components {
             /** Subject */
             subject?: string | null;
         };
+        /** AdjustmentIn */
+        AdjustmentIn: {
+            /**
+             * Leave Type Id
+             * Format: uuid
+             */
+            leave_type_id: string;
+            /** Note */
+            note: string;
+            /** Units */
+            units: number | string;
+            /** Year */
+            year: number;
+        };
         /**
          * AgreementIn
          * @description From an accepted proposal (L-8) or a won opportunity (L-9); exactly one of the two.
@@ -2443,6 +2730,106 @@ export interface components {
             /** Total Minor */
             total_minor: number;
         };
+        /** ApprovalDecisionIn */
+        ApprovalDecisionIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "return";
+        };
+        /** ApprovalOut */
+        ApprovalOut: {
+            /** Can Decide */
+            can_decide: boolean;
+            /** Comment Required */
+            comment_required: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decisions */
+            decisions: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string;
+            /** Request Type */
+            request_type: string;
+            /** Requester */
+            requester: string;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: components["schemas"]["ApprovalStepOut"][];
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Summary */
+            summary: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /** ApprovalStepOut */
+        ApprovalStepOut: {
+            /** Approvers */
+            approvers: string[];
+            /** Comment */
+            comment: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string;
+            /** Due At */
+            due_at: string | null;
+            /** Position */
+            position: number;
+            /** Rule */
+            rule: string;
+            /** Status */
+            status: string;
+        };
+        /** BalanceOut */
+        BalanceOut: {
+            /** Available */
+            available: string;
+            /** Code */
+            code: string;
+            /** Granted */
+            granted: string;
+            /**
+             * Leave Type Id
+             * Format: uuid
+             */
+            leave_type_id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Pending */
+            pending: string;
+            /** Used */
+            used: string;
+            /** Year */
+            year: number;
+        };
         /** BillingSchema */
         BillingSchema: {
             /** Amount Minor */
@@ -2488,6 +2875,14 @@ export interface components {
              */
             pipeline_id: string;
         };
+        /** CancelIn */
+        CancelIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+        };
         /** CapacityOut */
         CapacityOut: {
             /** Capacity Percent */
@@ -2497,6 +2892,8 @@ export interface components {
              * Format: date
              */
             from: string;
+            /** Leave Minutes */
+            leave_minutes: number;
             /**
              * Membership Id
              * Format: uuid
@@ -2509,6 +2906,57 @@ export interface components {
              * Format: date
              */
             to: string;
+        };
+        /** ChainIn */
+        ChainIn: {
+            /**
+             * Fallback
+             * @default role:owner
+             */
+            fallback?: string;
+            /** Request Type */
+            request_type: string;
+            /** Steps */
+            steps: components["schemas"]["ChainStepSchema"][];
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+        };
+        /** ChainOut */
+        ChainOut: {
+            /** Fallback */
+            fallback: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** In Force */
+            in_force: boolean;
+            /** Request Type */
+            request_type: string;
+            /** Steps */
+            steps: components["schemas"]["ChainStepSchema"][];
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+        };
+        /** ChainStepSchema */
+        ChainStepSchema: {
+            /** Rules */
+            rules: string[];
+            /** Sla Hours */
+            sla_hours?: number | null;
+            /** When */
+            when?: components["schemas"]["ConditionSchema"][];
         };
         /** ChangeLineIn */
         ChangeLineIn: {
@@ -2800,6 +3248,18 @@ export interface components {
              */
             id: string;
             name: components["schemas"]["NameOut"];
+        };
+        /** ConditionSchema */
+        ConditionSchema: {
+            /** Field */
+            field: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "gt" | "gte" | "lt" | "lte" | "eq";
+            /** Value */
+            value: number;
         };
         /** ContactIn */
         ContactIn: {
@@ -3288,6 +3748,8 @@ export interface components {
              * Format: date
              */
             date: string;
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
             /**
              * Name Ar
              * @default
@@ -3311,6 +3773,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Legal Entity Id */
+            legal_entity_id: string | null;
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -3633,6 +4097,209 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /** LeaveIn */
+        LeaveIn: {
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * End Half
+             * @default false
+             */
+            end_half?: boolean;
+            /**
+             * Leave Type Id
+             * Format: uuid
+             */
+            leave_type_id: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @default false
+             */
+            start_half?: boolean;
+            /** Units */
+            units?: number | string | null;
+        };
+        /** LeavePolicyIn */
+        LeavePolicyIn: {
+            /**
+             * Carryover Cap
+             * @default 0
+             */
+            carryover_cap?: number | string;
+            /** Tiers */
+            tiers: components["schemas"]["TierIn"][];
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /** LeavePolicyOut */
+        LeavePolicyOut: {
+            /** Carryover Cap */
+            carryover_cap: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Tiers */
+            tiers: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /** LeavePreviewOut */
+        LeavePreviewOut: {
+            /** Available After */
+            available_after: string | null;
+            /** Per Year */
+            per_year: {
+                [key: string]: string;
+            };
+            /** Problems */
+            problems: string[];
+            /** Units */
+            units: string;
+        };
+        /** LeaveRequestOut */
+        LeaveRequestOut: {
+            /** Approval Id */
+            approval_id: string | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** End Half */
+            end_half: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Leave Type Id
+             * Format: uuid
+             */
+            leave_type_id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Person */
+            person: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Start Half */
+            start_half: boolean;
+            /** Status */
+            status: string;
+            /** Type Name Ar */
+            type_name_ar: string;
+            /** Type Name En */
+            type_name_en: string;
+            /** Units */
+            units: string;
+        };
+        /** LeaveTypeIn */
+        LeaveTypeIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Code
+             * @default
+             */
+            code?: string;
+            /** Counts */
+            counts?: ("working" | "calendar") | null;
+            /** Deducts From */
+            deducts_from?: string | null;
+            /** Max Per Request */
+            max_per_request?: number | string | null;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Needs Balance */
+            needs_balance?: boolean | null;
+            /** Paid */
+            paid?: boolean | null;
+            /** Sensitive */
+            sensitive?: boolean | null;
+            /** Yearly Cap */
+            yearly_cap?: number | string | null;
+        };
+        /** LeaveTypeOut */
+        LeaveTypeOut: {
+            /** Archived */
+            archived: boolean;
+            /** Code */
+            code: string;
+            /** Counts */
+            counts: string;
+            /** Deducts From */
+            deducts_from: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Legal Note */
+            legal_note: string;
+            /** Max Per Request */
+            max_per_request: string | null;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Needs Balance */
+            needs_balance: boolean;
+            /** Paid */
+            paid: boolean;
+            /** Policies */
+            policies: components["schemas"]["LeavePolicyOut"][];
+            /** Sensitive */
+            sensitive: boolean;
+            /** Yearly Cap */
+            yearly_cap: string | null;
         };
         /** LineIn */
         LineIn: {
@@ -4302,6 +4969,8 @@ export interface components {
             employment_type: string;
             /** End Date */
             end_date: string | null;
+            /** Legal Entity Id */
+            legal_entity_id: string | null;
             manager: components["schemas"]["ProfileManagerOut"] | null;
             /**
              * Membership Id
@@ -4352,6 +5021,8 @@ export interface components {
             employment_type?: ("full_time" | "part_time" | "contractor" | "intern") | null;
             /** End Date */
             end_date?: string | null;
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
             /** Manager Id */
             manager_id?: string | null;
             /** National Id */
@@ -5017,6 +5688,18 @@ export interface components {
             /** Rates */
             rates: components["schemas"]["RateSchema"][];
         };
+        /** TierIn */
+        TierIn: {
+            /** Age */
+            age?: number | null;
+            /** Days */
+            days: number | string;
+            /**
+             * Years
+             * @default 0
+             */
+            years?: number;
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -5574,6 +6257,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_approvals_api_routes_list_chains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainOut"][];
+                };
+            };
+        };
+    };
+    contexts_approvals_api_routes_add_chain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChainIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainOut"];
+                };
+            };
+        };
+    };
+    contexts_approvals_api_routes_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"][];
+                };
+            };
+        };
+    };
+    contexts_approvals_api_routes_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"][];
+                };
+            };
+        };
+    };
+    contexts_approvals_api_routes_get_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"];
+                };
+            };
+        };
+    };
+    contexts_approvals_api_routes_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalOut"];
                 };
             };
         };
@@ -7358,6 +8173,290 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConvertOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_adjust_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_leave_balances: {
+        parameters: {
+            query?: {
+                "filter[membership_id]"?: string | null;
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_preview_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeavePreviewOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_my_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_request_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_get_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_cancel_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_team_leave: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_list_leave_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveTypeOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_create_leave_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveTypeIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveTypeOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_update_leave_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveTypeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveTypeOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_add_leave_policy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeavePolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveTypeOut"];
                 };
             };
         };

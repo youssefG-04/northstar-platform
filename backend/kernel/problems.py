@@ -37,6 +37,11 @@ TITLES: dict[str, tuple[int, str, str]] = {
         "تتطلب هذه المعلومات صلاحية إضافية.",
     ),
     "not_found": (404, "Not found.", "غير موجود."),
+    "approvals.no_approver": (
+        422,
+        "Nobody can approve this request. Ask an administrator to set up the approval chain.",
+        "لا يوجد من يمكنه اعتماد هذا الطلب. اطلب من المسؤول إعداد سلسلة الاعتماد.",
+    ),
     "conflict.duplicate": (409, "This already exists.", "هذا موجود بالفعل."),
     "conflict.in_use": (409, "This is still in use.", "هذا العنصر ما زال قيد الاستخدام."),
     "conflict.version_mismatch": (

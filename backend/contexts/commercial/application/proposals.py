@@ -9,6 +9,7 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 
+from contexts.approvals.application import engine as approvals
 from contexts.crm.application import opportunities as crm_opportunities
 from contexts.finance.application import setup as finance
 from contexts.iam import directory
@@ -23,6 +24,7 @@ from ..infrastructure.models import CommercialSettings, Proposal, ProposalLine, 
 from . import catalogue
 
 READ = "commercial.proposals:read"
+DISCOUNT_REQUEST = "proposal_discount"
 CREATE = "commercial.proposals:create"
 APPROVE = "commercial.proposals:approve_discount"
 
@@ -409,13 +411,21 @@ def submit(actor: Actor, proposal_id: uuid.UUID, *, lock: int | None) -> Proposa
         raise invalid(("lines", "lines_required"))
     now = clock.now()
     p.submitted_by_id, p.submitted_at, p.review_comment = actor.membership_id, now, ""
-    if needs_discount_approval(p.effective_discount_bp, threshold_bp()):
+    needs_review = needs_discount_approval(p.effective_discount_bp, threshold_bp())
+    if needs_review:
         p.status = "submitted"
-        outbox.emit("commercial.proposal_needs_approval", {"proposal_id": str(p.id)})
     else:
         p.status, p.approved_at, p.approved_by_id = "approved", now, None  # within policy: no reviewer needed
     _touch(p)
     p.save()
+    if needs_review:  # L-7: the approvals engine routes it (S1.2); the request is bound to this version
+        approvals.submit(
+            DISCOUNT_REQUEST, p.id, version=p.version_lock, requester=actor.membership_id,
+            summary=f"{p.number} v{p.version}: {p.title} ({p.effective_discount_bp / 100:g}% discount)",
+            summary_ar=f"{p.number} الإصدار {p.version}: {p.title} (خصم {p.effective_discount_bp / 100:g}%)",
+            attributes={"discount_bp": p.effective_discount_bp, "total_minor": p.total_minor},
+            excluded=[p.author_id],
+        )  # fmt: skip
     audit.record("commercial.proposal.submitted", "proposal", p.id,
                  {"status": p.status, "effective_discount_bp": p.effective_discount_bp},
                  actor_id=actor.identity_id)  # fmt: skip
@@ -430,21 +440,25 @@ def review(actor: Actor, proposal_id: uuid.UUID, *, decision: str, comment: str,
     _check_lock(p, lock)
     if p.status != "submitted":
         raise Problem("state.invalid_transition", "Only a submitted proposal can be reviewed.")
-    if actor.membership_id in (p.author_id, p.submitted_by_id):
-        raise Problem("policy.sod_violation", "The author cannot approve their own discount.", extra={"rule": "SOD-1"})
-    if not comment.strip():
-        raise invalid(("comment", "required"))
-    now = clock.now()
-    p.review_comment = comment.strip()[:5000]
+    # The engine owns who may decide (SOD-1: never the submitter or the author), the comment and the version.
+    approvals.decide_subject(actor, DISCOUNT_REQUEST, p.id, decision=decision, comment=comment)
+    return get_proposal(actor, p.id)
+
+
+def apply_review(actor: Actor, proposal_id: uuid.UUID, decision: str, comment: str) -> None:
+    """The engine's final outcome for a discount approval."""
+    p = Proposal.objects.select_for_update().get(id=proposal_id)
+    if p.status != "submitted":
+        raise Problem("state.invalid_transition", "Only a submitted proposal can be reviewed.")
+    p.review_comment = comment[:5000]
     if decision == "approve":
-        p.status, p.approved_by_id, p.approved_at = "approved", actor.membership_id, now
+        p.status, p.approved_by_id, p.approved_at = "approved", actor.membership_id, clock.now()
     else:
         p.status = "returned"
     _touch(p)
     p.save()
     audit.record(f"commercial.proposal.{'approved' if decision == 'approve' else 'returned'}", "proposal", p.id,
                  {"comment": p.review_comment}, actor_id=actor.identity_id)  # fmt: skip
-    return get_proposal(actor, p.id)
 
 
 def new_version(actor: Actor, proposal_id: uuid.UUID) -> ProposalView:
@@ -452,6 +466,7 @@ def new_version(actor: Actor, proposal_id: uuid.UUID) -> ProposalView:
     p = _locked(actor, proposal_id)
     if p.status not in PROPOSAL_NEW_VERSION_FROM:
         raise Problem("state.invalid_transition", "This proposal cannot be revised.")
+    approvals.cancel(DISCOUNT_REQUEST, p.id)  # a pending discount approval does not survive a new version
     today = clock.now().date()
     copy = Proposal.objects.get(id=p.id)
     copy.pk, copy.id = None, uuid.uuid4()

@@ -31,3 +31,10 @@ enforced:
   - R-6
   # S1.1 People: effective-dated working calendar (backend/tests/test_people.py)
   - N-21
+  # S1.2 Leave and the approvals engine (backend/tests/test_leave_approvals.py)
+  - A-7
+  - A-8
+  - N-12
+  - N-13
+  - N-14
+  - SOD-1

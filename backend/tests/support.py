@@ -39,6 +39,13 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "approvals_approvalstep",
+    "approvals_approvalrequest",
+    "approvals_approvalpolicy",
+    "people_leaveledgerentry",
+    "people_leaverequest",
+    "people_leavepolicy",
+    "people_leavetype",
     "people_compensation",
     "people_profileskill",
     "people_employeeprofile",
@@ -172,6 +179,10 @@ class World:
     seniority_id: uuid.UUID
     work_week_id: uuid.UUID
     holiday_id: uuid.UUID
+    # S1.2 leave and approvals: the annual type, and a pending request of the team member (team lead approves)
+    leave_type_id: uuid.UUID
+    leave_request_id: uuid.UUID
+    leave_approval_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -240,6 +251,7 @@ def build_world(name: str) -> World:
         )
         commercial = _commercial(actor, co_owner_id, marker)
         people = _people(actor, marker)
+        people |= _leave(member_id)
     assert pending.request_id is not None
     return World(
         org,
@@ -271,6 +283,31 @@ def build_world(name: str) -> World:
         **commercial,
         **people,
     )
+
+
+def next_working_days(count: int, after_days: int = 7) -> tuple[Any, Any]:
+    """`count` consecutive Sunday-to-Thursday days starting at least `after_days` from today (no holidays)."""
+    from datetime import timedelta
+
+    from kernel import clock
+
+    day = clock.now().date() + timedelta(days=after_days)
+    while day.weekday() != 6:  # Sunday
+        day += timedelta(days=1)
+    return day, day + timedelta(days=count - 1)
+
+
+def _leave(member_id: uuid.UUID) -> dict[str, Any]:
+    from contexts.approvals.application import engine
+    from contexts.people.application import leave
+
+    member = load_actor(Membership.objects.get(id=member_id), mfa_enabled=True)
+    annual = next(t for t in leave.list_types() if t.code == "annual")
+    start, end = next_working_days(2)
+    request_id = leave.request_leave(member, {"leave_type_id": str(annual.id), "start_date": start.isoformat(),
+                                              "end_date": end.isoformat(), "units": "2"})  # fmt: skip
+    approval = engine.history(leave.REQUEST_TYPE, request_id)[0]
+    return {"leave_type_id": annual.id, "leave_request_id": request_id, "leave_approval_id": approval.id}
 
 
 def _people(actor: Any, marker: str) -> dict[str, Any]:

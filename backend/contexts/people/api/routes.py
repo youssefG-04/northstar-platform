@@ -5,6 +5,7 @@ import re
 import uuid
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any, Literal
 
 from django.http import HttpRequest, HttpResponse
@@ -15,7 +16,7 @@ from ninja.responses import Status
 from contexts.iam import policy
 from kernel import clock
 
-from ..application import calendar, compensation, profiles, taxonomy
+from ..application import calendar, compensation, leave, profiles, taxonomy
 from ..policies import CALENDAR_MANAGE, COMP_MANAGE, COMP_READ, PROFILES_MANAGE, PROFILES_READ, SKILLS_MANAGE
 
 router = Router(tags=["people"])
@@ -81,6 +82,7 @@ class ProfileOut(Schema):
     end_date: date | None
     capacity_percent: int
     work_phone: str
+    legal_entity_id: uuid.UUID | None
     skills: list[SkillLevelOut]
     version: int
     can_edit: bool
@@ -107,6 +109,7 @@ class ProfilePatch(Schema):
     end_date: date | None = None
     capacity_percent: int | None = Field(None, ge=0, le=100)
     work_phone: str | None = Field(None, max_length=40)
+    legal_entity_id: uuid.UUID | None = None
     birth_date: date | None = None
     personal_email: str | None = Field(None, max_length=254)
     personal_phone: str | None = Field(None, max_length=40)
@@ -131,6 +134,7 @@ class CapacityOut(Schema):
     from_: date = Field(alias="from")
     to: date
     minutes: int
+    leave_minutes: int
     capacity_percent: int
 
 
@@ -218,12 +222,14 @@ class HolidayOut(Schema):
     name_en: str
     name_ar: str
     past: bool
+    legal_entity_id: uuid.UUID | None
 
 
 class HolidayIn(Schema):
     date: date
     name_en: str = Field("", max_length=120)
     name_ar: str = Field("", max_length=120)
+    legal_entity_id: uuid.UUID | None = None
 
 
 def _out[T: Schema](model: type[T], value: Any) -> T:
@@ -401,7 +407,11 @@ def list_holidays(request: HttpRequest, year: int | None = None) -> list[Holiday
 @router.post("/calendar/holidays", response={201: HolidayOut})
 @policy.permission(CALENDAR_MANAGE)
 def add_holiday(request: HttpRequest, payload: HolidayIn) -> Status[HolidayOut]:
-    data = {**payload.model_dump(), "date": payload.date.isoformat()}
+    data = {
+        **payload.model_dump(),
+        "date": payload.date.isoformat(),
+        "legal_entity_id": str(payload.legal_entity_id) if payload.legal_entity_id else None,
+    }
     return Status(201, _out(HolidayOut, calendar.add_holiday(policy.current_actor(request), data)))
 
 
@@ -410,3 +420,217 @@ def add_holiday(request: HttpRequest, payload: HolidayIn) -> Status[HolidayOut]:
 def remove_holiday(request: HttpRequest, holiday_id: uuid.UUID) -> Status[None]:
     calendar.remove_holiday(policy.current_actor(request), holiday_id)
     return Status(204, None)
+
+
+# leave (S1.2) ----------------------------------------------------------------------------------------------------
+
+LEAVE_REQUEST = leave.REQUEST
+LEAVE_APPROVE = leave.APPROVE
+
+
+class LeavePolicyOut(Schema):
+    id: uuid.UUID
+    valid_from: date
+    tiers: list[dict[str, Any]]
+    carryover_cap: Decimal
+
+
+class LeaveTypeOut(Schema):
+    id: uuid.UUID
+    code: str
+    name_en: str
+    name_ar: str
+    paid: bool
+    needs_balance: bool
+    deducts_from: str
+    counts: str
+    max_per_request: Decimal | None
+    yearly_cap: Decimal | None
+    sensitive: bool
+    legal_note: str
+    archived: bool
+    policies: list[LeavePolicyOut]
+
+
+class LeaveTypeIn(Schema):
+    code: str = Field("", max_length=30)
+    name_en: str = Field("", max_length=120)
+    name_ar: str = Field("", max_length=120)
+    paid: bool | None = None
+    needs_balance: bool | None = None
+    deducts_from: str | None = Field(None, max_length=30)
+    counts: Literal["working", "calendar"] | None = None
+    max_per_request: Decimal | None = None
+    yearly_cap: Decimal | None = None
+    sensitive: bool | None = None
+    archived: bool | None = None
+
+
+class TierIn(Schema):
+    days: Decimal = Field(ge=0, le=365)
+    years: int = Field(0, ge=0, le=60)
+    age: int | None = Field(None, ge=16, le=80)
+
+
+class LeavePolicyIn(Schema):
+    valid_from: date
+    tiers: list[TierIn] = Field(min_length=1, max_length=10)
+    carryover_cap: Decimal = Field(Decimal(0), ge=0, le=365)
+
+
+class BalanceOut(Schema):
+    leave_type_id: uuid.UUID
+    code: str
+    name_en: str
+    name_ar: str
+    year: int
+    granted: Decimal
+    used: Decimal
+    pending: Decimal
+    available: Decimal
+
+
+class LeaveIn(Schema):
+    leave_type_id: uuid.UUID
+    start_date: date
+    end_date: date
+    start_half: bool = False
+    end_half: bool = False
+    units: Decimal | None = None
+    reason: str = Field("", max_length=2000)
+
+
+class LeavePreviewOut(Schema):
+    units: Decimal
+    per_year: dict[str, Decimal]
+    available_after: Decimal | None
+    problems: list[str]
+
+
+class LeaveRequestOut(Schema):
+    id: uuid.UUID
+    membership_id: uuid.UUID
+    person: str
+    leave_type_id: uuid.UUID
+    type_name_en: str
+    type_name_ar: str
+    start_date: date
+    end_date: date
+    start_half: bool
+    end_half: bool
+    units: Decimal
+    status: str
+    reason: str | None
+    created_at: datetime
+    can_cancel: bool
+    approval_id: uuid.UUID | None
+
+
+class CancelIn(Schema):
+    reason: str = Field("", max_length=500)
+
+
+class AdjustmentIn(Schema):
+    leave_type_id: uuid.UUID
+    year: int = Field(ge=2000, le=2100)
+    units: Decimal
+    note: str = Field(min_length=1, max_length=300)
+
+
+def _leave_data(payload: LeaveIn) -> dict[str, Any]:
+    data = payload.model_dump()
+    data["start_date"], data["end_date"] = payload.start_date.isoformat(), payload.end_date.isoformat()
+    data["leave_type_id"] = str(payload.leave_type_id)
+    return data
+
+
+@router.get("/leave/types", response=list[LeaveTypeOut])
+@policy.member()
+def list_leave_types(request: HttpRequest) -> list[LeaveTypeOut]:
+    return [_out(LeaveTypeOut, t) for t in leave.list_types()]
+
+
+@router.post("/leave/types", response={201: LeaveTypeOut})
+@policy.permission(PROFILES_MANAGE, CALENDAR_MANAGE)
+def create_leave_type(request: HttpRequest, payload: LeaveTypeIn) -> Status[LeaveTypeOut]:
+    view = leave.save_type(policy.current_actor(request), None, payload.model_dump(exclude_unset=True))
+    return Status(201, _out(LeaveTypeOut, view))
+
+
+@router.patch("/leave/types/{type_id}", response=LeaveTypeOut)
+@policy.permission(PROFILES_MANAGE, CALENDAR_MANAGE)
+def update_leave_type(request: HttpRequest, type_id: uuid.UUID, payload: LeaveTypeIn) -> LeaveTypeOut:
+    return _out(
+        LeaveTypeOut, leave.save_type(policy.current_actor(request), type_id, payload.model_dump(exclude_unset=True))
+    )
+
+
+@router.post("/leave/types/{type_id}/policies", response={201: LeaveTypeOut})
+@policy.permission(PROFILES_MANAGE, CALENDAR_MANAGE)
+def add_leave_policy(request: HttpRequest, type_id: uuid.UUID, payload: LeavePolicyIn) -> Status[LeaveTypeOut]:
+    data = {"valid_from": payload.valid_from.isoformat(), "carryover_cap": str(payload.carryover_cap),
+            "tiers": [t.model_dump(exclude_none=True) for t in payload.tiers]}  # fmt: skip
+    return Status(201, _out(LeaveTypeOut, leave.add_policy(policy.current_actor(request), type_id, data)))
+
+
+@router.get("/leave/balances", response=list[BalanceOut])
+@policy.permission(LEAVE_REQUEST, LEAVE_APPROVE)
+def leave_balances(
+    request: HttpRequest, membership_id: QueryEx[uuid.UUID | None, P(alias="filter[membership_id]")] = None,
+    year: int | None = None,
+) -> list[BalanceOut]:  # fmt: skip
+    return [_out(BalanceOut, b) for b in leave.balances(policy.current_actor(request), membership_id, year)]
+
+
+@router.post("/leave/preview", response=LeavePreviewOut)
+@policy.permission(LEAVE_REQUEST)
+def preview_leave(request: HttpRequest, payload: LeaveIn) -> LeavePreviewOut:
+    """Counted days, the split by year and what would be left, before asking (A-7)."""
+    return _out(LeavePreviewOut, leave.preview(policy.current_actor(request), _leave_data(payload)))
+
+
+@router.get("/leave/requests", response=list[LeaveRequestOut])
+@policy.permission(LEAVE_REQUEST, LEAVE_APPROVE)
+def my_leave(request: HttpRequest) -> list[LeaveRequestOut]:
+    return [_out(LeaveRequestOut, r) for r in leave.my_requests(policy.current_actor(request))]
+
+
+@router.post("/leave/requests", response={201: LeaveRequestOut})
+@policy.permission(LEAVE_REQUEST)
+def request_leave(request: HttpRequest, payload: LeaveIn) -> Status[LeaveRequestOut]:
+    actor = policy.current_actor(request)
+    request_id = leave.request_leave(actor, _leave_data(payload))
+    return Status(201, _out(LeaveRequestOut, leave.get_request(actor, request_id)))
+
+
+@router.get("/leave/team", response=list[LeaveRequestOut])
+@policy.permission(LEAVE_APPROVE)
+def team_leave(
+    request: HttpRequest, start: QueryEx[date | None, P(alias="from")] = None,
+    end: QueryEx[date | None, P(alias="to")] = None,
+) -> list[LeaveRequestOut]:  # fmt: skip
+    """Who is off: pending and approved leave of the people one may approve."""
+    return [_out(LeaveRequestOut, r) for r in leave.team_requests(policy.current_actor(request), start=start, end=end)]
+
+
+@router.get("/leave/requests/{request_id}", response=LeaveRequestOut)
+@policy.permission(LEAVE_REQUEST, LEAVE_APPROVE)
+def get_leave(request: HttpRequest, request_id: uuid.UUID) -> LeaveRequestOut:
+    return _out(LeaveRequestOut, leave.get_request(policy.current_actor(request), request_id))
+
+
+@router.post("/leave/requests/{request_id}/cancel", response=LeaveRequestOut)
+@policy.permission(LEAVE_REQUEST, LEAVE_APPROVE)
+def cancel_leave(request: HttpRequest, request_id: uuid.UUID, payload: CancelIn) -> LeaveRequestOut:
+    actor = policy.current_actor(request)
+    leave.cancel(actor, request_id, payload.reason)
+    return _out(LeaveRequestOut, leave.get_request(actor, request_id))
+
+
+@router.post("/leave/adjustments/{membership_id}", response={201: list[BalanceOut]})
+@policy.permission(LEAVE_APPROVE)
+def adjust_leave(request: HttpRequest, membership_id: uuid.UUID, payload: AdjustmentIn) -> Status[list[BalanceOut]]:
+    data = {"leave_type_id": str(payload.leave_type_id), "year": payload.year, "units": str(payload.units),
+            "note": payload.note}  # fmt: skip
+    rows = leave.adjust(policy.current_actor(request), membership_id, data)
+    return Status(201, [_out(BalanceOut, b) for b in rows])

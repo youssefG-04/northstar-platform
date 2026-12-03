@@ -92,8 +92,13 @@ test.describe('pipeline: selling (sales rep, Delta Studio)', () => {
     await page.keyboard.press('Space');
     // Announced to screen readers: picked up, then where the card is.
     await expect(page.getByText(`${deal} is over Qualification.`)).toBeAttached();
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByText(`${deal} is over Discovery.`)).toBeAttached();
+    // dnd-kit starts listening for arrow keys on a timer after the pick-up, so under load a key pressed the instant
+    // the announcement appears can arrive first and be ignored. Press again only if the card has visibly not moved.
+    const overDiscovery = page.getByText(`${deal} is over Discovery.`);
+    await expect(async () => {
+      if (await page.getByText(`${deal} is over Qualification.`).count()) await page.keyboard.press('ArrowRight');
+      await expect(overDiscovery).toBeAttached({ timeout: 1000 });
+    }).toPass({ timeout: 8000 });
     await page.keyboard.press('Space');
     const discovery = page.getByRole('region', { name: 'Pipeline' }).getByRole('region', { name: 'Discovery' });
     await expect(discovery.getByRole('link', { name: deal })).toBeVisible();

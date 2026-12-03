@@ -512,6 +512,74 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("DELETE", "/api/v1/calendar/holidays/{holiday_id}"): Case(
         lambda w: {"holiday_id": str(w.holiday_id)}, cross_tenant_status=404
     ),
+    # S1.2 approvals engine and leave. control=False where the Owner is not a participant (approvals) or does not
+    # request leave (the Owner approves leave organization-wide); those paths are tested by hand.
+    ("GET", "/api/v1/approvals/inbox"): Case(),
+    ("GET", "/api/v1/approvals/mine"): Case(),
+    ("GET", "/api/v1/approvals/chains"): Case(),
+    ("POST", "/api/v1/approvals/chains"): Case(
+        body=lambda w: {
+            "request_type": "leave",
+            "valid_from": _random_future() + "T00:00:00Z",
+            "steps": [{"rules": ["team_lead"]}],
+        }
+    ),
+    ("GET", "/api/v1/approvals/{request_id}"): Case(
+        lambda w: {"request_id": str(w.leave_approval_id)}, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/approvals/{request_id}/decide"): Case(
+        lambda w: {"request_id": str(w.leave_approval_id)},
+        body=lambda w: {"decision": "approve"},
+        cross_tenant_status=404,
+        control=False,
+    ),
+    ("GET", "/api/v1/leave/types"): Case(),
+    ("POST", "/api/v1/leave/types"): Case(
+        body=lambda w: {"code": f"study_{uuid.uuid4().hex[:6]}", "name_en": "Study leave", "needs_balance": False}
+    ),
+    ("PATCH", "/api/v1/leave/types/{type_id}"): Case(
+        lambda w: {"type_id": str(w.leave_type_id)},
+        body=lambda w: {"name_en": "Annual leave"},
+        cross_tenant_status=404,
+    ),
+    ("POST", "/api/v1/leave/types/{type_id}/policies"): Case(
+        lambda w: {"type_id": str(w.leave_type_id)},
+        body=lambda w: {"valid_from": _random_future(), "tiers": [{"days": 21, "years": 0}]},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/leave/balances"): Case(),
+    ("POST", "/api/v1/leave/preview"): Case(
+        body=lambda w: {
+            "leave_type_id": str(w.leave_type_id),
+            "start_date": _random_future(),
+            "end_date": _random_future(30_000),
+        },
+        control=False,
+    ),
+    ("GET", "/api/v1/leave/requests"): Case(),
+    ("POST", "/api/v1/leave/requests"): Case(
+        body=lambda w: {
+            "leave_type_id": str(w.leave_type_id),
+            "start_date": _random_future(),
+            "end_date": _random_future(30_000),
+            "units": "1",
+        },
+        control=False,
+    ),
+    ("GET", "/api/v1/leave/team"): Case(),
+    ("GET", "/api/v1/leave/requests/{request_id}"): Case(
+        lambda w: {"request_id": str(w.leave_request_id)}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/leave/requests/{request_id}/cancel"): Case(
+        lambda w: {"request_id": str(w.leave_request_id)},
+        body=lambda w: {"reason": "Plans changed"},
+        cross_tenant_status=404,
+    ),
+    ("POST", "/api/v1/leave/adjustments/{membership_id}"): Case(
+        _person,
+        body=lambda w: {"leave_type_id": str(w.leave_type_id), "year": 2026, "units": "1", "note": "Correction"},
+        cross_tenant_status=404,
+    ),
     # test-only tenant module (S0.3)
     ("GET", "/api/v1/isolation/widgets"): Case(),
     ("POST", "/api/v1/isolation/widgets"): Case(body=lambda w: {"name": "from B"}),

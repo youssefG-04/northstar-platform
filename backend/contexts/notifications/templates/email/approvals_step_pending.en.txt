@@ -1,0 +1,5 @@
+{{ summary }} is waiting for your decision.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

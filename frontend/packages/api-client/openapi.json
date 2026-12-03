@@ -327,6 +327,41 @@
         "title": "ActivityPatch",
         "type": "object"
       },
+      "AdjustmentIn": {
+        "properties": {
+          "leave_type_id": {
+            "format": "uuid",
+            "title": "Leave Type Id",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Units"
+          },
+          "year": {
+            "maximum": 2100,
+            "minimum": 2000,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": ["leave_type_id", "year", "units", "note"],
+        "title": "AdjustmentIn",
+        "type": "object"
+      },
       "AgreementIn": {
         "description": "From an accepted proposal (L-8) or a won opportunity (L-9); exactly one of the two.",
         "properties": {
@@ -976,6 +1011,234 @@
         "title": "AgreementRowOut",
         "type": "object"
       },
+      "ApprovalDecisionIn": {
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          },
+          "decision": {
+            "enum": ["approve", "reject", "return"],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": ["decision"],
+        "title": "ApprovalDecisionIn",
+        "type": "object"
+      },
+      "ApprovalOut": {
+        "properties": {
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "comment_required": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Comment Required",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decisions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "requester": {
+            "title": "Requester",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_type",
+          "title_en",
+          "title_ar",
+          "subject_id",
+          "summary",
+          "summary_ar",
+          "status",
+          "requester",
+          "created_at",
+          "decided_at",
+          "link",
+          "decisions",
+          "comment_required",
+          "can_decide",
+          "steps"
+        ],
+        "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApprovalStepOut": {
+        "properties": {
+          "approvers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Approvers",
+            "type": "array"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "title": "Decided By",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["position", "rule", "status", "approvers", "decided_by", "comment", "decided_at", "due_at"],
+        "title": "ApprovalStepOut",
+        "type": "object"
+      },
+      "BalanceOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "string"
+          },
+          "leave_type_id": {
+            "format": "uuid",
+            "title": "Leave Type Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": ["leave_type_id", "code", "name_en", "name_ar", "year", "granted", "used", "pending", "available"],
+        "title": "BalanceOut",
+        "type": "object"
+      },
       "BillingSchema": {
         "properties": {
           "amount_minor": {
@@ -1058,6 +1321,18 @@
         "title": "BoardOut",
         "type": "object"
       },
+      "CancelIn": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "CancelIn",
+        "type": "object"
+      },
       "CapacityOut": {
         "properties": {
           "capacity_percent": {
@@ -1068,6 +1343,10 @@
             "format": "date",
             "title": "From",
             "type": "string"
+          },
+          "leave_minutes": {
+            "title": "Leave Minutes",
+            "type": "integer"
           },
           "membership_id": {
             "format": "uuid",
@@ -1084,8 +1363,121 @@
             "type": "string"
           }
         },
-        "required": ["membership_id", "from", "to", "minutes", "capacity_percent"],
+        "required": ["membership_id", "from", "to", "minutes", "leave_minutes", "capacity_percent"],
         "title": "CapacityOut",
+        "type": "object"
+      },
+      "ChainIn": {
+        "properties": {
+          "fallback": {
+            "default": "role:owner",
+            "maxLength": 80,
+            "title": "Fallback",
+            "type": "string"
+          },
+          "request_type": {
+            "maxLength": 40,
+            "title": "Request Type",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ChainStepSchema"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["request_type", "valid_from", "steps"],
+        "title": "ChainIn",
+        "type": "object"
+      },
+      "ChainOut": {
+        "properties": {
+          "fallback": {
+            "title": "Fallback",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "in_force": {
+            "title": "In Force",
+            "type": "boolean"
+          },
+          "request_type": {
+            "title": "Request Type",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ChainStepSchema"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["id", "request_type", "title_en", "title_ar", "valid_from", "steps", "fallback", "in_force"],
+        "title": "ChainOut",
+        "type": "object"
+      },
+      "ChainStepSchema": {
+        "properties": {
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Rules",
+            "type": "array"
+          },
+          "sla_hours": {
+            "anyOf": [
+              {
+                "maximum": 720,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Hours"
+          },
+          "when": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionSchema"
+            },
+            "maxItems": 4,
+            "title": "When",
+            "type": "array"
+          }
+        },
+        "required": ["rules"],
+        "title": "ChainStepSchema",
         "type": "object"
       },
       "ChangeLineIn": {
@@ -1866,6 +2258,27 @@
         },
         "required": ["id", "name"],
         "title": "CompanyRefOut",
+        "type": "object"
+      },
+      "ConditionSchema": {
+        "properties": {
+          "field": {
+            "maxLength": 40,
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "enum": ["gt", "gte", "lt", "lte", "eq"],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": ["field", "op", "value"],
+        "title": "ConditionSchema",
         "type": "object"
       },
       "ContactIn": {
@@ -2846,6 +3259,18 @@
             "title": "Date",
             "type": "string"
           },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
           "name_ar": {
             "default": "",
             "maxLength": 120,
@@ -2875,6 +3300,18 @@
             "title": "Id",
             "type": "string"
           },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -2888,7 +3325,7 @@
             "type": "boolean"
           }
         },
-        "required": ["id", "date", "name_en", "name_ar", "past"],
+        "required": ["id", "date", "name_en", "name_ar", "past", "legal_entity_id"],
         "title": "HolidayOut",
         "type": "object"
       },
@@ -3640,6 +4077,483 @@
         },
         "required": ["id", "member", "kind", "starts_at", "ends_at"],
         "title": "LeaderOut",
+        "type": "object"
+      },
+      "LeaveIn": {
+        "properties": {
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "end_half": {
+            "default": false,
+            "title": "End Half",
+            "type": "boolean"
+          },
+          "leave_type_id": {
+            "format": "uuid",
+            "title": "Leave Type Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "start_half": {
+            "default": false,
+            "title": "Start Half",
+            "type": "boolean"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          }
+        },
+        "required": ["leave_type_id", "start_date", "end_date"],
+        "title": "LeaveIn",
+        "type": "object"
+      },
+      "LeavePolicyIn": {
+        "properties": {
+          "carryover_cap": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Carryover Cap"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/TierIn"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Tiers",
+            "type": "array"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["valid_from", "tiers"],
+        "title": "LeavePolicyIn",
+        "type": "object"
+      },
+      "LeavePolicyOut": {
+        "properties": {
+          "carryover_cap": {
+            "title": "Carryover Cap",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "tiers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Tiers",
+            "type": "array"
+          },
+          "valid_from": {
+            "format": "date",
+            "title": "Valid From",
+            "type": "string"
+          }
+        },
+        "required": ["id", "valid_from", "tiers", "carryover_cap"],
+        "title": "LeavePolicyOut",
+        "type": "object"
+      },
+      "LeavePreviewOut": {
+        "properties": {
+          "available_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available After"
+          },
+          "per_year": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Per Year",
+            "type": "object"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": ["units", "per_year", "available_after", "problems"],
+        "title": "LeavePreviewOut",
+        "type": "object"
+      },
+      "LeaveRequestOut": {
+        "properties": {
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "end_half": {
+            "title": "End Half",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "leave_type_id": {
+            "format": "uuid",
+            "title": "Leave Type Id",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "person": {
+            "title": "Person",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "start_half": {
+            "title": "Start Half",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type_name_ar": {
+            "title": "Type Name Ar",
+            "type": "string"
+          },
+          "type_name_en": {
+            "title": "Type Name En",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "membership_id",
+          "person",
+          "leave_type_id",
+          "type_name_en",
+          "type_name_ar",
+          "start_date",
+          "end_date",
+          "start_half",
+          "end_half",
+          "units",
+          "status",
+          "reason",
+          "created_at",
+          "can_cancel",
+          "approval_id"
+        ],
+        "title": "LeaveRequestOut",
+        "type": "object"
+      },
+      "LeaveTypeIn": {
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "code": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Code",
+            "type": "string"
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "enum": ["working", "calendar"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts"
+          },
+          "deducts_from": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deducts From"
+          },
+          "max_per_request": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Request"
+          },
+          "name_ar": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Name En",
+            "type": "string"
+          },
+          "needs_balance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Balance"
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid"
+          },
+          "sensitive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitive"
+          },
+          "yearly_cap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Cap"
+          }
+        },
+        "title": "LeaveTypeIn",
+        "type": "object"
+      },
+      "LeaveTypeOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "counts": {
+            "title": "Counts",
+            "type": "string"
+          },
+          "deducts_from": {
+            "title": "Deducts From",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "legal_note": {
+            "title": "Legal Note",
+            "type": "string"
+          },
+          "max_per_request": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Per Request"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "needs_balance": {
+            "title": "Needs Balance",
+            "type": "boolean"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "boolean"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/LeavePolicyOut"
+            },
+            "title": "Policies",
+            "type": "array"
+          },
+          "sensitive": {
+            "title": "Sensitive",
+            "type": "boolean"
+          },
+          "yearly_cap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Cap"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name_en",
+          "name_ar",
+          "paid",
+          "needs_balance",
+          "deducts_from",
+          "counts",
+          "max_per_request",
+          "yearly_cap",
+          "sensitive",
+          "legal_note",
+          "archived",
+          "policies"
+        ],
+        "title": "LeaveTypeOut",
         "type": "object"
       },
       "LineIn": {
@@ -5192,6 +6106,18 @@
             ],
             "title": "End Date"
           },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
           "manager": {
             "anyOf": [
               {
@@ -5336,6 +6262,7 @@
           "end_date",
           "capacity_percent",
           "work_phone",
+          "legal_entity_id",
           "skills",
           "version",
           "can_edit",
@@ -5443,6 +6370,18 @@
               }
             ],
             "title": "End Date"
+          },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
           },
           "manager_id": {
             "anyOf": [
@@ -6926,6 +7865,46 @@
         "title": "TaxCodeOut",
         "type": "object"
       },
+      "TierIn": {
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "maximum": 80,
+                "minimum": 16,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Days"
+          },
+          "years": {
+            "default": 0,
+            "maximum": 60,
+            "minimum": 0,
+            "title": "Years",
+            "type": "integer"
+          }
+        },
+        "required": ["days"],
+        "title": "TierIn",
+        "type": "object"
+      },
       "TokenIn": {
         "properties": {
           "token": {
@@ -8199,6 +9178,211 @@
         ],
         "summary": "Submit Agreement",
         "tags": ["commercial"]
+      }
+    },
+    "/api/v1/approvals/chains": {
+      "get": {
+        "operationId": "contexts_approvals_api_routes_list_chains",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChainOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Chains",
+        "tags": ["approvals"]
+      },
+      "post": {
+        "operationId": "contexts_approvals_api_routes_add_chain",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Add Chain",
+        "tags": ["approvals"]
+      }
+    },
+    "/api/v1/approvals/inbox": {
+      "get": {
+        "description": "What waits for my decision now.",
+        "operationId": "contexts_approvals_api_routes_inbox",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Inbox",
+        "tags": ["approvals"]
+      }
+    },
+    "/api/v1/approvals/mine": {
+      "get": {
+        "operationId": "contexts_approvals_api_routes_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Mine",
+        "tags": ["approvals"]
+      }
+    },
+    "/api/v1/approvals/{request_id}": {
+      "get": {
+        "description": "Participants only (requester, approvers); everyone else gets 404.",
+        "operationId": "contexts_approvals_api_routes_get_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Request",
+        "tags": ["approvals"]
+      }
+    },
+    "/api/v1/approvals/{request_id}/decide": {
+      "post": {
+        "description": "Who may decide is the chain's business (SOD-1 included), checked by the engine for this request.",
+        "operationId": "contexts_approvals_api_routes_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Decide",
+        "tags": ["approvals"]
       }
     },
     "/api/v1/calendar/holidays": {
@@ -11424,6 +12608,518 @@
         ],
         "summary": "Convert Lead",
         "tags": ["crm"]
+      }
+    },
+    "/api/v1/leave/adjustments/{membership_id}": {
+      "post": {
+        "operationId": "contexts_people_api_routes_adjust_leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membership Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BalanceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Adjust Leave",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/balances": {
+      "get": {
+        "operationId": "contexts_people_api_routes_leave_balances",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter[membership_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Membership Id]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BalanceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Leave Balances",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/preview": {
+      "post": {
+        "description": "Counted days, the split by year and what would be left, before asking (A-7).",
+        "operationId": "contexts_people_api_routes_preview_leave",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeavePreviewOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Preview Leave",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/requests": {
+      "get": {
+        "operationId": "contexts_people_api_routes_my_leave",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveRequestOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "My Leave",
+        "tags": ["people"]
+      },
+      "post": {
+        "operationId": "contexts_people_api_routes_request_leave",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Request Leave",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/requests/{request_id}": {
+      "get": {
+        "operationId": "contexts_people_api_routes_get_leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Leave",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/requests/{request_id}/cancel": {
+      "post": {
+        "operationId": "contexts_people_api_routes_cancel_leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequestOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Cancel Leave",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/team": {
+      "get": {
+        "description": "Who is off: pending and approved leave of the people one may approve.",
+        "operationId": "contexts_people_api_routes_team_leave",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveRequestOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Team Leave",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/types": {
+      "get": {
+        "operationId": "contexts_people_api_routes_list_leave_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveTypeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Leave Types",
+        "tags": ["people"]
+      },
+      "post": {
+        "operationId": "contexts_people_api_routes_create_leave_type",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveTypeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveTypeOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Leave Type",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/types/{type_id}": {
+      "patch": {
+        "operationId": "contexts_people_api_routes_update_leave_type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Type Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveTypeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveTypeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Leave Type",
+        "tags": ["people"]
+      }
+    },
+    "/api/v1/leave/types/{type_id}/policies": {
+      "post": {
+        "operationId": "contexts_people_api_routes_add_leave_policy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Type Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeavePolicyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveTypeOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Add Leave Policy",
+        "tags": ["people"]
       }
     },
     "/api/v1/me": {

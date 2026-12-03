@@ -5,7 +5,7 @@
 import { $api, api, type Schemas } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
 import { useI18n, type MessageKey } from '@northstar/i18n';
-import { Button, Dialog, Icon, TextField } from '@northstar/ui';
+import { Button, Dialog, Icon, SelectField, TextField } from '@northstar/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
@@ -323,10 +323,15 @@ export function CalendarSettingsPage() {
   const manage = can('org.settings:manage');
   const weeks = $api.useQuery('get', '/api/v1/calendar/work-weeks');
   const holidays = $api.useQuery('get', '/api/v1/calendar/holidays', { params: { query: {} } });
+  const entities = $api.useQuery('get', '/api/v1/finance/legal-entities');
   const [week, setWeek] = useState({ valid_from: '', days: [6, 0, 1, 2, 3], hours: '8' });
-  const [holiday, setHoliday] = useState({ date: '', name_en: '', name_ar: '' });
+  const [holiday, setHoliday] = useState({ date: '', name_en: '', name_ar: '', legal_entity_id: '' });
   const weekSaver = useSaver(() => setWeek({ valid_from: '', days: [6, 0, 1, 2, 3], hours: '8' }));
-  const holidaySaver = useSaver(() => setHoliday({ date: '', name_en: '', name_ar: '' }));
+  const holidaySaver = useSaver(() => setHoliday({ date: '', name_en: '', name_ar: '', legal_entity_id: '' }));
+  const entityName = (id: string | null | undefined) => {
+    const e = (entities.data ?? []).find((x) => x.id === id);
+    return e ? unitName(e, locale) : '';
+  };
   const dayName = (d: number) => t(`calendar.day.${d}` as MessageKey);
   return (
     <>
@@ -438,6 +443,9 @@ export function CalendarSettingsPage() {
                 <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
                     <span className="font-medium">{date(h.date)}</span> · <bdi>{unitName(h, locale)}</bdi>
+                    <span className="ms-2 text-sm text-ink-muted">
+                      {h.legal_entity_id ? <bdi>{entityName(h.legal_entity_id)}</bdi> : t('calendar.wholeOrganization')}
+                    </span>
                   </span>
                   {manage && !h.past ? (
                     <Button
@@ -465,7 +473,11 @@ export function CalendarSettingsPage() {
               noValidate
               onSubmit={(e) => {
                 e.preventDefault();
-                void holidaySaver.save(() => api.POST('/api/v1/calendar/holidays', { body: holiday }));
+                void holidaySaver.save(() =>
+                  api.POST('/api/v1/calendar/holidays', {
+                    body: { ...holiday, legal_entity_id: holiday.legal_entity_id || null },
+                  }),
+                );
               }}
             >
               <TextField
@@ -494,6 +506,19 @@ export function CalendarSettingsPage() {
                 <Icon name="plus" />
                 {t('calendar.addHoliday')}
               </Button>
+              {(entities.data ?? []).length > 1 ? (
+                <SelectField
+                  id="hd-entity"
+                  label={t('calendar.appliesTo')}
+                  className="sm:col-span-4"
+                  value={holiday.legal_entity_id}
+                  options={[
+                    { value: '', label: t('calendar.wholeOrganization') },
+                    ...(entities.data ?? []).map((e) => ({ value: e.id, label: unitName(e, locale) })),
+                  ]}
+                  onChange={(e) => setHoliday({ ...holiday, legal_entity_id: e.target.value })}
+                />
+              ) : null}
               <div className="sm:col-span-4">
                 <Failure message={holidaySaver.failure} />
               </div>

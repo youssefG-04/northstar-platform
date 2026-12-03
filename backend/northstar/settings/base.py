@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "contexts.files",
     "contexts.notifications",
     "contexts.org",
+    "contexts.approvals",
     "contexts.crm",
     "contexts.finance",
     "contexts.commercial",

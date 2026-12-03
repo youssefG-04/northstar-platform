@@ -33,5 +33,6 @@
 | [0029](ADR-0029-sales-hierarchy-and-hierarchical-scopes.md) | Sales hierarchy: organizational units, hierarchical scopes (T, D), separate reassign and export permissions | Accepted |
 | [0030](ADR-0030-pdf-rendering.md) | PDF rendering: WeasyPrint in the kernel, bundled Noto fonts, R-6 template rules | Accepted |
 | [0031](ADR-0031-field-level-encryption.md) | Field-level encryption of national ID and passport numbers: AES-GCM key ring outside the database, row-bound ciphertexts, blind index for duplicates | Accepted |
+| [0032](ADR-0032-approvals-engine.md) | One approvals engine for every context: versioned rule-based chains, version-bound decisions, SOD-1 with a database backstop, one inbox | Accepted |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

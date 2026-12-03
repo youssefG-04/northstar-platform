@@ -12,7 +12,7 @@ from django.db.models import Q
 from contexts.iam.policy import Actor, register_field_classes, register_scope
 from contexts.org.application import scopes
 
-from .infrastructure.models import Compensation, EmployeeProfile
+from .infrastructure.models import Compensation, EmployeeProfile, LeaveRequest
 
 PROFILES_READ = "people.profiles:read"
 PROFILES_MANAGE = "people.profiles:manage"
@@ -38,3 +38,4 @@ def _rule(scope: str) -> Callable[[Actor], Q]:
 for _scope in ("O", "T", "D", "P"):
     register_scope(EmployeeProfile, _scope, _rule("O" if _scope == "P" else _scope))
     register_scope(Compensation, _scope, _rule("O" if _scope == "P" else _scope))
+    register_scope(LeaveRequest, _scope, _rule("O" if _scope == "P" else _scope))

@@ -137,7 +137,7 @@ name = "Other contexts reach the org structure only through its application laye
 type = "forbidden"
 source_modules = [
     "contexts.crm", "contexts.iam", "contexts.files", "contexts.notifications", "contexts.finance", "contexts.commercial",
-    "contexts.people",
+    "contexts.people", "contexts.approvals",
 ]
 forbidden_modules = ["contexts.org.infrastructure", "contexts.org.models", "contexts.org.api", "contexts.org.domain"]
 allow_indirect_imports = true
@@ -228,6 +228,37 @@ name = "People uses the identity module only through its public interfaces"
 type = "forbidden"
 source_modules = ["contexts.people"]
 forbidden_modules = ["contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Approvals layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.approvals.api", "contexts.approvals.application", "contexts.approvals.infrastructure",
+    "contexts.approvals.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Approvals domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.approvals.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.approvals.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "The approvals engine depends on no subject context (subjects register adapters)"
+type = "forbidden"
+source_modules = ["contexts.approvals"]
+forbidden_modules = [
+    "contexts.people", "contexts.commercial", "contexts.crm", "contexts.finance", "contexts.iam.models",
+    "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Other contexts reach the approvals engine through its application layer"
+type = "forbidden"
+source_modules = ["contexts.people", "contexts.commercial"]
+forbidden_modules = ["contexts.approvals.infrastructure", "contexts.approvals.models", "contexts.approvals.api"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

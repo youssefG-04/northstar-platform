@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from .models import Membership
+from .models import Membership, MembershipRole
 
 
 @dataclass(frozen=True)
@@ -53,3 +53,13 @@ def all_active_staff() -> set[uuid.UUID]:
             "id", flat=True
         )
     )
+
+
+def holders_of_role(role_key: str) -> set[uuid.UUID]:
+    """Active staff holding a role template (approval chains name roles, e.g. "role:hr_manager")."""
+    return set(
+        MembershipRole.objects.filter(
+            template__key=role_key, membership__status=Membership.Status.ACTIVE,
+            membership__type=Membership.Type.STAFF,
+        ).values_list("membership_id", flat=True)
+    )  # fmt: skip

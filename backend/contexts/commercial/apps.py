@@ -9,4 +9,6 @@ class CommercialConfig(AppConfig):
     verbose_name = "Commercial"
 
     def ready(self) -> None:
-        from . import policies  # noqa: F401 - registers scope rules
+        from . import approvals_adapter, policies  # noqa: F401 - registers scope rules
+
+        approvals_adapter.register()

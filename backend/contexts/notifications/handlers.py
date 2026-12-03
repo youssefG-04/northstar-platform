@@ -44,3 +44,33 @@ def file_problem(event: Event) -> None:
             {"name": event.payload.get("name", ""), "reason": event.payload.get("reason", "")},
             event_id=event.id,
         )
+
+
+# approvals (S1.2) --------------------------------------------------------------------------------------------------
+
+OUTCOMES = {
+    "approved": ("Approved", "تمت الموافقة"),
+    "rejected": ("Rejected", "مرفوض"),
+    "returned": ("Returned for changes", "أُعيد للتعديل"),
+}
+
+
+@subscribe("approvals.step_pending")
+def approval_waiting(event: Event) -> None:
+    """The approvers of the step now waiting (permission rules have no list: their holders see it in the inbox)."""
+    notify(event.payload.get("approvers", []), "approvals.step_pending", {"summary": event.payload["summary"]},
+           event_id=event.id, link="/approvals")  # fmt: skip
+
+
+@subscribe("approvals.step_overdue")
+def approval_overdue(event: Event) -> None:
+    notify(event.payload.get("approvers", []), "approvals.step_overdue", {"summary": event.payload["summary"]},
+           event_id=event.id, link="/approvals")  # fmt: skip
+
+
+@subscribe("approvals.decided")
+def approval_decided(event: Event) -> None:
+    en, ar = OUTCOMES.get(str(event.payload.get("status")), ("Decided", "تم البت"))
+    notify([event.payload["requester"]], "approvals.decided",
+           {"summary": event.payload["summary"], "status_en": en, "status_ar": ar},
+           event_id=event.id, link=str(event.payload.get("link") or "/approvals"))  # fmt: skip

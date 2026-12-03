@@ -183,6 +183,23 @@ const calendarSettings = createRoute({
   path: '/settings/calendar',
   component: lazyRouteComponent(() => import('./pages/settings/people'), 'CalendarSettingsPage'),
 });
+const approvalsInbox = createRoute({
+  getParentRoute: () => app,
+  path: '/approvals',
+  component: lazyRouteComponent(() => import('./pages/approvals/index'), 'ApprovalsPage'),
+});
+const leavePage = createRoute({
+  getParentRoute: () => app,
+  path: '/leave',
+  validateSearch: (s: Record<string, unknown>): { request?: string } =>
+    typeof s.request === 'string' && /^[0-9a-f-]{36}$/.test(s.request) ? { request: s.request } : {},
+  component: lazyRouteComponent(() => import('./pages/leave/index'), 'LeavePage'),
+});
+const approvalSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/approvals',
+  component: lazyRouteComponent(() => import('./pages/settings/approvals'), 'ApprovalSettingsPage'),
+});
 // The client's decision link (no sign-in; S1.4 until the client portal).
 const decide = createRoute({
   getParentRoute: () => publicLayout,
@@ -215,6 +232,9 @@ const routeTree = root.addChildren([
     agreement,
     peopleDirectory,
     person,
+    approvalsInbox,
+    leavePage,
+    approvalSettings,
     salesSettings,
     structureSettings,
     peopleSettings,

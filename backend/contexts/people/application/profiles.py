@@ -125,6 +125,7 @@ def get_profile(actor: Actor, membership_id: uuid.UUID) -> dict[str, Any]:
                     if profile.manager_id in person else None),
         "unit": {"id": unit.id, "name_en": unit.name_en, "name_ar": unit.name_ar} if unit else None,
         **{f: getattr(profile, f) for f in WORK_FIELDS},
+        "legal_entity_id": profile.legal_entity_id,
         "skills": [
             {"skill_id": s.skill_id, "name_en": s.skill.name_en, "name_ar": s.skill.name_ar, "level": s.level,
              "assessed_by": assessors[s.assessed_by_id].name if s.assessed_by_id in assessors else "",
@@ -209,6 +210,17 @@ def update_profile(
             assign("capacity_percent", percent)
     if "work_phone" in data:
         assign("work_phone", str(data["work_phone"] or "").strip()[:40])
+    if "legal_entity_id" in data:
+        entity = data["legal_entity_id"]
+        if entity:
+            from contexts.finance.application import setup as finance
+
+            try:
+                entity = finance.active_entity(uuid.UUID(str(entity))).id
+            except Problem:
+                errors.append(("legal_entity_id", "invalid_choice"))
+                entity = profile.legal_entity_id
+        assign("legal_entity_id", entity or None)
     for name, model in (("position_id", Position), ("seniority_id", Seniority)):
         if name in data:
             value = data[name]
@@ -327,14 +339,33 @@ def set_skills(actor: Actor, membership_id: uuid.UUID, levels: Sequence[Mapping[
 # capacity ----------------------------------------------------------------------------------------------------------
 
 
+def entity_of(profile: EmployeeProfile) -> uuid.UUID | None:
+    """The legal entity whose holidays apply: the profile's, else the organization's default (if any)."""
+    if profile.legal_entity_id:
+        return profile.legal_entity_id
+    from contexts.finance.application import setup as finance
+
+    try:
+        return finance.active_entity(None).id
+    except Problem:
+        return None
+
+
 def capacity(actor: Actor, membership_id: uuid.UUID, start: date, end: date) -> dict[str, Any]:
-    """Working minutes of a person in a period under the calendar in force each day (N-21). Employment dates cut
-    the period; approved leave arrives with S1.2."""
+    """Working minutes of a person in a period under the calendar in force each day (N-21), with their legal
+    entity's holidays, cut by employment dates, minus approved leave (N-12: leave lowers capacity, nothing else)."""
+    from . import leave
+
     if end < start:
         raise invalid(("to", "ends_before_start"))
     profile = _profile(actor, membership_id)
+    entity = entity_of(profile)
     first = max(start, profile.start_date) if profile.start_date else start
     last = min(end, profile.end_date) if profile.end_date else end
-    minutes = 0 if last < first else calendar.capacity_minutes(first, last, profile.capacity_percent)
-    return {"membership_id": membership_id, "from": start, "to": end, "minutes": minutes,
-            "capacity_percent": profile.capacity_percent}  # fmt: skip
+    if last < first:
+        minutes = leave_minutes = 0
+    else:
+        minutes = calendar.capacity_minutes(first, last, profile.capacity_percent, entity)
+        leave_minutes = leave.leave_minutes(profile.membership_id, first, last, profile.capacity_percent, entity)
+    return {"membership_id": membership_id, "from": start, "to": end, "minutes": max(minutes - leave_minutes, 0),
+            "leave_minutes": leave_minutes, "capacity_percent": profile.capacity_percent}  # fmt: skip
