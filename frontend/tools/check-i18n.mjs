@@ -48,6 +48,8 @@ const DYNAMIC_PREFIXES = [
   'fieldKind.',
   'tasks.view.',
   'tasks.moveTo.',
+  'gantt.zoom.',
+  'calendar.kind.',
 ];
 const problems = [];
 const keys = new Set([...Object.keys(en), ...Object.keys(ar)]);

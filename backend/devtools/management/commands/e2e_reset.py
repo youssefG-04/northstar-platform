@@ -372,7 +372,8 @@ def _delivery_setup(actor: Any) -> tuple[Any, Any]:
 
 def seed_delivery(organization_id: Any, owner: Membership, colleagues: list[Membership], client_id: Any) -> None:
     """Nile Creative (baselines): the Ramadan launch for Nile Foods from the template, with its team, the design
-    work in progress, a budget, a risk, a deliverable and the campaign."""
+    work in progress, dependencies (one of them clashing on the timeline), a budget, a risk, a deliverable and the
+    campaign."""
     from datetime import UTC, datetime
 
     from contexts.commercial.application import catalogue
@@ -395,6 +396,9 @@ def seed_delivery(organization_id: Any, owner: Membership, colleagues: list[Memb
         tasks.set_status(actor, design.id, "in_progress", lock=design.version)
         video = work["Edit launch video"]
         tasks.update_task(actor, video.id, {"assignee_id": str(editor.id)}, lock=video.version)
+        # The timeline: design follows the brief; the video starts before the posts are done (a flagged clash, D-4).
+        tasks.add_dependency(actor, design.id, work["Kickoff and brief"].id)
+        tasks.add_dependency(actor, video.id, design.id)
         roles = {r.name_en: str(r.id) for r in catalogue.list_job_roles()}
         projects.set_budget(actor, project.id, [{"job_role_id": roles["Designer"], "minutes": 1800},
                                                 {"job_role_id": roles["Video editor"], "minutes": 960}])  # fmt: skip

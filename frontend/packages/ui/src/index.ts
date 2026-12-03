@@ -17,6 +17,8 @@ export { Icon, icons, type IconName } from './components/icons';
 export { Menu, type MenuItem } from './components/Menu';
 export { EmptyState, ErrorState, LoadingState, NoPermissionState, PlanLimitState } from './components/States';
 export { StatusBadge, type Tone } from './components/StatusBadge';
+export { Gantt, type GanttItem, type GanttProps } from './gantt/Gantt';
+export { ZOOMS, type Zoom } from './gantt/geometry';
 export { BarChart, type BarDatum } from './charts/BarChart';
 export { LineChart, type LineSeries } from './charts/LineChart';
 export { horizontalDirection, type HorizontalSemantics, type TimeDirection } from './charts/direction';

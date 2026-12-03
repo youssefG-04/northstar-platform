@@ -15,7 +15,7 @@ from ninja.responses import Status
 
 from contexts.iam import policy
 
-from ..application import campaigns, deliverables, projects, tasks
+from ..application import calendar, campaigns, deliverables, projects, tasks
 from ..policies import PROJECTS_MANAGE, PROJECTS_READ, TASKS_ASSIGN, TASKS_READ, TASKS_WORK
 
 router = Router(tags=["delivery"])
@@ -712,3 +712,31 @@ def update_campaign(
     view = campaigns.update_campaign(policy.current_actor(request), campaign_id,
                                      _iso(payload.model_dump(exclude_unset=True)), lock=_lock(if_match))  # fmt: skip
     return _out(CampaignOut, view, response, "version")
+
+
+# calendar ----------------------------------------------------------------------------------------------------
+
+
+class CalendarItemOut(Schema):
+    kind: Literal["task", "milestone", "campaign"]
+    id: uuid.UUID
+    title: str
+    start: date
+    end: date
+    project_id: uuid.UUID | None
+    project_name: str
+    status: str
+    mine: bool
+
+
+@router.get("/delivery/calendar", response=list[CalendarItemOut])
+@policy.permission(*TASK_READERS, PROJECTS_READ, PROJECTS_MANAGE)
+def delivery_calendar(
+    request: HttpRequest, start: QueryEx[date | None, P(alias="from")] = None,
+    end: QueryEx[date | None, P(alias="to")] = None,
+    mine: QueryEx[bool, P(alias="filter[mine]")] = False,
+) -> list[CalendarItemOut]:  # fmt: skip
+    """Task deadlines, milestones and campaign periods between two dates (at most 100 days; by default the current
+    month as a month view shows it), each within reach."""
+    rows = calendar.calendar(policy.current_actor(request), start=start, end=end, mine=mine)
+    return [_out(CalendarItemOut, r) for r in rows]

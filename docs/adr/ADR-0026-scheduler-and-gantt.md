@@ -44,3 +44,24 @@ In every library that has a resource timeline, those features are paid. Decision
 | License | MIT core. The features we would still need (resources, auto-scheduling, baselines) are PRO |
 
 Evidence: docs/delivery/slices/S0.6.md, with a screenshot.
+
+## Implementation (S1.5b, 3 Dec 2026)
+
+**Gantt** (`packages/ui/src/gantt`): built as decided.
+- **Geometry** is a pure module with unit tests:
+  - whole UTC days, both ends included;
+  - time mirrored in RTL by computing x from the right edge, inside a `dir="ltr"` scroller so scroll arithmetic stays the same in both languages.
+- **Drawing:** an SVG (bars, phase summaries, milestone diamonds, dependency elbows, a today line), hidden from screen readers.
+- **Grid:** a grid of names and dates with **one tab stop** (roving focus, arrows mirrored in RTL) carries everything the drawing shows, in words. This includes dependency clashes, which are flagged and never fixed (D-4).
+- **Dragging** uses native pointer events (move, or either end), not dnd-kit. Bars slide along a continuous time axis rather than between drop zones. The keyboard and single-pointer alternative (WCAG 2.5.7) is the dates dialog.
+- **Not virtualized.** The task list returns at most 500 tasks per project, well within the spike's measured SVG budget. Row virtualization comes with the resource scheduler (S1.6), which needs it.
+
+**Calendar:** **FullCalendar 7.1.5** (MIT) with `temporal-polyfill` 1.0.9 (MIT).
+- **Packaging:** in v7 the view plugins ship inside `@fullcalendar/react` (`/daygrid`, `/list`); the separate v6 plugin packages are not used.
+- **Views:** only the free month and list views.
+- **Theme:** the classic theme, with its palette variables mapped to our tokens (`pages/calendar/calendar.css`), so light, dark and contrast follow the design system.
+- **Locale:** `ar-EG` (Arabic-Indic digits, Saturday first) and `en-GB`, as in the rest of the app.
+- **Toolbar:** our own (labels, keyboard, RTL).
+- **Accessibility:** events are links, at least 24 px high.
+- **Loading:** the calendar is a lazy route chunk (65 KB gzip), outside the initial bundle.
+

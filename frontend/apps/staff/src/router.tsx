@@ -195,6 +195,11 @@ const leavePage = createRoute({
     typeof s.request === 'string' && /^[0-9a-f-]{36}$/.test(s.request) ? { request: s.request } : {},
   component: lazyRouteComponent(() => import('./pages/leave/index'), 'LeavePage'),
 });
+const calendar = createRoute({
+  getParentRoute: () => app,
+  path: '/calendar',
+  component: lazyRouteComponent(() => import('./pages/calendar/index'), 'CalendarPage'),
+});
 const approvalSettings = createRoute({
   getParentRoute: () => app,
   path: '/settings/approvals',
@@ -276,6 +281,7 @@ const routeTree = root.addChildren([
     person,
     approvalsInbox,
     leavePage,
+    calendar,
     approvalSettings,
     salesSettings,
     structureSettings,

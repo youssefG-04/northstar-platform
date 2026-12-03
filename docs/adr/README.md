@@ -27,13 +27,13 @@
 | [0023](ADR-0023-connection-pooling-and-rls.md) | Connection pooling: PgBouncer (transaction mode) + Django pool, with RLS | Accepted |
 | [0024](ADR-0024-ui-fonts.md) | UI fonts: Noto Sans Arabic + Noto Sans | Accepted |
 | [0025](ADR-0025-charts.md) | Charts: visx + design-system components, adaptive RTL | Accepted |
-| [0026](ADR-0026-scheduler-and-gantt.md) | Scheduler, Gantt and calendar views (hybrid, free only); Gantt built (SVAR failed RTL) | Accepted |
+| [0026](ADR-0026-scheduler-and-gantt.md) | Scheduler, Gantt and calendar views (hybrid, free only); Gantt built (SVAR failed RTL); implemented in S1.5b with FullCalendar 7 for calendars | Accepted |
 | [0027](ADR-0027-design-token-pipeline.md) | Design tokens with Style Dictionary; palette checker kept | Accepted |
 | [0028](ADR-0028-local-service-stand-ins.md) | Local and CI stand-ins: SeaweedFS (S3), ElasticMQ (SQS), ClamAV, Mailpit (SES) | Accepted |
 | [0029](ADR-0029-sales-hierarchy-and-hierarchical-scopes.md) | Sales hierarchy: organizational units, hierarchical scopes (T, D), separate reassign and export permissions | Accepted |
 | [0030](ADR-0030-pdf-rendering.md) | PDF rendering: WeasyPrint in the kernel, bundled Noto fonts, R-6 template rules | Accepted |
 | [0031](ADR-0031-field-level-encryption.md) | Field-level encryption of national ID and passport numbers: AES-GCM key ring outside the database, row-bound ciphertexts, blind index for duplicates | Accepted |
 | [0032](ADR-0032-approvals-engine.md) | One approvals engine for every context: versioned rule-based chains, version-bound decisions, SOD-1 with a database backstop, one inbox | Accepted |
-| [0033](ADR-0033-delivery-context.md) | The delivery context: scope P owned by delivery and registered by model label (one owner per scope), quality and review approvals on the engine, project administration as a relation, staffing list | Proposed |
+| [0033](ADR-0033-delivery-context.md) | The delivery context: scope P owned by delivery and registered by model label (one owner per scope), quality and review approvals on the engine, project administration as a relation, staffing list | Accepted |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

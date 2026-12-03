@@ -1,6 +1,6 @@
 # ADR-0033: The delivery context: projects, tasks, deliverables and the "assigned projects" scope
 
-- **Status:** Proposed (3 Dec 2026), for review with slice S1.5a. The user chose two review stops (S1.5a: projects, tasks, deliverables, campaigns; S1.5b: the Gantt and calendar) and a minimal campaign now *(user decisions)*.
+- **Status:** Accepted (3 Dec 2026, approved with slice S1.5a). The user chose two review stops (S1.5a: projects, tasks, deliverables, campaigns; S1.5b: the Gantt and calendar) and a minimal campaign now *(user decisions)*.
 - **Rules:** L-11, L-12, D-1 to D-7, D-9, D-10. D-8 (time) belongs to S1.6.
 - **Context documents:** DOMAIN_MODEL (Delivery), USER_ROLES §6 (scope P), ADR-0029 (hierarchical scopes), ADR-0032 (approvals engine).
 

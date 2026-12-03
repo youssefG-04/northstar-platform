@@ -560,3 +560,33 @@ def test_staffing_choices_follow_the_reach_of_the_one_staffing(world: World) -> 
     mine = {p["membership_id"] for p in team_lead.get("/api/v1/delivery/people").json()}
     assert mine == {str(lead_id), str(world.member_membership_id)}
     assert member(world).get("/api/v1/delivery/people").status_code == 403
+
+
+def test_calendar_lists_deadlines_milestones_and_campaigns_within_reach(world: World) -> None:
+    today = clock.now().date()
+    boss = owner(world)
+    due = today + timedelta(days=3)
+    dates = {"start_date": today.isoformat(), "due_date": due.isoformat()}
+    moved = send(boss, "PATCH", f"/api/v1/tasks/{world.task_id}", dates, etag(task_of(boss, world.task_id)))
+    assert moved.status_code == 200, moved.content
+    url = f"/api/v1/delivery/calendar?from={today - timedelta(days=5)}&to={today + timedelta(days=40)}"
+
+    seen = {(i["kind"], i["id"]): i for i in boss.get(url).json()}
+    assert seen["task", str(world.task_id)]["end"] == due.isoformat()
+    assert seen["task", str(world.task_id)]["mine"] is False
+    assert ("milestone", str(world.milestone_id)) in seen
+    assert ("campaign", str(world.campaign_id)) in seen
+    assert ("task", str(world.second_task_id)) not in seen  # no due date, no deadline
+
+    mine = {(i["kind"], i["id"]): i for i in member(world).get(url + "&filter[mine]=true").json()}
+    assert mine["task", str(world.task_id)]["mine"] is True
+    assert ("milestone", str(world.milestone_id)) in mine  # a member of the project
+
+    stranger, _ = person(world, "account_manager")  # C scope, but not this client's account manager
+    assert stranger.get(url).json() == []
+
+    backwards = boss.get(f"/api/v1/delivery/calendar?from={today}&to={today - timedelta(days=1)}")
+    too_long = boss.get(f"/api/v1/delivery/calendar?from={today}&to={today + timedelta(days=101)}")
+    assert problem_code(backwards) == problem_code(too_long) == "validation.invalid"
+    assert too_long.json()["errors"] == [{"field": "to", "code": "range_too_long"}]
+    assert boss.get("/api/v1/delivery/calendar").status_code == 200  # the current month by default

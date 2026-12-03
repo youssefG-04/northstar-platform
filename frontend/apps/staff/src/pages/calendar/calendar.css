@@ -1,0 +1,38 @@
+/* FullCalendar's classic theme, coloured by our design tokens instead of its own palette, so light and dark mode
+   and the contrast checks come from the design system (ADR-0026: MIT plugins only, themed with our tokens). */
+.ns-calendar {
+  --fc-classic-button: var(--ns-color-bg-surface);
+  --fc-classic-button-border: var(--ns-color-border-input);
+  --fc-classic-button-strong: var(--ns-color-bg-hover);
+  --fc-classic-button-strong-border: var(--ns-color-border-input);
+  --fc-classic-button-outline: var(--ns-color-focus-ring);
+  --fc-classic-button-foreground: var(--ns-color-text-primary);
+  --fc-classic-primary: var(--ns-color-brand-primary);
+  --fc-classic-primary-foreground: var(--ns-color-brand-on);
+  --fc-classic-event: var(--ns-color-brand-primary);
+  --fc-classic-event-contrast: var(--ns-color-brand-on);
+  --fc-classic-background-event: var(--ns-color-success-text);
+  --fc-classic-background-event-opacity: 15%;
+  --fc-classic-background-event-foreground-opacity: 50%;
+  --fc-classic-highlight: var(--ns-color-brand-subtle);
+  --fc-classic-today: var(--ns-color-brand-subtle);
+  --fc-classic-now: var(--ns-color-danger-text);
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+  --fc-classic-background: var(--ns-color-bg-surface);
+  --fc-classic-faint: var(--ns-color-bg-subtle);
+  --fc-classic-muted: var(--ns-color-bg-hover);
+  --fc-classic-strong: var(--ns-color-border-default);
+  --fc-classic-foreground: var(--ns-color-text-primary);
+  --fc-classic-faint-foreground: var(--ns-color-text-muted);
+  --fc-classic-muted-foreground: var(--ns-color-text-secondary);
+  --fc-classic-border: var(--ns-color-border-default);
+  --fc-classic-strong-border: var(--ns-color-border-input);
+}
+
+/* Events are links; stacked in a day they keep the 24px minimum target size (WCAG 2.5.8). */
+.ns-calendar [role='list'] a[href] {
+  display: flex;
+  align-items: center;
+  min-block-size: 24px;
+}

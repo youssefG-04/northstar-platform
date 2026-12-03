@@ -1,0 +1,65 @@
+# Execution log
+
+The persistent record of where the build stands, so work can resume exactly after an interruption. It is updated at the end of every slice and before any planned stop.
+
+**Mode (since 3 Dec 2026, user instruction):** continuous autonomous execution of the roadmap. Slices are validated, committed, pushed and documented, and the next slice starts at once. Work stops only for:
+- a change to agreed scope or the business model;
+- significant legal, financial, security, privacy or production-data risk;
+- an irreversible action;
+- a blocking external dependency.
+
+**Status words:**
+- **implemented:** the code exists;
+- **tested:** its tests pass locally;
+- **committed / pushed:** it is on `main` at GitHub;
+- **deployed:** it runs in a hosted environment. Nothing is deployed yet: S0.2 infrastructure waits for cloud accounts, an external dependency.
+
+## Current position
+
+| Item | State |
+| --- | --- |
+| Phase | R1, Pilot MVP |
+| Slice in progress | **S1.5b**: the interactive Gantt (timeline) and the calendar |
+| Last pushed commit | `94496bc` S1.5a (`make ci` passed; gitleaks clean) |
+
+## Slice status
+
+| Slice | Status | Commit | Report |
+| --- | --- | --- | --- |
+| S0.1 Repository and CI | pushed | — | [S0.1](slices/S0.1.md) |
+| S0.2 Infrastructure | **deferred**: needs AWS organization, accounts and domains (X4) | — | — |
+| S0.3 Tenancy kernel | pushed | — | [S0.3](slices/S0.3.md) |
+| S0.4 Identity and policy | pushed | — | [S0.4](slices/S0.4.md) |
+| S0.5 Frontend foundation | pushed | — | [S0.5](slices/S0.5.md) |
+| S0.6 Spikes | pushed | — | [S0.6](slices/S0.6.md) |
+| S0.7 Files and notifications | pushed | — | [S0.7](slices/S0.7.md) |
+| S0.8 Proof slice | pushed | — | [S0.8](slices/S0.8.md) |
+| S1.1 Organization and people | pushed | — | [S1.1](slices/S1.1.md) |
+| S1.2 Leave and approvals | pushed | — | [S1.2](slices/S1.2.md) |
+| S1.3 CRM | pushed | — | [S1.3](slices/S1.3.md) |
+| S1.4 Commercial | pushed | — | [S1.4](slices/S1.4.md) |
+| S1.5a Delivery: projects, tasks, deliverables, campaigns | pushed | `94496bc` | [S1.5a](slices/S1.5a.md) |
+| S1.5b Delivery: Gantt and calendar | **in progress** | — | — |
+| S1.6 Resourcing and time | next | — | — |
+| S1.7 Billing | planned | — | — |
+| S1.8 Egypt e-invoicing | planned: the adapter is built against an interface; the live sandbox needs a provider contract (X2) | — | — |
+| S1.9 Client portal v1 | planned | — | — |
+| S1.10 Analytics and dashboards | planned | — | — |
+| S1.11 AI v1 and automations | planned | — | — |
+| S1.12 Tenant lifecycle and onboarding | planned | — | — |
+| S1.13 Pilot hardening | planned | — | — |
+| R2, R3 | planned (re-planned at the R1 review) | — | — |
+
+## S1.5b working notes
+
+- **Done:** implemented and tested; macOS and Linux e2e 205 passed, 11 skipped; all baselines regenerated. The report is written.
+- **Next:**
+  1. `make ci`.
+  2. Commit, push, gitleaks.
+  3. Start S1.6.
+
+## How to resume
+
+1. Run `git -C ~/northstar-platform status` and `git log -3`, and compare with the table above.
+2. Read the "working notes" of the slice in progress.
+3. Tooling: uv lives in the session scratchpad; if it is gone, install uv again. Use `make ci UV=uv PNPM="corepack pnpm"` with `NS_PGBOUNCER_PORT=6432` and `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`. Stage everything before `make ci` (the API client check diffs against the index).

@@ -1,7 +1,7 @@
 /**
  * Projects (S1.5a): the list, a new project (from a template; billable projects need the client's approved
  * agreement, L-11), and the project page: overview with milestones and risks (D-9), tasks, team, budget by role,
- * deliverables, and closing (L-12, which names what is still open).
+ * deliverables, and closing (L-12, which names what is still open). S1.5b adds the timeline (Gantt).
  */
 import { $api, api, ProblemError } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -16,6 +16,7 @@ import { fieldErrors } from '../commercial/shared';
 import { DeliverablesSection } from './deliverables';
 import { clientName, hours, ifMatch, ProjectStatus, RecordState, useMe, useStaff, type Project } from './shared';
 import { NewTaskDialog, TaskList } from './tasks';
+import { ProjectTimeline } from './timeline';
 
 const STATUSES = ['planning', 'active', 'on_hold', 'closed'] as const;
 
@@ -732,7 +733,7 @@ function ProjectTasks({ project }: { project: Project }) {
   );
 }
 
-const TABS = ['overview', 'tasks', 'team', 'budget', 'deliverables'] as const;
+const TABS = ['overview', 'tasks', 'timeline', 'team', 'budget', 'deliverables'] as const;
 const route = getRouteApi('/app/projects/$projectId');
 
 export function ProjectPage() {
@@ -838,6 +839,7 @@ export function ProjectPage() {
               </>
             ) : null}
             {tab === 'tasks' ? <ProjectTasks project={p} /> : null}
+            {tab === 'timeline' ? <ProjectTimeline project={p} /> : null}
             {tab === 'team' ? <Team project={p} /> : null}
             {tab === 'budget' ? <Budget key={p.version} project={p} /> : null}
             {tab === 'deliverables' ? <DeliverablesSection project={p} /> : null}

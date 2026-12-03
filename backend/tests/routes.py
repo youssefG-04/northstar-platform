@@ -641,6 +641,7 @@ ROUTES: dict[tuple[str, str], Case] = {
         cross_tenant_status=404,
     ),
     ("GET", "/api/v1/delivery/people"): Case(),
+    ("GET", "/api/v1/delivery/calendar"): Case(),
     ("GET", "/api/v1/tasks"): Case(),
     ("GET", "/api/v1/tasks/board"): Case(),
     ("POST", "/api/v1/tasks"): Case(

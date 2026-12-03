@@ -36,7 +36,8 @@ interface NavItem {
     | '/settings/calendar'
     | '/settings/approvals'
     | '/settings/delivery'
-    | '/settings/members';
+    | '/settings/members'
+    | '/calendar';
   label: MessageKey;
   icon: IconName;
   permission?: string | string[]; // any of them
@@ -51,6 +52,12 @@ const NAV: NavItem[] = [
     label: 'shell.nav.leave',
     icon: 'calendar',
     permission: ['people.leave:request', 'people.leave:approve'],
+  },
+  {
+    to: '/calendar',
+    label: 'shell.nav.agenda',
+    icon: 'calendarRange',
+    permission: ['delivery.tasks:read', 'delivery.projects:read', 'people.leave:request', 'people.leave:approve'],
   },
   { to: '/tasks', label: 'shell.nav.tasks', icon: 'check', permission: 'delivery.tasks:read' },
   { to: '/projects', label: 'shell.nav.projects', icon: 'briefcase', permission: 'delivery.projects:read' },

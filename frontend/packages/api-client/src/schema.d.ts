@@ -1068,6 +1068,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery Calendar
+         * @description Task deadlines, milestones and campaign periods between two dates (at most 100 days; by default the current
+         *     month as a month view shows it), each within reach.
+         */
+        get: operations["contexts_delivery_api_routes_delivery_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery/people": {
         parameters: {
             query?: never;
@@ -3391,6 +3412,39 @@ export interface components {
         BudgetLinesIn: {
             /** Lines */
             lines: components["schemas"]["BudgetIn"][];
+        };
+        /** CalendarItemOut */
+        CalendarItemOut: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "task" | "milestone" | "campaign";
+            /** Mine */
+            mine: boolean;
+            /** Project Id */
+            project_id: string | null;
+            /** Project Name */
+            project_name: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
         };
         /** CampaignIn */
         CampaignIn: {
@@ -9211,6 +9265,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliverableOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_delivery_calendar: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                "filter[mine]"?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarItemOut"][];
                 };
             };
         };
