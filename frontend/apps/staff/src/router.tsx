@@ -158,6 +158,31 @@ const financeSettings = createRoute({
   path: '/settings/finance',
   component: lazyRouteComponent(() => import('./pages/settings/commercial'), 'FinanceSettingsPage'),
 });
+const peopleDirectory = createRoute({
+  getParentRoute: () => app,
+  path: '/people',
+  component: lazyRouteComponent(() => import('./pages/people/index'), 'PeoplePage'),
+});
+const person = createRoute({
+  getParentRoute: () => app,
+  path: '/people/$membershipId',
+  component: lazyRouteComponent(() => import('./pages/people/index'), 'PersonPage'),
+});
+const structureSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/structure',
+  component: lazyRouteComponent(() => import('./pages/settings/people'), 'StructureSettingsPage'),
+});
+const peopleSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/people',
+  component: lazyRouteComponent(() => import('./pages/settings/people'), 'PeopleSettingsPage'),
+});
+const calendarSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/calendar',
+  component: lazyRouteComponent(() => import('./pages/settings/people'), 'CalendarSettingsPage'),
+});
 // The client's decision link (no sign-in; S1.4 until the client portal).
 const decide = createRoute({
   getParentRoute: () => publicLayout,
@@ -188,7 +213,12 @@ const routeTree = root.addChildren([
     proposal,
     agreements,
     agreement,
+    peopleDirectory,
+    person,
     salesSettings,
+    structureSettings,
+    peopleSettings,
+    calendarSettings,
     commercialSettings,
     financeSettings,
     members,

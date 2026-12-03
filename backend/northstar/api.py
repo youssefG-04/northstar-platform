@@ -15,6 +15,7 @@ from contexts.iam.api import router as iam_router
 from contexts.iam.policy import public
 from contexts.notifications.api import router as notifications_router
 from contexts.org.api import router as org_router
+from contexts.people.api import router as people_router
 from kernel.problems import Problem, problem_response
 
 # Default for every operation: a signed-in session, with CSRF on unsafe methods (API_SPECIFICATION §2).
@@ -72,3 +73,4 @@ api.add_router("/", org_router)
 api.add_router("/", finance_router)
 api.add_router("/", commercial_router)
 api.add_router("/", commercial_public_router)
+api.add_router("/", people_router)

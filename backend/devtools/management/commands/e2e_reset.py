@@ -33,6 +33,7 @@ from kernel.tenancy import tenant_context
 
 PASSWORD = "Nile-sunrise-2027!"  # noqa: S105 - fixed development-only credential for the e2e database
 TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # noqa: S105 - development-only
+HR_TOTP_SECRET = "NBZCA3LBNZQWOZLSEBSTEZJAN5XGY6JB"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta HR)
 ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta Studio admin)
 
 
@@ -160,6 +161,69 @@ def seed_pipeline(
 
 
 SEED_DAY = (2026, 11, 15, 10)  # commercial documents are dated 15 Nov 2026 (stable screenshots), valid for a year
+
+
+def seed_people(organization_id: Any, owner: Membership, colleagues: list[Membership]) -> None:
+    """Nile Creative (baselines): a Creative department beside Sales, with teams and leads; positions, seniorities
+    and skills; filled-in profiles. Written as data (the Owner does not manage profiles; HR would)."""
+    from datetime import UTC, date, datetime
+
+    from contexts.people.application import profiles, taxonomy
+    from contexts.people.models import EmployeeProfile, ProfileSkill
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        creative = org.create_unit(actor, kind="department", name_en="Creative", name_ar="الإبداع", parent_id=None).id
+        design = org.create_unit(actor, kind="team", name_en="Design", name_ar="التصميم", parent_id=creative).id
+        video = org.create_unit(actor, kind="team", name_en="Video", name_ar="الفيديو", parent_id=creative).id
+        lead_design, designer, lead_video, editor = colleagues[5], colleagues[9], colleagues[11], colleagues[7]
+        for unit, person in ((design, lead_design), (design, designer), (video, lead_video), (video, editor)):
+            org.place_member(actor, unit, person.id, "follow")
+        org.appoint_leader(actor, design, lead_design.id)
+        org.appoint_leader(actor, video, lead_video.id)
+        skill_rows = (
+            ("Illustration", "الرسم التوضيحي", "Design"),
+            ("Motion design", "التصميم المتحرك", "Design"),
+            ("Video editing", "مونتاج الفيديو", "Video"),
+            ("Copywriting", "كتابة المحتوى", "Content"),
+        )
+        skills = {
+            en: taxonomy.save_skill(actor, None, {"name_en": en, "name_ar": ar, "category": cat}).id
+            for en, ar, cat in skill_rows
+        }
+        position_rows = (
+            ("Designer", "مصمم", ["Illustration"]),
+            ("Video editor", "محرر فيديو", ["Video editing"]),
+            ("Creative lead", "قائد إبداعي", ["Illustration", "Motion design"]),
+        )
+        positions = {
+            en: taxonomy.save_position(
+                actor, None, {"name_en": en, "name_ar": ar, "required_skill_ids": [str(skills[s]) for s in req]}
+            ).id
+            for en, ar, req in position_rows
+        }
+        levels = {
+            en: taxonomy.save_seniority(actor, None, {"name_en": en, "name_ar": ar, "rank": rank}).id
+            for en, ar, rank in (("Junior", "مبتدئ", 1), ("Mid-level", "متوسط", 2), ("Senior", "أول", 3))
+        }  # fmt: skip
+        profiles.ensure_profiles()
+        details = (
+            (lead_design, "NC-0106", "Creative lead", "Senior", None, date(2021, 9, 1), "full_time", 100),
+            (designer, "NC-0110", "Designer", "Mid-level", lead_design, date(2024, 2, 1), "full_time", 100),
+            (lead_video, "NC-0112", "Creative lead", "Senior", None, date(2022, 3, 15), "full_time", 100),
+            (editor, "NC-0108", "Video editor", "Junior", lead_video, date(2025, 6, 1), "part_time", 60),
+        )
+        for person, number, position, level, manager, start, kind, capacity in details:
+            EmployeeProfile.objects.filter(membership_id=person.id).update(
+                employee_number=number, position_id=positions[position], seniority_id=levels[level],
+                manager_id=manager.id if manager else None, start_date=start, employment_type=kind,
+                capacity_percent=capacity, work_mode="hybrid" if kind == "part_time" else "office",
+            )  # fmt: skip
+        designer_profile = EmployeeProfile.objects.get(membership_id=designer.id)
+        for skill, grade in (("Illustration", 4), ("Motion design", 3)):
+            ProfileSkill(profile=designer_profile, skill_id=skills[skill], level=grade,
+                         assessed_by_id=lead_design.id).save(force_insert=True)  # fmt: skip
 
 
 def seed_finance_and_catalogue(actor: Any, prefix: str) -> dict[str, uuid.UUID]:
@@ -310,6 +374,10 @@ class Command(BaseCommand):
         opportunities = seed_pipeline(nile.id, nile_owner, reps, crm)
         commercial = seed_commercial(nile.id, nile_owner, opportunities)
         delta_commercial = seed_delta_commercial(delta.id, delta_owner, delta_rep)
+        seed_people(nile.id, nile_owner, colleagues)
+        delta_hr = identity("hr@e2e.test")
+        TOTP.activate(delta_hr, HR_TOTP_SECRET)
+        member(delta.id, delta_hr, "hr_manager")  # edits Delta profiles in tests (personal data, PERS)
 
         seed = {
             "password": PASSWORD,
@@ -317,6 +385,8 @@ class Command(BaseCommand):
             "member": {"email": "member@e2e.test"},
             "sales": {"email": "sales@e2e.test"},
             "admin": {"email": "admin@e2e.test", "totp_secret": ADMIN_TOTP_SECRET},
+            "hr": {"email": "hr@e2e.test", "totp_secret": HR_TOTP_SECRET},
+            "people": {"delta_rep": str(delta_rep.id), "nile_designer": str(colleagues[9].id)},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
             "companies": {"nile_foods": crm["Nile Foods"]},
             "commercial": {**commercial, **delta_commercial},

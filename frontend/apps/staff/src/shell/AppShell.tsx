@@ -21,10 +21,14 @@ interface NavItem {
     | '/leads'
     | '/proposals'
     | '/agreements'
+    | '/people'
     | '/sales'
     | '/settings/sales'
     | '/settings/commercial'
     | '/settings/finance'
+    | '/settings/structure'
+    | '/settings/people'
+    | '/settings/calendar'
     | '/settings/members';
   label: MessageKey;
   icon: IconName;
@@ -39,10 +43,14 @@ const NAV: NavItem[] = [
   { to: '/leads', label: 'shell.nav.leads', icon: 'target', permission: 'crm.pipeline:read' },
   { to: '/proposals', label: 'shell.nav.proposals', icon: 'fileText', permission: 'commercial.proposals:read' },
   { to: '/agreements', label: 'shell.nav.agreements', icon: 'fileSignature', permission: 'commercial.contracts:read' },
+  { to: '/people', label: 'shell.nav.people', icon: 'users', permission: 'people.profiles:read' },
   { to: '/sales', label: 'shell.nav.sales', icon: 'network', permission: 'sales.reports:read' },
   { to: '/settings/sales', label: 'shell.nav.salesSettings', icon: 'settings', permission: 'crm.settings:manage' },
   { to: '/settings/commercial', label: 'shell.nav.catalogue', icon: 'briefcase', permission: 'catalogue:read' },
   { to: '/settings/finance', label: 'shell.nav.finance', icon: 'settings', permission: 'finance.settings:manage' },
+  { to: '/settings/structure', label: 'shell.nav.structure', icon: 'network', permission: 'people.structure:manage' },
+  { to: '/settings/people', label: 'shell.nav.peopleSettings', icon: 'settings', permission: 'people.profiles:manage' },
+  { to: '/settings/calendar', label: 'shell.nav.calendar', icon: 'settings', permission: 'org.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 

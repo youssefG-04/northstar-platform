@@ -4,7 +4,7 @@
  */
 import { request, type FullConfig } from '@playwright/test';
 
-import { ADMIN_STATE, OWNER_STATE, SALES_STATE, seed } from './seed';
+import { ADMIN_STATE, HR_STATE, OWNER_STATE, SALES_STATE, seed } from './seed';
 import { totp } from './totp';
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
@@ -56,4 +56,18 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   if (adminBind.status() !== 200) throw new Error(`admin binding failed: ${adminBind.status()}`);
   await admin.storageState({ path: ADMIN_STATE });
   await admin.dispose();
+
+  // The Delta Studio HR manager edits profiles and personal data in tests (PERS).
+  const hr = await request.newContext(baseURL ? { baseURL } : {});
+  const hrCsrf = async () => (await hr.storageState()).cookies.find((c) => c.name === 'csrftoken')?.value ?? '';
+  const hrPost = async (url: string, body: unknown) =>
+    hr.post(url, { data: body, headers: { 'X-CSRFToken': await hrCsrf(), 'Content-Type': 'application/json' } });
+  await hr.get('/_allauth/browser/v1/auth/session');
+  await hrPost('/_allauth/browser/v1/auth/login', { email: data.hr.email, password: data.password });
+  const hrMfa = await hrPost('/_allauth/browser/v1/auth/2fa/authenticate', { code: totp(data.hr.totp_secret) });
+  if (hrMfa.status() !== 200) throw new Error(`HR MFA failed: ${hrMfa.status()}`);
+  const hrBind = await hrPost('/api/v1/session/organization', { organization_id: data.organizations.delta });
+  if (hrBind.status() !== 200) throw new Error(`HR binding failed: ${hrBind.status()}`);
+  await hr.storageState({ path: HR_STATE });
+  await hr.dispose();
 }

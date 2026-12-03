@@ -162,6 +162,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Holidays */
+        get: operations["contexts_people_api_routes_list_holidays"];
+        put?: never;
+        /** Add Holiday */
+        post: operations["contexts_people_api_routes_add_holiday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/holidays/{holiday_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Holiday */
+        delete: operations["contexts_people_api_routes_remove_holiday"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/work-weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Work Weeks */
+        get: operations["contexts_people_api_routes_list_work_weeks"];
+        put?: never;
+        /** Add Work Week */
+        post: operations["contexts_people_api_routes_add_work_week"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/work-weeks/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Work Week */
+        delete: operations["contexts_people_api_routes_remove_work_week"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/change-orders/{change_order_id}": {
         parameters: {
             query?: never;
@@ -1493,6 +1563,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List People */
+        get: operations["contexts_people_api_routes_list_people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people-settings/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Positions */
+        get: operations["contexts_people_api_routes_list_positions"];
+        put?: never;
+        /** Create Position */
+        post: operations["contexts_people_api_routes_create_position"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people-settings/positions/{position_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Position */
+        put: operations["contexts_people_api_routes_update_position"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people-settings/seniorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Seniorities */
+        get: operations["contexts_people_api_routes_list_seniorities"];
+        put?: never;
+        /** Create Seniority */
+        post: operations["contexts_people_api_routes_create_seniority"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people-settings/seniorities/{seniority_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Seniority */
+        patch: operations["contexts_people_api_routes_update_seniority"];
+        trace?: never;
+    };
+    "/api/v1/people-settings/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Skills */
+        get: operations["contexts_people_api_routes_list_skills"];
+        put?: never;
+        /** Create Skill */
+        post: operations["contexts_people_api_routes_create_skill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people-settings/skills/{skill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Skill */
+        patch: operations["contexts_people_api_routes_update_skill"];
+        trace?: never;
+    };
+    "/api/v1/people/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["contexts_people_api_routes_get_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Profile */
+        patch: operations["contexts_people_api_routes_update_profile"];
+        trace?: never;
+    };
+    "/api/v1/people/{membership_id}/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Capacity
+         * @description Working minutes in a period (default: the current month). Optional parameters, so a caller without access
+         *     is refused by the policy check before any validation (no difference between 403 and 422).
+         */
+        get: operations["contexts_people_api_routes_get_capacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{membership_id}/compensation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Compensation */
+        get: operations["contexts_people_api_routes_list_compensation"];
+        put?: never;
+        /** Record Compensation */
+        post: operations["contexts_people_api_routes_record_compensation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{membership_id}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Skills */
+        put: operations["contexts_people_api_routes_set_skills"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pipeline/board": {
         parameters: {
             query?: never;
@@ -2222,6 +2488,28 @@ export interface components {
              */
             pipeline_id: string;
         };
+        /** CapacityOut */
+        CapacityOut: {
+            /** Capacity Percent */
+            capacity_percent: number;
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+        };
         /** ChangeLineIn */
         ChangeLineIn: {
             /** Allowance */
@@ -2825,6 +3113,27 @@ export interface components {
              */
             membership_id: string;
         };
+        /** DirectoryEntryOut */
+        DirectoryEntryOut: {
+            /** Email */
+            email: string;
+            /** Employee Number */
+            employee_number: string;
+            /** Employment Type */
+            employment_type: string;
+            /** Manager Name */
+            manager_name: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Name */
+            name: string;
+            position: components["schemas"]["PeopleRefOut"] | null;
+            seniority: components["schemas"]["PeopleRefOut"] | null;
+            unit: components["schemas"]["PeopleRefOut"] | null;
+        };
         /** EffortSchema */
         EffortSchema: {
             /**
@@ -2971,6 +3280,43 @@ export interface components {
             database: boolean;
             /** Status */
             status: string;
+        };
+        /** HolidayIn */
+        HolidayIn: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+        };
+        /** HolidayOut */
+        HolidayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Past */
+            past: boolean;
         };
         /** IdentityOut */
         IdentityOut: {
@@ -3684,6 +4030,68 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PayIn */
+        PayIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "monthly" | "annual" | "hourly";
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+        };
+        /** PayOut */
+        PayOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Period */
+            period: string;
+            /** Reason */
+            reason: string;
+            /** Recorded By */
+            recorded_by: string;
+        };
+        /** PeopleRefOut */
+        PeopleRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
         /** PerformanceLineOut */
         PerformanceLineOut: {
             /** Lost Count */
@@ -3768,6 +4176,39 @@ export interface components {
              */
             records?: "follow" | "keep";
         };
+        /** PositionIn */
+        PositionIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /** Required Skill Ids */
+            required_skill_ids?: string[];
+        };
+        /** PositionOut */
+        PositionOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Required Skill Ids */
+            required_skill_ids: string[];
+        };
         /** PreviewLineOut */
         PreviewLineOut: {
             /** Discount Minor */
@@ -3823,6 +4264,114 @@ export interface components {
             role: string;
             /** Status */
             status: string;
+        };
+        /** ProfileManagerOut */
+        ProfileManagerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ProfileOut
+         * @description Personal fields (class PERS) are present only for readers with the class; otherwise omitted, not null.
+         */
+        ProfileOut: {
+            /** Address */
+            address?: string | null;
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Can Assess */
+            can_assess: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Capacity Percent */
+            capacity_percent: number;
+            /** Email */
+            email: string;
+            /** Emergency Contact Name */
+            emergency_contact_name?: string | null;
+            /** Emergency Contact Phone */
+            emergency_contact_phone?: string | null;
+            /** Employee Number */
+            employee_number: string;
+            /** Employment Type */
+            employment_type: string;
+            /** End Date */
+            end_date: string | null;
+            manager: components["schemas"]["ProfileManagerOut"] | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Name */
+            name: string;
+            /** National Id */
+            national_id?: string | null;
+            /** Passport Number */
+            passport_number?: string | null;
+            /** Personal Email */
+            personal_email?: string | null;
+            /** Personal Phone */
+            personal_phone?: string | null;
+            /** Personal Visible */
+            personal_visible: boolean;
+            position: components["schemas"]["PeopleRefOut"] | null;
+            seniority: components["schemas"]["PeopleRefOut"] | null;
+            /** Skills */
+            skills: components["schemas"]["SkillLevelOut"][];
+            /** Start Date */
+            start_date: string | null;
+            unit: components["schemas"]["PeopleRefOut"] | null;
+            /** Version */
+            version: number;
+            /** Work Mode */
+            work_mode: string;
+            /** Work Phone */
+            work_phone: string;
+        };
+        /** ProfilePatch */
+        ProfilePatch: {
+            /** Address */
+            address?: string | null;
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Capacity Percent */
+            capacity_percent?: number | null;
+            /** Emergency Contact Name */
+            emergency_contact_name?: string | null;
+            /** Emergency Contact Phone */
+            emergency_contact_phone?: string | null;
+            /** Employee Number */
+            employee_number?: string | null;
+            /** Employment Type */
+            employment_type?: ("full_time" | "part_time" | "contractor" | "intern") | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Manager Id */
+            manager_id?: string | null;
+            /** National Id */
+            national_id?: string | null;
+            /** Passport Number */
+            passport_number?: string | null;
+            /** Personal Email */
+            personal_email?: string | null;
+            /** Personal Phone */
+            personal_phone?: string | null;
+            /** Position Id */
+            position_id?: string | null;
+            /** Seniority Id */
+            seniority_id?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Work Mode */
+            work_mode?: ("office" | "remote" | "hybrid") | null;
+            /** Work Phone */
+            work_phone?: string | null;
         };
         /** ProposalIn */
         ProposalIn: {
@@ -4113,6 +4662,42 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** SeniorityIn */
+        SeniorityIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+            /**
+             * Rank
+             * @default 0
+             */
+            rank?: number;
+        };
+        /** SeniorityOut */
+        SeniorityOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Rank */
+            rank: number;
+        };
         /** ServiceIn */
         ServiceIn: {
             /** Archived */
@@ -4177,6 +4762,78 @@ export interface components {
             name_en: string;
             /** Unit */
             unit: string;
+        };
+        /** SkillIn */
+        SkillIn: {
+            /** Archived */
+            archived?: boolean | null;
+            /**
+             * Category
+             * @default
+             */
+            category?: string;
+            /**
+             * Name Ar
+             * @default
+             */
+            name_ar?: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en?: string;
+        };
+        /** SkillLevelIn */
+        SkillLevelIn: {
+            /** Level */
+            level: number;
+            /**
+             * Skill Id
+             * Format: uuid
+             */
+            skill_id: string;
+        };
+        /** SkillLevelOut */
+        SkillLevelOut: {
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+            /** Assessed By */
+            assessed_by: string;
+            /** Level */
+            level: number;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /**
+             * Skill Id
+             * Format: uuid
+             */
+            skill_id: string;
+        };
+        /** SkillOut */
+        SkillOut: {
+            /** Archived */
+            archived: boolean;
+            /** Category */
+            category: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** SkillsIn */
+        SkillsIn: {
+            /** Skills */
+            skills: components["schemas"]["SkillLevelIn"][];
         };
         /** SourceIn */
         SourceIn: {
@@ -4528,6 +5185,37 @@ export interface components {
             terms_en: string;
             /** Total Minor */
             total_minor: number;
+        };
+        /** WorkWeekIn */
+        WorkWeekIn: {
+            /** Days */
+            days: number[];
+            /** Minutes Per Day */
+            minutes_per_day: number;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /** WorkWeekOut */
+        WorkWeekOut: {
+            /** Days */
+            days: number[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** In Force Since */
+            in_force_since: boolean;
+            /** Minutes Per Day */
+            minutes_per_day: number;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
         };
     };
     responses: never;
@@ -4887,6 +5575,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgreementOut"];
                 };
+            };
+        };
+    };
+    contexts_people_api_routes_list_holidays: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_add_holiday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_remove_holiday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holiday_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_people_api_routes_list_work_weeks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkWeekOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_add_work_week: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkWeekIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkWeekOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_remove_work_week: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7223,6 +8041,388 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_people_api_routes_list_people: {
+        parameters: {
+            query?: {
+                q?: string;
+                "filter[unit_id]"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryEntryOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_list_positions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_create_position: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_update_position: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_list_seniorities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeniorityOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_create_seniority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeniorityIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeniorityOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_update_seniority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seniority_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeniorityIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeniorityOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_list_skills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_create_skill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_update_skill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_get_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_update_profile: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_get_capacity: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityOut"];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_list_compensation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_record_compensation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayOut"][];
+                };
+            };
+        };
+    };
+    contexts_people_api_routes_set_skills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
             };
         };
     };

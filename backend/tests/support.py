@@ -39,6 +39,15 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "people_compensation",
+    "people_profileskill",
+    "people_employeeprofile",
+    "people_positionskill",
+    "people_position",
+    "people_seniority",
+    "people_skill",
+    "people_holiday",
+    "people_workweekpolicy",
     "commercial_billingitem",
     "commercial_agreementline",
     "commercial_changeorderline",
@@ -157,6 +166,12 @@ class World:
     proposal_id: uuid.UUID
     agreement_id: uuid.UUID
     change_order_id: uuid.UUID
+    # S1.1 people: taxonomy and future-dated calendar entries (past ones are immutable)
+    skill_id: uuid.UUID
+    position_id: uuid.UUID
+    seniority_id: uuid.UUID
+    work_week_id: uuid.UUID
+    holiday_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -224,6 +239,7 @@ def build_world(name: str) -> World:
             actor, {"kind": "call", "subject": f"Call {marker}"}, links={"company_id": company.id}
         )
         commercial = _commercial(actor, co_owner_id, marker)
+        people = _people(actor, marker)
     assert pending.request_id is not None
     return World(
         org,
@@ -253,7 +269,28 @@ def build_world(name: str) -> World:
         source.id,
         field.id,
         **commercial,
+        **people,
     )
+
+
+def _people(actor: Any, marker: str) -> dict[str, Any]:
+    from datetime import timedelta
+
+    from contexts.people.application import calendar, taxonomy
+    from kernel import clock
+
+    skill = taxonomy.save_skill(actor, None, {"name_en": f"Motion design {marker}", "category": "Design"})
+    position = taxonomy.save_position(
+        actor, None, {"name_en": f"Designer {marker}", "required_skill_ids": [str(skill.id)]}
+    )
+    seniority = taxonomy.save_seniority(actor, None, {"name_en": f"Senior {marker}", "rank": 3})
+    later = clock.now().date() + timedelta(days=400)
+    week = calendar.add_work_week(
+        actor, {"valid_from": later.isoformat(), "days": [6, 0, 1, 2], "minutes_per_day": 480}
+    )
+    holiday = calendar.add_holiday(actor, {"date": (later + timedelta(days=10)).isoformat(), "name_en": "Founders day"})
+    return {"skill_id": skill.id, "position_id": position.id, "seniority_id": seniority.id, "work_week_id": week.id,
+            "holiday_id": holiday.id}  # fmt: skip
 
 
 def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, Any]:

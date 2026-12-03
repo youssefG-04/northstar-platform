@@ -29,3 +29,5 @@ enforced:
   - N-1
   - N-2
   - R-6
+  # S1.1 People: effective-dated working calendar (backend/tests/test_people.py)
+  - N-21

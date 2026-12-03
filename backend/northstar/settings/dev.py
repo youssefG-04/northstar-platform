@@ -8,6 +8,9 @@ os.environ.setdefault("NS_DB_OWNER_PASSWORD", "ns_owner_dev")
 os.environ.setdefault("NS_S3_ACCESS_KEY", "ns-dev-access")  # infra/seaweedfs/s3.json (development only)
 os.environ.setdefault("NS_S3_SECRET_KEY", "ns-dev-secret-not-for-production")
 
+# Field-encryption keys spelling "dev-only-...-not-a-secret" in base64; never used outside dev.
+os.environ.setdefault("NS_FIELD_KEYS", "dev1:ZGV2LW9ubHktZmllbGQta2V5LW5vdC1hLXNlY3JldCE=")  # gitleaks:allow
+os.environ.setdefault("NS_FIELD_INDEX_KEY", "ZGV2LW9ubHktaW5kZXgta2V5LW5vdC1hLXNlY3JldCE=")  # gitleaks:allow
 from .base import *  # noqa: F403
 
 DEBUG = True

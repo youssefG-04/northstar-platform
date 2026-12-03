@@ -24,3 +24,14 @@ def department(actor: Actor) -> Q:
     if cov.unassigned:
         query |= Q(owning_unit__isnull=True) | ~Q(owning_unit_id__in=cov.sales_unit_ids)
     return query
+
+
+def people(actor: Actor, scope: str, field: str = "membership_id") -> Q:
+    """For records about a person (profiles, skills): O = the actor; T and D = the actor and everyone whose current
+    home unit is in the subtree of a unit they lead or deputize (S1.1). Unplaced people are reached only by A."""
+    from .queries import members_of
+
+    query = Q(**{field: actor.membership_id})
+    if scope in ("T", "D"):
+        query |= Q(**{f"{field}__in": members_of(coverage(actor, scope).unit_ids)})
+    return query

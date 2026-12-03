@@ -118,9 +118,9 @@ def test_ST_AUTHZ_01_role_matrix_per_operation(method: str, path: str) -> None:
         )
         code = problem_code(response)
         if policy.kind == "permission":
-            allowed = policy.permission in templates[role].permissions
+            allowed = any(p in templates[role].permissions for p in policy.permissions)
             if allowed:
-                assert code != "policy.forbidden", f"{role} should be allowed {policy.permission} on {method} {path}"
+                assert code != "policy.forbidden", f"{role} should be allowed {policy.permissions} on {method} {path}"
             else:
                 assert (response.status_code, code) == (403, "policy.forbidden"), (role, method, path, response.content)
         else:

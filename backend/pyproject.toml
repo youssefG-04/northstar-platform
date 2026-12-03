@@ -7,6 +7,7 @@ dependencies = [
     "argon2-cffi==25.1.0",
     "boto3==1.44.17",
     "celery[sqs]==5.7.0",
+    "cryptography==51.0.0",
     "django==5.2.19",
     "django-allauth[headless,mfa]==65.23.0",
     "django-ninja==1.8.0",
@@ -136,6 +137,7 @@ name = "Other contexts reach the org structure only through its application laye
 type = "forbidden"
 source_modules = [
     "contexts.crm", "contexts.iam", "contexts.files", "contexts.notifications", "contexts.finance", "contexts.commercial",
+    "contexts.people",
 ]
 forbidden_modules = ["contexts.org.infrastructure", "contexts.org.models", "contexts.org.api", "contexts.org.domain"]
 allow_indirect_imports = true
@@ -200,6 +202,33 @@ name = "Upstream contexts do not depend on commercial"
 type = "forbidden"
 source_modules = ["contexts.crm", "contexts.org", "contexts.finance", "contexts.iam"]
 forbidden_modules = ["contexts.commercial"]
+
+[[tool.importlinter.contracts]]
+name = "People layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.people.api", "contexts.people.application", "contexts.people.infrastructure", "contexts.people.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "People domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.people.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.people.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "People API calls the application layer, never persistence; people uses identity only through its interfaces"
+type = "forbidden"
+source_modules = ["contexts.people.api"]
+forbidden_modules = ["contexts.people.infrastructure", "contexts.people.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "People uses the identity module only through its public interfaces"
+type = "forbidden"
+source_modules = ["contexts.people"]
+forbidden_modules = ["contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Production code never imports test code"

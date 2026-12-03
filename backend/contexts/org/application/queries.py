@@ -93,8 +93,36 @@ def unit_refs(ids: Iterable[uuid.UUID | None]) -> dict[uuid.UUID, UnitRef]:
     return {i: UnitRef(i, en, ar) for i, en, ar in rows}
 
 
-def structure_scope(actor: Actor) -> tuple[bool, frozenset[uuid.UUID]]:
-    """(manages everything, units the actor's leadership covers) for structure screens and commands."""
-    if "A" in actor.scopes("sales.structure:manage"):
-        return True, frozenset()
-    return False, subtree_ids(led_units(actor.membership_id))
+SALES_STRUCTURE = "sales.structure:manage"
+PEOPLE_STRUCTURE = "people.structure:manage"
+
+
+@dataclass(frozen=True)
+class StructureAuthority:
+    """Which units an actor may reshape (S1.1). `people.structure` covers the whole organization; `sales.structure`
+    covers sales units only. Organization-wide grants (A) cover every unit of their kind; narrower grants cover the
+    subtrees of the units the actor currently leads."""
+
+    everything: bool  # people.structure at A: every unit
+    all_sales: bool  # sales.structure at A: every sales unit
+    covered: frozenset[uuid.UUID]  # below the actor's leadership, within the capabilities they hold
+    sales_units: frozenset[uuid.UUID]
+
+    def manages(self, unit_id: uuid.UUID) -> bool:
+        return self.everything or (self.all_sales and unit_id in self.sales_units) or unit_id in self.covered
+
+    def may_create_department(self, function: str) -> bool:
+        return self.everything or (self.all_sales and function == "sales")
+
+
+def structure_authority(actor: Actor) -> StructureAuthority:
+    people, sales = actor.scopes(PEOPLE_STRUCTURE), actor.scopes(SALES_STRUCTURE)
+    sales_units = sales_unit_ids()
+    led = subtree_ids(led_units(actor.membership_id)) if (people or sales) else frozenset()
+    covered = frozenset(u for u in led if people or u in sales_units)
+    return StructureAuthority("A" in people, "A" in sales, covered, sales_units)
+
+
+def subtree_of(unit_id: uuid.UUID) -> frozenset[uuid.UUID]:
+    """A unit and every unit below it (empty when the unit does not exist)."""
+    return subtree_ids(OrgUnit.objects.filter(id=unit_id).only("path"))

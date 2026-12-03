@@ -16,7 +16,16 @@ from kernel import clock
 from kernel.problems import Problem
 
 from ..infrastructure.models import OrgUnit, UnitLeadership, UnitMembership
-from .queries import _current, home_units, led_units, subtree_ids
+from .queries import (
+    PEOPLE_STRUCTURE,
+    SALES_STRUCTURE,
+    _current,
+    home_units,
+    led_units,
+    sales_unit_ids,
+    structure_authority,
+    subtree_ids,
+)
 
 
 @dataclass(frozen=True)
@@ -51,9 +60,19 @@ class UnitView:
     full: bool  # members and leaders visible (else only the name, as an ancestor or one's own unit)
 
 
+def _whole_organization(actor: Actor) -> bool:
+    """Organization-wide structure managers and readers, and organization-wide profile readers, see every unit."""
+    return any("A" in actor.scopes(p) for p in (PEOPLE_STRUCTURE, "people.structure:read", "people.profiles:read"))
+
+
 def _reach(actor: Actor) -> tuple[bool, frozenset[uuid.UUID]]:
-    everything = "A" in actor.scopes("sales.structure:read")
-    return everything, frozenset() if everything else subtree_ids(led_units(actor.membership_id))
+    """(every unit, else the units seen in full): sales-structure readers see sales units; leaders their subtree."""
+    if _whole_organization(actor):
+        return True, frozenset()
+    full = set(subtree_ids(led_units(actor.membership_id)))
+    if any("A" in actor.scopes(p) for p in (SALES_STRUCTURE, "sales.structure:read")):
+        full |= sales_unit_ids()
+    return False, frozenset(full)
 
 
 def _people(ids: list[uuid.UUID]) -> dict[uuid.UUID, Person]:
@@ -67,8 +86,7 @@ def leader_view(leadership: UnitLeadership) -> LeaderView:
 
 def list_units(actor: Actor) -> list[UnitView]:
     everything, covered = _reach(actor)
-    manage_all = "A" in actor.scopes("sales.structure:manage")
-    can_manage_scoped = bool(actor.scopes("sales.structure:manage"))
+    authority = structure_authority(actor)
     queryset = OrgUnit.objects.all()
     if not everything:
         visible = set(covered)
@@ -104,7 +122,7 @@ def list_units(actor: Actor) -> list[UnitView]:
             archived=u.archived_at is not None,
             leaders=by_unit.get(u.id, []),
             members_count=getattr(u, "members_count", 0) if u.id in full_ids else 0,
-            can_manage=manage_all or (can_manage_scoped and u.id in covered),
+            can_manage=authority.manages(u.id),
             full=u.id in full_ids,
         )
         for u in units
@@ -144,7 +162,8 @@ def people(actor: Actor) -> list[Colleague]:
     - others: staff placed in the same department (root unit) as the units they lead or belong to, plus staff not
       placed anywhere when they may change the structure (to place new hires)."""
     placements = dict(UnitMembership.objects.filter(ends_at__isnull=True).values_list("membership_id", "unit_id"))
-    if "A" in actor.scopes("sales.structure:manage") or "A" in actor.scopes("sales.structure:read"):
+    authority = structure_authority(actor)
+    if _whole_organization(actor) or authority.everything or authority.all_sales:
         ids = directory.all_active_staff()
     else:
         mine = [u.path for u in led_units(actor.membership_id)]
@@ -157,8 +176,8 @@ def people(actor: Actor) -> list[Colleague]:
             query |= Q(path__startswith=f"/{root}/")
         units = set(OrgUnit.objects.filter(query).values_list("id", flat=True))
         ids = {m for m, u in placements.items() if u in units}
-        if actor.scopes("sales.structure:manage"):
-            ids |= directory.all_active_staff() - set(placements)
+        if authority.covered:
+            ids |= directory.all_active_staff() - set(placements)  # new hires to place
         ids &= directory.active_staff(ids)
     found = _people(list(ids))
     return sorted((Colleague(p, placements.get(i)) for i, p in found.items()), key=lambda c: c.member.email)

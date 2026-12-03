@@ -17,6 +17,7 @@ from .schemas import ColleagueOut, DelegationIn, LeaderIn, LeaderOut, PlaceIn, U
 
 router = Router(tags=["org"])
 MANAGE = "sales.structure:manage"
+PEOPLE = "people.structure:manage"  # the whole organization; sales.structure covers sales units only
 
 
 def _unit_out(actor: Actor, unit_id: uuid.UUID) -> UnitOut:
@@ -40,7 +41,7 @@ def list_people(request: HttpRequest) -> list[ColleagueOut]:
 
 
 @router.post("/org/units", response={201: UnitOut})
-@policy.permission(MANAGE)
+@policy.permission(MANAGE, PEOPLE)
 def create_unit(request: HttpRequest, payload: UnitIn) -> Status[UnitOut]:
     actor = policy.current_actor(request)
     unit = commands.create_unit(
@@ -55,7 +56,7 @@ def create_unit(request: HttpRequest, payload: UnitIn) -> Status[UnitOut]:
 
 
 @router.patch("/org/units/{unit_id}", response=UnitOut)
-@policy.permission(MANAGE)
+@policy.permission(MANAGE, PEOPLE)
 def update_unit(request: HttpRequest, unit_id: uuid.UUID, payload: UnitPatch) -> UnitOut:
     actor = policy.current_actor(request)
     commands.update_unit(actor, unit_id, **payload.model_dump(exclude_unset=True))
@@ -70,14 +71,14 @@ def list_members(request: HttpRequest, unit_id: uuid.UUID) -> list[UnitMemberOut
 
 
 @router.post("/org/units/{unit_id}/members", response={204: None})
-@policy.permission(MANAGE)
+@policy.permission(MANAGE, PEOPLE)
 def place_member(request: HttpRequest, unit_id: uuid.UUID, payload: PlaceIn) -> Status[None]:
     commands.place_member(policy.current_actor(request), unit_id, payload.membership_id, payload.records)
     return Status(204, None)
 
 
 @router.delete("/org/units/{unit_id}/members/{membership_id}", response={204: None})
-@policy.permission(MANAGE)
+@policy.permission(MANAGE, PEOPLE)
 def remove_member(
     request: HttpRequest, unit_id: uuid.UUID, membership_id: uuid.UUID, records: Literal["follow", "keep"] = "follow"
 ) -> Status[None]:
@@ -86,7 +87,7 @@ def remove_member(
 
 
 @router.post("/org/units/{unit_id}/leaders", response={201: LeaderOut})
-@policy.permission(MANAGE)
+@policy.permission(MANAGE, PEOPLE)
 def appoint_leader(request: HttpRequest, unit_id: uuid.UUID, payload: LeaderIn) -> Status[LeaderOut]:
     actor = policy.current_actor(request)
     leadership = commands.appoint_leader(actor, unit_id, payload.membership_id)

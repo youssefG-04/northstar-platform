@@ -102,6 +102,16 @@ def _one_day_card(w: World) -> dict[str, Any]:
     }
 
 
+def _person(w: World) -> dict[str, str]:
+    return {"membership_id": str(w.member_membership_id)}
+
+
+def _random_future(days_from: int = 500) -> str:
+    from kernel import clock
+
+    return (clock.now().date() + timedelta(days=days_from + uuid.uuid4().int % 20_000)).isoformat()
+
+
 ROUTES: dict[tuple[str, str], Case] = {
     # identity and session
     ("GET", "/api/v1/me"): Case(),
@@ -442,6 +452,66 @@ ROUTES: dict[tuple[str, str], Case] = {
         _change, headers=_version_1, cross_tenant_status=404, control=False
     ),
     ("GET", "/api/v1/change-orders/{change_order_id}/pdf"): Case(_change, cross_tenant_status=404),
+    # S1.1 people: directory, profiles (masked), skills, capacity, compensation, taxonomy, working calendar.
+    # control=False: the Owner reads profiles organization-wide but does not manage them (HR does; tested by hand).
+    ("GET", "/api/v1/people"): Case(),
+    ("GET", "/api/v1/people/{membership_id}"): Case(_person, cross_tenant_status=404),
+    ("PATCH", "/api/v1/people/{membership_id}"): Case(
+        _person,
+        body=lambda w: {"work_phone": "+20 2 1234 5678"},
+        headers=_version_1,
+        control=False,
+    ),
+    ("PUT", "/api/v1/people/{membership_id}/skills"): Case(
+        _person,
+        body=lambda w: {"skills": [{"skill_id": str(w.skill_id), "level": 3}]},
+        control=False,
+    ),
+    ("GET", "/api/v1/people/{membership_id}/capacity"): Case(_person, cross_tenant_status=404),
+    ("GET", "/api/v1/people/{membership_id}/compensation"): Case(_person, cross_tenant_status=404),
+    ("POST", "/api/v1/people/{membership_id}/compensation"): Case(
+        _person,
+        body=lambda w: {
+            "amount_minor": 2_500_000,
+            "currency": "EGP",
+            "period": "monthly",
+            "effective_from": _random_future(0),
+        },
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/people-settings/skills"): Case(),
+    ("POST", "/api/v1/people-settings/skills"): Case(body=lambda w: {"name_en": "Copywriting"}, control=False),
+    ("PATCH", "/api/v1/people-settings/skills/{skill_id}"): Case(
+        lambda w: {"skill_id": str(w.skill_id)},
+        body=lambda w: {"name_en": "Motion"},
+        control=False,
+    ),
+    ("GET", "/api/v1/people-settings/positions"): Case(),
+    ("POST", "/api/v1/people-settings/positions"): Case(body=lambda w: {"name_en": "Editor"}, control=False),
+    ("PUT", "/api/v1/people-settings/positions/{position_id}"): Case(
+        lambda w: {"position_id": str(w.position_id)},
+        body=lambda w: {"name_en": "Lead designer"},
+        control=False,
+    ),
+    ("GET", "/api/v1/people-settings/seniorities"): Case(),
+    ("POST", "/api/v1/people-settings/seniorities"): Case(body=lambda w: {"name_en": "Junior"}, control=False),
+    ("PATCH", "/api/v1/people-settings/seniorities/{seniority_id}"): Case(
+        lambda w: {"seniority_id": str(w.seniority_id)},
+        body=lambda w: {"name_en": "Principal"},
+        control=False,
+    ),
+    ("GET", "/api/v1/calendar/work-weeks"): Case(),
+    ("POST", "/api/v1/calendar/work-weeks"): Case(
+        body=lambda w: {"valid_from": _random_future(), "days": [6, 0, 1, 2, 3], "minutes_per_day": 450}
+    ),
+    ("DELETE", "/api/v1/calendar/work-weeks/{policy_id}"): Case(
+        lambda w: {"policy_id": str(w.work_week_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/calendar/holidays"): Case(),
+    ("POST", "/api/v1/calendar/holidays"): Case(body=lambda w: {"date": _random_future(), "name_en": "Agency day"}),
+    ("DELETE", "/api/v1/calendar/holidays/{holiday_id}"): Case(
+        lambda w: {"holiday_id": str(w.holiday_id)}, cross_tenant_status=404
+    ),
     # test-only tenant module (S0.3)
     ("GET", "/api/v1/isolation/widgets"): Case(),
     ("POST", "/api/v1/isolation/widgets"): Case(body=lambda w: {"name": "from B"}),

@@ -134,6 +134,7 @@ Scope codes:
 | Client results and reports: build / publish | A | — | R:A | R:A | — | — | — | — | C / C | P / — | — | — | — | R:A | — | — | — | View published |
 | Client portal approvals (request) | A | — | — | A | — | — | — | — | C | P | — | T | — | A (invoices) | — | — | — | Respond |
 | Employee profiles (non-sensitive) | R:A | R:A | R:A | R:A | R:D | R:T | R:T | — | — | R:P | R:D | R:T | R:O | R:A | — | A +PERS | — | — |
+| Organization structure: departments, teams, members, leaders | A | A | — | — | — | — | — | — | — | — | D | — | — | — | — | A | — | — |
 | Compensation (`COMP`) | A +COMP | — | — | — | — | — | — | — | — | — | — | — | — | A +COMP | — | A +COMP | — | — |
 | Leave: request / approve | — / A | O | O | O / A | O / D | O / T | O / T | O | O | O | O / D | O / T | O | O | O | O / A +HLTH | — | — |
 | Evaluations: write / approve / publish / decide appeal | per SOD-4 | — | — | — | per SOD-4 | per SOD-4 | write (T) | — | — | — | approve (D) | write (T) | view own published; appeal | — | — | publish, cycles +PERF | — | — |

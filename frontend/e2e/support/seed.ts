@@ -6,6 +6,7 @@ export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '.au
 export const OWNER_STATE = join(AUTH_DIR, 'owner.json');
 export const SALES_STATE = join(AUTH_DIR, 'sales.json');
 export const ADMIN_STATE = join(AUTH_DIR, 'admin.json');
+export const HR_STATE = join(AUTH_DIR, 'hr.json');
 
 export interface Seed {
   password: string;
@@ -13,6 +14,8 @@ export interface Seed {
   member: { email: string };
   sales: { email: string };
   admin: { email: string; totp_secret: string };
+  hr: { email: string; totp_secret: string };
+  people: { delta_rep: string; nile_designer: string };
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };
   commercial: { view_token: string; accept_token: string; draft_opportunity: string };

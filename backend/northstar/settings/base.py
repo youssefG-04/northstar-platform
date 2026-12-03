@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "contexts.crm",
     "contexts.finance",
     "contexts.commercial",
+    "contexts.people",
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -142,6 +143,10 @@ NS_S3_ACCESS_KEY = env("NS_S3_ACCESS_KEY", "")  # empty in cells: the task role'
 NS_S3_SECRET_KEY = env("NS_S3_SECRET_KEY", "")
 NS_S3_SSE = env("NS_S3_SSE", "")  # "aws:kms" in cells
 NS_S3_KMS_KEY_ID = env("NS_S3_KMS_KEY_ID", "")
+# Field-level encryption of national ID and passport numbers (ADR-0031): "key-id:base64-32-byte-key,..." (first
+# encrypts, all decrypt) and a separate 32-byte key for the duplicate-finding blind index. From the secrets manager.
+NS_FIELD_KEYS = env("NS_FIELD_KEYS", "")
+NS_FIELD_INDEX_KEY = env("NS_FIELD_INDEX_KEY", "")
 NS_CLAMAV_HOST = env("NS_CLAMAV_HOST", "127.0.0.1")
 NS_CLAMAV_PORT = int(env("NS_CLAMAV_PORT", "3310"))
 NS_FILE_MAX_BYTES = int(env("NS_FILE_MAX_BYTES", str(25 * 1024 * 1024)))  # per-plan limits come with entitlements

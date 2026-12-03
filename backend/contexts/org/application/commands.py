@@ -25,7 +25,7 @@ from ..domain.tree import (
     path_for,
 )
 from ..infrastructure.models import OrgUnit, UnitLeadership, UnitMembership
-from .queries import _current, led_units, structure_scope
+from .queries import _current, led_units, structure_authority
 
 Records = Literal["follow", "keep"]
 MemberMovedHook = Callable[[uuid.UUID, uuid.UUID | None, uuid.UUID | None], None]
@@ -53,10 +53,10 @@ def _unit(unit_id: uuid.UUID, *, lock: bool = False) -> OrgUnit:
 def _authority(actor: Actor, unit: OrgUnit, *, strictly_below: bool) -> None:
     """The actor manages everything (A), or the unit is in the subtree of a unit they lead. For changes to a unit
     itself (move, leaders, archive) it must be strictly below: nobody reshapes or appoints their own unit."""
-    everything, covered = structure_scope(actor)
-    if everything:
+    authority = structure_authority(actor)
+    if authority.everything or (authority.all_sales and unit.id in authority.sales_units):
         return
-    if unit.id not in covered:
+    if unit.id not in authority.covered:
         raise Problem("not_found")  # outside the actor's structure: not disclosed
     if strictly_below and unit.id in {u.id for u in led_units(actor.membership_id)}:
         raise Problem("policy.forbidden", "You cannot change or appoint the leadership of a unit you lead.")
@@ -74,8 +74,7 @@ def create_unit(
         raise _invalid("name_en", "name_required")
     parent = _unit(parent_id) if parent_id else None
     if parent is None:
-        everything, _ = structure_scope(actor)
-        if not everything:
+        if not structure_authority(actor).may_create_department(function):
             raise _invalid("parent_id", "required")  # only organization-wide managers create departments
     else:
         _authority(actor, parent, strictly_below=False)
@@ -279,9 +278,12 @@ def end_leadership(actor: Actor, leadership_id: uuid.UUID) -> None:
     own = leadership.membership_id == actor.membership_id
     granted = leadership.kind == "delegate" and leadership.granted_by_id == actor.membership_id
     if not (own or granted):
-        everything, covered = structure_scope(actor)
+        authority = structure_authority(actor)
         led = {u.id for u in led_units(actor.membership_id)}
-        if not everything and (leadership.unit_id not in covered or leadership.unit_id in led):
+        organization_wide = authority.everything or (
+            authority.all_sales and leadership.unit_id in authority.sales_units
+        )
+        if not organization_wide and (leadership.unit_id not in authority.covered or leadership.unit_id in led):
             raise Problem("not_found")
     now = clock.now()
     ended = UnitLeadership.objects.filter(_current(now)).filter(id=leadership.id)

@@ -15,6 +15,9 @@ os.environ.setdefault("NS_S3_ACCESS_KEY", "ns-dev-access")
 os.environ.setdefault("NS_S3_SECRET_KEY", "ns-dev-secret-not-for-production")
 os.environ.setdefault("NS_S3_BUCKET", f"ns-test-{os.getpid()}")  # created and emptied by tests/conftest.py
 
+# Field-encryption keys spelling "test-only-...-not-a-secret" in base64; never used outside test.
+os.environ.setdefault("NS_FIELD_KEYS", "test1:dGVzdC1vbmx5LWZpZWxkLWtleS1ub3QtYS1zZWNyZXQ=")  # gitleaks:allow
+os.environ.setdefault("NS_FIELD_INDEX_KEY", "dGVzdC1vbmx5LWluZGV4LWtleS1ub3QtYS1zZWNyZXQ=")  # gitleaks:allow
 from .base import *  # noqa: F403
 from .base import DATABASES, INSTALLED_APPS
 

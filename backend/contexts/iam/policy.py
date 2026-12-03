@@ -218,6 +218,11 @@ class EndpointPolicy:
     kind: str  # "permission" | "member" | "identity" | "public"
     permission: str | None = None
     step_up: bool = False
+    alternatives: tuple[str, ...] = ()  # any one of permission + alternatives admits the caller
+
+    @property
+    def permissions(self) -> tuple[str, ...]:
+        return (self.permission, *self.alternatives) if self.permission else ()
 
 
 def _mark(func: F, policy: EndpointPolicy) -> F:
@@ -225,25 +230,28 @@ def _mark(func: F, policy: EndpointPolicy) -> F:
     return func
 
 
-def permission(perm: str, *, step_up: bool = False) -> Callable[[F], F]:
-    """The operation needs a bound membership holding `perm` (any scope); the handler narrows with scope_filter."""
+def permission(perm: str, *alternatives: str, step_up: bool = False) -> Callable[[F], F]:
+    """The operation needs a bound membership holding `perm`, or one of `alternatives` (any scope); the handler
+    narrows with scope_filter. Alternatives serve operations shared by two capabilities, such as the structure of
+    sales units (`sales.structure`) and of the whole organization (`people.structure`)."""
     from .catalogue import CAPABILITIES
 
-    capability, _, action = perm.partition(":")
-    if capability not in CAPABILITIES or action not in (*CAPABILITIES[capability].actions, "read", "portal"):
-        raise ValueError(f"unknown permission {perm!r}")
+    for p in (perm, *alternatives):
+        capability, _, action = p.partition(":")
+        if capability not in CAPABILITIES or action not in (*CAPABILITIES[capability].actions, "read", "portal"):
+            raise ValueError(f"unknown permission {p!r}")
 
     def decorator(func: F) -> F:
         @functools.wraps(func)
         def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> Any:
             actor = current_actor(request)
-            if not actor.scopes(perm):
+            if not any(actor.scopes(p) for p in (perm, *alternatives)):
                 raise Problem("policy.forbidden")
             if step_up:
                 require_step_up(request)
             return func(request, *args, **kwargs)
 
-        return _mark(wrapper, EndpointPolicy("permission", perm, step_up))
+        return _mark(wrapper, EndpointPolicy("permission", perm, step_up, tuple(alternatives)))
 
     return decorator
 
