@@ -9827,6 +9827,61 @@
         "title": "TaskStatusIn",
         "type": "object"
       },
+      "TaskTimeOut": {
+        "properties": {
+          "approved_minutes": {
+            "title": "Approved Minutes",
+            "type": "integer"
+          },
+          "billable_minutes": {
+            "title": "Billable Minutes",
+            "type": "integer"
+          },
+          "can_log": {
+            "title": "Can Log",
+            "type": "boolean"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/TaskTimePersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": ["task_id", "minutes", "billable_minutes", "approved_minutes", "can_log", "people"],
+        "title": "TaskTimeOut",
+        "type": "object"
+      },
+      "TaskTimePersonOut": {
+        "properties": {
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["membership_id", "name", "minutes"],
+        "title": "TaskTimePersonOut",
+        "type": "object"
+      },
       "TaxCodeIn": {
         "properties": {
           "archived": {
@@ -10070,6 +10125,550 @@
         },
         "required": ["days"],
         "title": "TierIn",
+        "type": "object"
+      },
+      "TimeCellOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": ["date", "minutes", "note"],
+        "title": "TimeCellOut",
+        "type": "object"
+      },
+      "TimeDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "holiday": {
+            "title": "Holiday",
+            "type": "boolean"
+          },
+          "leave": {
+            "enum": ["", "full", "half"],
+            "title": "Leave",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "working": {
+            "title": "Working",
+            "type": "boolean"
+          }
+        },
+        "required": ["date", "working", "holiday", "leave", "minutes"],
+        "title": "TimeDayOut",
+        "type": "object"
+      },
+      "TimeEntryIn": {
+        "properties": {
+          "add": {
+            "default": false,
+            "title": "Add",
+            "type": "boolean"
+          },
+          "billable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billable"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "minutes": {
+            "maximum": 1440,
+            "minimum": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "own": {
+            "default": false,
+            "title": "Own",
+            "type": "boolean"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": ["task_id", "date", "minutes"],
+        "title": "TimeEntryIn",
+        "type": "object"
+      },
+      "TimeLineOut": {
+        "properties": {
+          "billable": {
+            "title": "Billable",
+            "type": "boolean"
+          },
+          "can_bill": {
+            "title": "Can Bill",
+            "type": "boolean"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TimeCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_status": {
+            "title": "Task Status",
+            "type": "string"
+          },
+          "task_title": {
+            "title": "Task Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "task_title",
+          "task_status",
+          "project_id",
+          "project_name",
+          "billable",
+          "can_bill",
+          "minutes",
+          "cells"
+        ],
+        "title": "TimeLineOut",
+        "type": "object"
+      },
+      "TimeTaskOptionOut": {
+        "properties": {
+          "can_bill": {
+            "title": "Can Bill",
+            "type": "boolean"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_title": {
+            "title": "Task Title",
+            "type": "string"
+          }
+        },
+        "required": ["task_id", "task_title", "project_name", "can_bill"],
+        "title": "TimeTaskOptionOut",
+        "type": "object"
+      },
+      "TimerOut": {
+        "properties": {
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_title": {
+            "title": "Task Title",
+            "type": "string"
+          }
+        },
+        "required": ["task_id", "task_title", "project_name", "started_at"],
+        "title": "TimerOut",
+        "type": "object"
+      },
+      "TimerStartIn": {
+        "properties": {
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today"
+          }
+        },
+        "required": ["task_id"],
+        "title": "TimerStartIn",
+        "type": "object"
+      },
+      "TimerStateOut": {
+        "properties": {
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimerOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["timer"],
+        "title": "TimerStateOut",
+        "type": "object"
+      },
+      "TimerStopIn": {
+        "properties": {
+          "discard": {
+            "default": false,
+            "title": "Discard",
+            "type": "boolean"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today"
+          }
+        },
+        "title": "TimerStopIn",
+        "type": "object"
+      },
+      "TimesheetOut": {
+        "properties": {
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "billable_minutes": {
+            "title": "Billable Minutes",
+            "type": "integer"
+          },
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_recall": {
+            "title": "Can Recall",
+            "type": "boolean"
+          },
+          "can_reopen": {
+            "title": "Can Reopen",
+            "type": "boolean"
+          },
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "capacity_minutes": {
+            "title": "Capacity Minutes",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TimeDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_name": {
+            "title": "Decided By Name",
+            "type": "string"
+          },
+          "decision_comment": {
+            "title": "Decision Comment",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "leave_minutes": {
+            "title": "Leave Minutes",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/TimeLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/TimeTaskOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "reopen_reason": {
+            "title": "Reopen Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["open", "submitted", "approved", "rejected"],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "week_end": {
+            "format": "date",
+            "title": "Week End",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "membership_id",
+          "person_name",
+          "week_start",
+          "week_end",
+          "status",
+          "version",
+          "submitted_at",
+          "decided_at",
+          "decided_by_name",
+          "decision_comment",
+          "reopen_reason",
+          "days",
+          "lines",
+          "total_minutes",
+          "billable_minutes",
+          "capacity_minutes",
+          "leave_minutes",
+          "can_edit",
+          "can_submit",
+          "can_recall",
+          "can_reopen",
+          "can_decide",
+          "approval_id",
+          "options"
+        ],
+        "title": "TimesheetOut",
+        "type": "object"
+      },
+      "TimesheetReopenIn": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "TimesheetReopenIn",
+        "type": "object"
+      },
+      "TimesheetRowOut": {
+        "properties": {
+          "billable_minutes": {
+            "title": "Billable Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "membership_id",
+          "person_name",
+          "week_start",
+          "status",
+          "total_minutes",
+          "billable_minutes",
+          "submitted_at"
+        ],
+        "title": "TimesheetRowOut",
+        "type": "object"
+      },
+      "TimesheetSubmitIn": {
+        "properties": {
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": ["week_start"],
+        "title": "TimesheetSubmitIn",
         "type": "object"
       },
       "TokenIn": {
@@ -19931,6 +20530,481 @@
         ],
         "summary": "Set Task Status",
         "tags": ["delivery"]
+      }
+    },
+    "/api/v1/time/entries": {
+      "put": {
+        "description": "D-8: set (or add to) a task's minutes on a day for its assignee (0 removes them); answers with that person's\nweek.",
+        "operationId": "contexts_resourcing_api_routes_log_time",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Log Time",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/time/tasks/{task_id}": {
+      "get": {
+        "description": "A task's actual time, from its entries.",
+        "operationId": "contexts_resourcing_api_routes_task_time",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskTimeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Task Time",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/time/timer": {
+      "get": {
+        "operationId": "contexts_resourcing_api_routes_get_timer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerStateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Timer",
+        "tags": ["time"]
+      },
+      "post": {
+        "description": "Start a timer on one's own task (a running one is stopped and saved first).",
+        "operationId": "contexts_resourcing_api_routes_start_timer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimerStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerStateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Start Timer",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/time/timer/stop": {
+      "post": {
+        "description": "Add the elapsed time to today's entry for the task, or discard it.",
+        "operationId": "contexts_resourcing_api_routes_stop_timer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimerStopIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerStateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Stop Timer",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/time/week": {
+      "get": {
+        "description": "The week holding `date` (today by default): days of the work week, lines by task, totals and capacity.",
+        "operationId": "contexts_resourcing_api_routes_my_week",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "My Week",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/time/week/submit": {
+      "post": {
+        "description": "Send one's week for approval (If-Match: the week's version, 0 before anything was logged).",
+        "operationId": "contexts_resourcing_api_routes_submit_week",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesheetSubmitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Submit Week",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/timesheets": {
+      "get": {
+        "operationId": "contexts_resourcing_api_routes_list_timesheets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter[status]",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": ["", "open", "submitted", "approved", "rejected"],
+              "title": "Filter[Status]",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[week]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Week]"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TimesheetRowOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Timesheets",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/timesheets/{timesheet_id}": {
+      "get": {
+        "operationId": "contexts_resourcing_api_routes_get_timesheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "timesheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Timesheet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Timesheet",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/timesheets/{timesheet_id}/recall": {
+      "post": {
+        "description": "Take one's submitted week back before it is decided.",
+        "operationId": "contexts_resourcing_api_routes_recall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "timesheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Timesheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Recall",
+        "tags": ["time"]
+      }
+    },
+    "/api/v1/timesheets/{timesheet_id}/reopen": {
+      "post": {
+        "description": "N-3: reopen an approved week, with a reason (audited).",
+        "operationId": "contexts_resourcing_api_routes_reopen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "timesheet_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Timesheet Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesheetReopenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Reopen",
+        "tags": ["time"]
       }
     }
   },

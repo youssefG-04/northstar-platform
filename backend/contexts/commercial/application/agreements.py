@@ -816,3 +816,9 @@ def status_of(agreement_id: uuid.UUID) -> tuple[str, uuid.UUID] | None:
     """For delivery's L-11 check: the agreement's status and client (None when unknown in this organization)."""
     row = Agreement.objects.filter(id=agreement_id).values_list("status", "company_id").first()
     return (row[0], row[1]) if row else None
+
+
+def currency_of(agreement_id: uuid.UUID) -> str | None:
+    """For time entries' rate snapshot: the agreement's currency."""
+    value: str | None = Agreement.objects.filter(id=agreement_id).values_list("currency", flat=True).first()
+    return value

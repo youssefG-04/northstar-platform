@@ -26,6 +26,7 @@ import { useState, type FormEvent } from 'react';
 
 import { problemMessage } from '../../app/forms';
 import { fieldErrors } from '../commercial/shared';
+import { TaskTime } from '../time/task';
 import { hours, ifMatch, NEXT, PRIORITIES, RecordState, TaskStatus, useStaff, type Task } from './shared';
 
 export function TaskLink({ task }: { task: Pick<Task, 'id' | 'title'> }) {
@@ -651,6 +652,7 @@ export function TaskPage() {
               <bdi>{task.description}</bdi>
             </p>
           ) : null}
+          <TaskTime task={task} />
           <Dependencies task={task} />
           {editing ? <EditTaskDialog key={task.version} task={task} onClose={() => setEditing(false)} /> : null}
         </>

@@ -35,5 +35,6 @@
 | [0031](ADR-0031-field-level-encryption.md) | Field-level encryption of national ID and passport numbers: AES-GCM key ring outside the database, row-bound ciphertexts, blind index for duplicates | Accepted |
 | [0032](ADR-0032-approvals-engine.md) | One approvals engine for every context: versioned rule-based chains, version-bound decisions, SOD-1 with a database backstop, one inbox | Accepted |
 | [0033](ADR-0033-delivery-context.md) | The delivery context: scope P owned by delivery and registered by model label (one owner per scope), quality and review approvals on the engine, project administration as a relation, staffing list | Accepted |
+| [0034](ADR-0034-resourcing-and-time.md) | The resourcing context: time entries on tasks for their assignee (D-8, 24 h a day under a row lock), weekly timesheets locked on approval (N-3), approval by `time:approve` scope on the engine, rate snapshot | Accepted |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

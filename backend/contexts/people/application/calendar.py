@@ -5,7 +5,7 @@ any past period is always recalculated with the rules that applied to it."""
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -15,7 +15,15 @@ from contexts.iam.policy import Actor
 from kernel import audit, clock
 from kernel.problems import Problem
 
-from ..domain.calendar import EGYPT_WORK_WEEK, CalendarError, WorkWeek, check_work_week, policy_on, working_minutes
+from ..domain.calendar import (
+    EGYPT_WORK_WEEK,
+    CalendarError,
+    WorkWeek,
+    check_work_week,
+    policy_on,
+    week_start,
+    working_minutes,
+)
 from ..infrastructure.models import Holiday, WorkWeekPolicy
 from .taxonomy import invalid
 
@@ -182,3 +190,24 @@ def capacity_minutes(
         return working_minutes(policies(), holidays_between(start, end, legal_entity_id), start, end, capacity_percent)
     except CalendarError as exc:
         raise invalid(("to", str(exc))) from None
+
+
+@dataclass(frozen=True)
+class WeekDay:
+    date: date
+    working: bool  # a working day of the work week in force that day
+    holiday: bool
+
+
+def week_of(day: date, legal_entity_id: uuid.UUID | None = None) -> list[WeekDay]:
+    """The seven days of the timesheet week holding `day`, starting with the work week's first day (FR-TIM-02)."""
+    weeks = policies()
+    start = week_start(policy_on(weeks, day), day)
+    end = start + timedelta(days=6)
+    off = holidays_between(start, end, legal_entity_id)
+    days = []
+    for i in range(7):
+        current = start + timedelta(days=i)
+        policy = policy_on(weeks, current)
+        days.append(WeekDay(current, bool(policy and current.weekday() in policy.days), current in off))
+    return days

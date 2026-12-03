@@ -255,6 +255,25 @@ def price_for(service_id: uuid.UUID, currency: str, company_id: uuid.UUID | None
     return None
 
 
+def role_price_for(job_role_id: uuid.UUID, currency: str, company_id: uuid.UUID | None, on: date) -> int | None:
+    """The hourly sell price of a job role (time and materials): the client's own rate card first, then the
+    organization's."""
+    for scope in ([company_id] if company_id else []) + [None]:
+        card = (
+            RateCard.objects.filter(
+                _for_company(scope), currency=currency, archived_at__isnull=True, valid_from__lte=on
+            )
+            .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=on))
+            .first()
+        )
+        if card is None:
+            continue
+        line = RateCardLine.objects.filter(rate_card=card, job_role_id=job_role_id).first()
+        if line is not None:
+            return line.price_minor
+    return None
+
+
 # cost rates (COST) -------------------------------------------------------------------------------------------------
 
 

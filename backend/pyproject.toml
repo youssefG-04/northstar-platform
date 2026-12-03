@@ -137,7 +137,7 @@ name = "Other contexts reach the org structure only through its application laye
 type = "forbidden"
 source_modules = [
     "contexts.crm", "contexts.iam", "contexts.files", "contexts.notifications", "contexts.finance", "contexts.commercial",
-    "contexts.people", "contexts.approvals", "contexts.delivery",
+    "contexts.people", "contexts.approvals", "contexts.delivery", "contexts.resourcing",
 ]
 forbidden_modules = ["contexts.org.infrastructure", "contexts.org.models", "contexts.org.api", "contexts.org.domain"]
 allow_indirect_imports = true
@@ -249,7 +249,8 @@ name = "The approvals engine depends on no subject context (subjects register ad
 type = "forbidden"
 source_modules = ["contexts.approvals"]
 forbidden_modules = [
-    "contexts.people", "contexts.commercial", "contexts.crm", "contexts.finance", "contexts.delivery", "contexts.iam.models",
+    "contexts.people", "contexts.commercial", "contexts.crm", "contexts.finance", "contexts.delivery", "contexts.resourcing",
+    "contexts.iam.models",
     "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
 ]
 allow_indirect_imports = true
@@ -257,7 +258,7 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "Other contexts reach the approvals engine through its application layer"
 type = "forbidden"
-source_modules = ["contexts.people", "contexts.commercial", "contexts.delivery"]
+source_modules = ["contexts.people", "contexts.commercial", "contexts.delivery", "contexts.resourcing"]
 forbidden_modules = ["contexts.approvals.infrastructure", "contexts.approvals.models", "contexts.approvals.api"]
 allow_indirect_imports = true
 
@@ -304,6 +305,50 @@ source_modules = [
     "contexts.approvals", "contexts.files",
 ]
 forbidden_modules = ["contexts.delivery"]
+
+# S1.6a: resourcing (time entry and timesheets; bookings in S1.6b).
+[[tool.importlinter.contracts]]
+name = "Resourcing layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.resourcing.api", "contexts.resourcing.application", "contexts.resourcing.infrastructure",
+    "contexts.resourcing.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Resourcing domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.resourcing.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.resourcing.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Resourcing API calls the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.resourcing.api"]
+forbidden_modules = ["contexts.resourcing.infrastructure", "contexts.resourcing.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Resourcing reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.resourcing"]
+forbidden_modules = [
+    "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api", "contexts.delivery.policies",
+    "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api", "contexts.commercial.infrastructure",
+    "contexts.commercial.models", "contexts.commercial.api", "contexts.people.infrastructure", "contexts.people.models",
+    "contexts.people.api", "contexts.finance.infrastructure", "contexts.finance.models", "contexts.finance.api",
+    "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Upstream contexts do not depend on resourcing"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery",
+]
+forbidden_modules = ["contexts.resourcing"]
 
 [[tool.importlinter.contracts]]
 name = "Production code never imports test code"

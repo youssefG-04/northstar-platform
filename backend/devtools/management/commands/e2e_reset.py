@@ -428,6 +428,42 @@ def seed_delta_delivery(organization_id: Any, owner: Membership) -> None:
         _delivery_setup(load_actor(owner, mfa_enabled=True))
 
 
+def seed_time(organization_id: Any, designer: Membership) -> None:
+    """Nile Creative (baselines): the designer's week of 15 Nov 2026 on "Design posts", submitted for approval."""
+    from datetime import UTC, date, datetime
+
+    from contexts.delivery.application import tasks
+    from contexts.resourcing.application import time
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 15, tzinfo=UTC))):
+        actor = load_actor(designer, mfa_enabled=False)
+        design = next(t for t in tasks.list_tasks(actor) if t.title == "Design posts")
+        for day, minutes in ((15, 360), (16, 450), (17, 300), (18, 390)):
+            note = "Countdown post drafts" if day == 15 else ""
+            time.log_time(actor, task_id=design.id, day=date(2026, 11, day), minutes=minutes, note=note)
+        week = time.my_week(actor, date(2026, 11, 15))
+        time.submit_week(actor, week.week_start, lock=week.version)
+
+
+def seed_delta_time(organization_id: Any, owner: Membership, pm: Membership, rep: Membership) -> None:
+    """Delta Studio: a project the PM manages, with the sales rep on it and a task assigned to them (the time
+    journey: the PM logs time for the rep, the rep submits the week, the PM approves it)."""
+    from contexts.delivery.application import projects, tasks
+    from kernel import clock
+
+    with tenant_context(organization_id):
+        actor = load_actor(owner, mfa_enabled=True)
+        project = projects.create_project(actor, {
+            "name": "Delta brand book", "start_date": clock.now().date().isoformat(), "manager_id": str(pm.id),
+        })  # fmt: skip
+        projects.add_member(actor, project.id, rep.id, "Copywriter")
+        task = tasks.create_task(actor, {
+            "project_id": str(project.id), "title": "Write launch captions", "assignee_id": str(rep.id),
+        })  # fmt: skip
+        tasks.set_status(actor, task.id, "in_progress", lock=task.version)
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e database (development only)."
 
@@ -488,8 +524,10 @@ class Command(BaseCommand):
         hr_member = member(delta.id, delta_hr, "hr_manager")  # edits Delta profiles in tests (personal data, PERS)
         seed_leave(nile.id, colleagues[5])  # colleague06, the Design lead
         seed_delivery(nile.id, nile_owner, colleagues, crm["Nile Foods"])
+        seed_time(nile.id, colleagues[9])
         seed_delta_delivery(delta.id, delta_owner)
-        member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects in tests
+        delta_pm = member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects
+        seed_delta_time(delta.id, delta_owner, delta_pm, delta_rep)
         with tenant_context(delta.id):  # Delta HR is the rep's line manager: the first step of the rep's leave chain
             from contexts.people.application.profiles import ensure_profiles
             from contexts.people.models import EmployeeProfile

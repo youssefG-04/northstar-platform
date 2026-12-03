@@ -209,6 +209,9 @@ class World:
     second_task_id: uuid.UUID
     deliverable_id: uuid.UUID
     campaign_id: uuid.UUID
+    # S1.6a time: the project manager (the Owner) logged 90 minutes today for the team member on their task, so
+    # the member's week exists (open)
+    timesheet_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -279,6 +282,7 @@ def build_world(name: str) -> World:
         people = _people(actor, marker)
         people |= _leave(member_id)
         delivery = _delivery(actor, member_id, commercial, marker)
+        delivery |= _time(actor, delivery["task_id"])
     assert pending.request_id is not None
     return World(
         org,
@@ -403,6 +407,15 @@ def _delivery(actor: Any, member_id: uuid.UUID, commercial: dict[str, Any], mark
         "milestone_id": view.milestones[0].id, "risk_id": view.risks[0].id, "task_id": task.id,
         "second_task_id": second.id, "deliverable_id": deliverable.id, "campaign_id": campaign.id,
     }  # fmt: skip
+
+
+def _time(actor: Any, task_id: uuid.UUID) -> dict[str, Any]:
+    from contexts.resourcing.application import time
+    from kernel import clock
+
+    week = time.log_time(actor, task_id=task_id, day=clock.now().date(), minutes=90, note="Moodboard")
+    assert week.id is not None
+    return {"timesheet_id": week.id}
 
 
 def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, Any]:

@@ -354,11 +354,34 @@ def entity_of(profile: EmployeeProfile) -> uuid.UUID | None:
 def capacity(actor: Actor, membership_id: uuid.UUID, start: date, end: date) -> dict[str, Any]:
     """Working minutes of a person in a period under the calendar in force each day (N-21), with their legal
     entity's holidays, cut by employment dates, minus approved leave (N-12: leave lowers capacity, nothing else)."""
-    from . import leave
-
     if end < start:
         raise invalid(("to", "ends_before_start"))
-    profile = _profile(actor, membership_id)
+    return _capacity(_profile(actor, membership_id), start, end)
+
+
+def capacity_of(membership_id: uuid.UUID, start: date, end: date) -> dict[str, Any]:
+    """The same figures for other contexts (resourcing), which check access to the person themselves. A person
+    without a profile has the organization's full work week."""
+    if end < start:
+        raise invalid(("to", "ends_before_start"))
+    ensure_profiles()
+    profile = EmployeeProfile.objects.filter(membership_id=membership_id).first()
+    if profile is None:
+        minutes = calendar.capacity_minutes(start, end)
+        return {"membership_id": membership_id, "from": start, "to": end, "minutes": minutes, "leave_minutes": 0,
+                "capacity_percent": 100}  # fmt: skip
+    return _capacity(profile, start, end)
+
+
+def legal_entity_of(membership_id: uuid.UUID) -> uuid.UUID | None:
+    """The legal entity whose holidays apply to a person."""
+    profile = EmployeeProfile.objects.filter(membership_id=membership_id).first()
+    return entity_of(profile) if profile is not None else None
+
+
+def _capacity(profile: EmployeeProfile, start: date, end: date) -> dict[str, Any]:
+    from . import leave
+
     entity = entity_of(profile)
     first = max(start, profile.start_date) if profile.start_date else start
     last = min(end, profile.end_date) if profile.end_date else end
@@ -367,5 +390,6 @@ def capacity(actor: Actor, membership_id: uuid.UUID, start: date, end: date) -> 
     else:
         minutes = calendar.capacity_minutes(first, last, profile.capacity_percent, entity)
         leave_minutes = leave.leave_minutes(profile.membership_id, first, last, profile.capacity_percent, entity)
-    return {"membership_id": membership_id, "from": start, "to": end, "minutes": max(minutes - leave_minutes, 0),
-            "leave_minutes": leave_minutes, "capacity_percent": profile.capacity_percent}  # fmt: skip
+    return {"membership_id": profile.membership_id, "from": start, "to": end,
+            "minutes": max(minutes - leave_minutes, 0), "leave_minutes": leave_minutes,
+            "capacity_percent": profile.capacity_percent}  # fmt: skip

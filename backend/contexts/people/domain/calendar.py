@@ -59,3 +59,12 @@ def working_minutes(
             total += policy.minutes_per_day
         day += timedelta(days=1)
     return total * capacity_percent // 100
+
+
+def week_start(policy: WorkWeek | None, day: date) -> date:
+    """The first day of the timesheet week holding `day`: the first working day after a non-working one (Sunday for
+    Sunday to Thursday). A seven-day work week, or no policy, starts on Monday."""
+    days = policy.days if policy else frozenset()
+    starts = [d for d in WEEKDAYS if d in days and (d - 1) % 7 not in days]
+    first = starts[0] if starts else 0
+    return day - timedelta(days=(day.weekday() - first) % 7)

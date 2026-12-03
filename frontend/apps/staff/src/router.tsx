@@ -195,6 +195,16 @@ const leavePage = createRoute({
     typeof s.request === 'string' && /^[0-9a-f-]{36}$/.test(s.request) ? { request: s.request } : {},
   component: lazyRouteComponent(() => import('./pages/leave/index'), 'LeavePage'),
 });
+const timePage = createRoute({
+  getParentRoute: () => app,
+  path: '/time',
+  validateSearch: (s: Record<string, unknown>): { date?: string; timesheet?: string; view?: 'team' } => ({
+    ...(typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? { date: s.date } : {}),
+    ...(typeof s.timesheet === 'string' && /^[0-9a-f-]{36}$/.test(s.timesheet) ? { timesheet: s.timesheet } : {}),
+    ...(s.view === 'team' ? { view: 'team' as const } : {}),
+  }),
+  component: lazyRouteComponent(() => import('./pages/time/index'), 'TimePage'),
+});
 const calendar = createRoute({
   getParentRoute: () => app,
   path: '/calendar',
@@ -282,6 +292,7 @@ const routeTree = root.addChildren([
     approvalsInbox,
     leavePage,
     calendar,
+    timePage,
     approvalSettings,
     salesSettings,
     structureSettings,

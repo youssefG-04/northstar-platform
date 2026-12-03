@@ -10,6 +10,7 @@ const ar = load('ar');
 // Families built from server values, e.g. t(`members.type.${value}`) or t(`crm.error.${code}`).
 const DYNAMIC_PREFIXES = [
   'members.type.',
+  'time.status.',
   'members.status.',
   'clients.lifecycle.',
   'contact.channel.',

@@ -2915,6 +2915,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/time/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Log Time
+         * @description D-8: set (or add to) a task's minutes on a day for its assignee (0 removes them); answers with that person's
+         *     week.
+         */
+        put: operations["contexts_resourcing_api_routes_log_time"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Task Time
+         * @description A task's actual time, from its entries.
+         */
+        get: operations["contexts_resourcing_api_routes_task_time"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/timer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Timer */
+        get: operations["contexts_resourcing_api_routes_get_timer"];
+        put?: never;
+        /**
+         * Start Timer
+         * @description Start a timer on one's own task (a running one is stopped and saved first).
+         */
+        post: operations["contexts_resourcing_api_routes_start_timer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/timer/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Timer
+         * @description Add the elapsed time to today's entry for the task, or discard it.
+         */
+        post: operations["contexts_resourcing_api_routes_stop_timer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Week
+         * @description The week holding `date` (today by default): days of the work week, lines by task, totals and capacity.
+         */
+        get: operations["contexts_resourcing_api_routes_my_week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/time/week/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Week
+         * @description Send one's week for approval (If-Match: the week's version, 0 before anything was logged).
+         */
+        post: operations["contexts_resourcing_api_routes_submit_week"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Timesheets */
+        get: operations["contexts_resourcing_api_routes_list_timesheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{timesheet_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Timesheet */
+        get: operations["contexts_resourcing_api_routes_get_timesheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{timesheet_id}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recall
+         * @description Take one's submitted week back before it is decided.
+         */
+        post: operations["contexts_resourcing_api_routes_recall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timesheets/{timesheet_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen
+         * @description N-3: reopen an approved week, with a reason (audited).
+         */
+        post: operations["contexts_resourcing_api_routes_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6928,6 +7124,36 @@ export interface components {
              */
             status: "backlog" | "to_do" | "in_progress" | "in_review" | "cancelled";
         };
+        /** TaskTimeOut */
+        TaskTimeOut: {
+            /** Approved Minutes */
+            approved_minutes: number;
+            /** Billable Minutes */
+            billable_minutes: number;
+            /** Can Log */
+            can_log: boolean;
+            /** Minutes */
+            minutes: number;
+            /** People */
+            people: components["schemas"]["TaskTimePersonOut"][];
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+        };
+        /** TaskTimePersonOut */
+        TaskTimePersonOut: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Minutes */
+            minutes: number;
+            /** Name */
+            name: string;
+        };
         /** TaxCodeIn */
         TaxCodeIn: {
             /** Archived */
@@ -7051,6 +7277,254 @@ export interface components {
              * @default 0
              */
             years?: number;
+        };
+        /** TimeCellOut */
+        TimeCellOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string;
+        };
+        /** TimeDayOut */
+        TimeDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Holiday */
+            holiday: boolean;
+            /**
+             * Leave
+             * @enum {string}
+             */
+            leave: "" | "full" | "half";
+            /** Minutes */
+            minutes: number;
+            /** Working */
+            working: boolean;
+        };
+        /** TimeEntryIn */
+        TimeEntryIn: {
+            /**
+             * Add
+             * @default false
+             */
+            add?: boolean;
+            /** Billable */
+            billable?: boolean | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note?: string | null;
+            /**
+             * Own
+             * @default false
+             */
+            own?: boolean;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+        };
+        /** TimeLineOut */
+        TimeLineOut: {
+            /** Billable */
+            billable: boolean;
+            /** Can Bill */
+            can_bill: boolean;
+            /** Cells */
+            cells: components["schemas"]["TimeCellOut"][];
+            /** Minutes */
+            minutes: number;
+            /** Project Id */
+            project_id: string | null;
+            /** Project Name */
+            project_name: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Task Status */
+            task_status: string;
+            /** Task Title */
+            task_title: string;
+        };
+        /** TimeTaskOptionOut */
+        TimeTaskOptionOut: {
+            /** Can Bill */
+            can_bill: boolean;
+            /** Project Name */
+            project_name: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Task Title */
+            task_title: string;
+        };
+        /** TimerOut */
+        TimerOut: {
+            /** Project Name */
+            project_name: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Task Title */
+            task_title: string;
+        };
+        /** TimerStartIn */
+        TimerStartIn: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Today */
+            today?: string | null;
+        };
+        /** TimerStateOut */
+        TimerStateOut: {
+            timer: components["schemas"]["TimerOut"] | null;
+        };
+        /** TimerStopIn */
+        TimerStopIn: {
+            /**
+             * Discard
+             * @default false
+             */
+            discard?: boolean;
+            /** Today */
+            today?: string | null;
+        };
+        /** TimesheetOut */
+        TimesheetOut: {
+            /** Approval Id */
+            approval_id: string | null;
+            /** Billable Minutes */
+            billable_minutes: number;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Recall */
+            can_recall: boolean;
+            /** Can Reopen */
+            can_reopen: boolean;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Capacity Minutes */
+            capacity_minutes: number;
+            /** Days */
+            days: components["schemas"]["TimeDayOut"][];
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By Name */
+            decided_by_name: string;
+            /** Decision Comment */
+            decision_comment: string;
+            /** Id */
+            id: string | null;
+            /** Leave Minutes */
+            leave_minutes: number;
+            /** Lines */
+            lines: components["schemas"]["TimeLineOut"][];
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Options */
+            options: components["schemas"]["TimeTaskOptionOut"][];
+            /** Person Name */
+            person_name: string;
+            /** Reopen Reason */
+            reopen_reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "submitted" | "approved" | "rejected";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Version */
+            version: number;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** TimesheetReopenIn */
+        TimesheetReopenIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+        };
+        /** TimesheetRowOut */
+        TimesheetRowOut: {
+            /** Billable Minutes */
+            billable_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Status */
+            status: string;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Total Minutes */
+            total_minutes: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** TimesheetSubmitIn */
+        TimesheetSubmitIn: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** TokenIn */
         TokenIn: {
@@ -12316,6 +12790,265 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_log_time: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_task_time: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskTimeOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_get_timer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimerStateOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_start_timer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimerStartIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimerStateOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_stop_timer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimerStopIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimerStateOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_my_week: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_submit_week: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetSubmitIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_list_timesheets: {
+        parameters: {
+            query?: {
+                "filter[status]"?: "" | "open" | "submitted" | "approved" | "rejected";
+                "filter[week]"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetRowOut"][];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_get_timesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                timesheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_recall: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                timesheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_routes_reopen: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                timesheet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetReopenIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
                 };
             };
         };

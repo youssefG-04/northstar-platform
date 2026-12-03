@@ -14,7 +14,7 @@
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -647,6 +647,20 @@ def get_request(actor: Actor, request_id: uuid.UUID) -> RequestView:
 
 
 # capacity (N-12) -------------------------------------------------------------------------------------------------
+
+
+def leave_days(membership_id: uuid.UUID, start: date, end: date) -> dict[date, str]:
+    """Approved leave on each day of a period: "full" or "half" (for timesheets and schedules to show, N-12)."""
+    days: dict[date, str] = {}
+    rows = LeaveRequest.objects.filter(membership_id=membership_id, status="approved", start_date__lte=end,
+                                       end_date__gte=start)  # fmt: skip
+    for r in rows:
+        day = max(r.start_date, start)
+        while day <= min(r.end_date, end):
+            half = (day == r.start_date and r.start_half) or (day == r.end_date and r.end_half)
+            days[day] = "half" if half and days.get(day) != "full" else "full"
+            day += timedelta(days=1)
+    return days
 
 
 def leave_minutes(membership_id: uuid.UUID, start: date, end: date, capacity_percent: int,

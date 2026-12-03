@@ -120,6 +120,20 @@ def _task(w: World) -> dict[str, str]:
     return {"task_id": str(w.task_id)}
 
 
+def _timesheet(w: World) -> dict[str, str]:
+    return {"timesheet_id": str(w.timesheet_id)}
+
+
+def _today() -> str:
+    from kernel import clock
+
+    return clock.now().date().isoformat()
+
+
+def _version_0(w: World) -> dict[str, str]:
+    return {"If-Match": '"0"'}
+
+
 def _deliverable(w: World) -> dict[str, str]:
     return {"deliverable_id": str(w.deliverable_id)}
 
@@ -642,6 +656,28 @@ ROUTES: dict[tuple[str, str], Case] = {
     ),
     ("GET", "/api/v1/delivery/people"): Case(),
     ("GET", "/api/v1/delivery/calendar"): Case(),
+    # S1.6a time. The Owner keeps no timesheet (time "— / A"), so routes about one's own week have no control call.
+    ("GET", "/api/v1/time/week"): Case(control=False),
+    ("PUT", "/api/v1/time/entries"): Case(
+        body=lambda w: {"task_id": str(w.task_id), "date": _today(), "minutes": 30}, control=False
+    ),
+    ("POST", "/api/v1/time/week/submit"): Case(
+        body=lambda w: {"week_start": _today()}, headers=_version_0, control=False
+    ),
+    ("GET", "/api/v1/time/tasks/{task_id}"): Case(_task, cross_tenant_status=404),
+    ("GET", "/api/v1/time/timer"): Case(control=False),
+    ("POST", "/api/v1/time/timer"): Case(body=lambda w: {"task_id": str(w.task_id)}, control=False),
+    ("POST", "/api/v1/time/timer/stop"): Case(body=lambda w: {"discard": True}, control=False),
+    ("GET", "/api/v1/timesheets"): Case(),
+    ("GET", "/api/v1/timesheets/{timesheet_id}"): Case(_timesheet, cross_tenant_status=404),
+    ("POST", "/api/v1/timesheets/{timesheet_id}/recall"): Case(_timesheet, headers=_version_1, control=False),
+    ("POST", "/api/v1/timesheets/{timesheet_id}/reopen"): Case(
+        _timesheet,
+        body=lambda w: {"reason": "Logged on the wrong project"},
+        headers=_version_1,
+        cross_tenant_status=404,
+        control=False,
+    ),
     ("GET", "/api/v1/tasks"): Case(),
     ("GET", "/api/v1/tasks/board"): Case(),
     ("POST", "/api/v1/tasks"): Case(
