@@ -1321,6 +1321,444 @@
         "title": "BoardOut",
         "type": "object"
       },
+      "BookingChoiceOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"],
+        "title": "BookingChoiceOut",
+        "type": "object"
+      },
+      "BookingConfirmIn": {
+        "properties": {
+          "opportunity_id": {
+            "format": "uuid",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "override_reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Override Reason",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": ["opportunity_id", "project_id"],
+        "title": "BookingConfirmIn",
+        "type": "object"
+      },
+      "BookingIn": {
+        "properties": {
+          "confidence": {
+            "default": "confirmed",
+            "enum": ["confirmed", "tentative"],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "job_role_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Role Id"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Id"
+          },
+          "override_reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Override Reason",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "weeks": {
+            "default": 1,
+            "title": "Weeks",
+            "type": "integer"
+          }
+        },
+        "required": ["week_start", "minutes"],
+        "title": "BookingIn",
+        "type": "object"
+      },
+      "BookingOptionsOut": {
+        "properties": {
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/BookingChoiceOut"
+            },
+            "title": "Deals",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/BookingChoiceOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/BookingChoiceOut"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleRoleOut"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": ["people", "roles", "projects", "deals"],
+        "title": "BookingOptionsOut",
+        "type": "object"
+      },
+      "BookingOut": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "confidence": {
+            "enum": ["confirmed", "tentative"],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRoleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Id"
+          },
+          "override_reason": {
+            "title": "Override Reason",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "work_name": {
+            "title": "Work Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "membership_id",
+          "person_name",
+          "job_role",
+          "project_id",
+          "opportunity_id",
+          "work_name",
+          "confidence",
+          "week_start",
+          "minutes",
+          "note",
+          "override_reason",
+          "version",
+          "can_edit"
+        ],
+        "title": "BookingOut",
+        "type": "object"
+      },
+      "BookingPatch": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "enum": ["confirmed", "tentative"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "job_role_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Role Id"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "opportunity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Id"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "week_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Start"
+          }
+        },
+        "title": "BookingPatch",
+        "type": "object"
+      },
+      "BookingSplitIn": {
+        "properties": {
+          "job_role_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Role Id"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "override_reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Override Reason",
+            "type": "string"
+          },
+          "week_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Start"
+          }
+        },
+        "required": ["minutes"],
+        "title": "BookingSplitIn",
+        "type": "object"
+      },
       "BudgetIn": {
         "properties": {
           "job_role_id": {
@@ -1739,6 +2177,62 @@
         "title": "CancelIn",
         "type": "object"
       },
+      "CapacityCellOut": {
+        "properties": {
+          "capacity_minutes": {
+            "title": "Capacity Minutes",
+            "type": "integer"
+          },
+          "confirmed_minutes": {
+            "title": "Confirmed Minutes",
+            "type": "integer"
+          },
+          "holidays": {
+            "title": "Holidays",
+            "type": "integer"
+          },
+          "leave_minutes": {
+            "title": "Leave Minutes",
+            "type": "integer"
+          },
+          "over": {
+            "title": "Over",
+            "type": "boolean"
+          },
+          "tentative_minutes": {
+            "title": "Tentative Minutes",
+            "type": "integer"
+          },
+          "utilization": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilization"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "capacity_minutes",
+          "leave_minutes",
+          "holidays",
+          "confirmed_minutes",
+          "tentative_minutes",
+          "utilization",
+          "over"
+        ],
+        "title": "CapacityCellOut",
+        "type": "object"
+      },
       "CapacityOut": {
         "properties": {
           "capacity_percent": {
@@ -1771,6 +2265,56 @@
         },
         "required": ["membership_id", "from", "to", "minutes", "leave_minutes", "capacity_percent"],
         "title": "CapacityOut",
+        "type": "object"
+      },
+      "CapacityPersonOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CapacityCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleUnitOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["membership_id", "name", "unit", "cells"],
+        "title": "CapacityPersonOut",
+        "type": "object"
+      },
+      "CapacityRoleOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/RoleDemandOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/ScheduleRoleOut"
+          }
+        },
+        "required": ["job_role", "cells"],
+        "title": "CapacityRoleOut",
         "type": "object"
       },
       "ChainIn": {
@@ -8697,6 +9241,26 @@
         "title": "RiskOut",
         "type": "object"
       },
+      "RoleDemandOut": {
+        "properties": {
+          "confirmed_minutes": {
+            "title": "Confirmed Minutes",
+            "type": "integer"
+          },
+          "tentative_minutes": {
+            "title": "Tentative Minutes",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": ["week_start", "confirmed_minutes", "tentative_minutes"],
+        "title": "RoleDemandOut",
+        "type": "object"
+      },
       "RoleIn": {
         "properties": {
           "role": {
@@ -8759,6 +9323,63 @@
         },
         "required": ["row", "field", "code"],
         "title": "RowError",
+        "type": "object"
+      },
+      "ScheduleRoleOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name_en", "name_ar"],
+        "title": "ScheduleRoleOut",
+        "type": "object"
+      },
+      "ScheduleUnitOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name_en", "name_ar"],
+        "title": "ScheduleUnitOut",
+        "type": "object"
+      },
+      "ScheduleWeekOut": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": ["start", "end"],
+        "title": "ScheduleWeekOut",
         "type": "object"
       },
       "SendIn": {
@@ -9983,6 +10604,49 @@
         },
         "required": ["id", "legal_entity_id", "code", "name_en", "name_ar", "rates", "current_rate_bp", "archived"],
         "title": "TaxCodeOut",
+        "type": "object"
+      },
+      "TeamCapacityOut": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "over_allocated": {
+            "title": "Over Allocated",
+            "type": "integer"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/CapacityPersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/CapacityRoleOut"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/CapacityCellOut"
+            },
+            "title": "Totals",
+            "type": "array"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWeekOut"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": ["weeks", "people", "roles", "totals", "over_allocated", "can_manage"],
+        "title": "TeamCapacityOut",
         "type": "object"
       },
       "TemplateMilestoneSchema": {
@@ -12151,6 +12815,339 @@
         "tags": ["approvals"]
       }
     },
+    "/api/v1/bookings": {
+      "get": {
+        "operationId": "contexts_resourcing_api_schedule_list_bookings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "weeks",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "title": "Weeks",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Bookings",
+        "tags": ["schedule"]
+      },
+      "post": {
+        "description": "Book the same minutes in each of `weeks` weeks.",
+        "operationId": "contexts_resourcing_api_schedule_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create",
+        "tags": ["schedule"]
+      }
+    },
+    "/api/v1/bookings/confirm": {
+      "post": {
+        "description": "Move a won deal's tentative bookings to its project, as confirmed work.",
+        "operationId": "contexts_resourcing_api_schedule_confirm",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Confirm",
+        "tags": ["schedule"]
+      }
+    },
+    "/api/v1/bookings/options": {
+      "get": {
+        "description": "The people, roles, projects and deals one may choose when booking.",
+        "operationId": "contexts_resourcing_api_schedule_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOptionsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Options",
+        "tags": ["schedule"]
+      }
+    },
+    "/api/v1/bookings/{booking_id}": {
+      "delete": {
+        "operationId": "contexts_resourcing_api_schedule_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Remove",
+        "tags": ["schedule"]
+      },
+      "patch": {
+        "operationId": "contexts_resourcing_api_schedule_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update",
+        "tags": ["schedule"]
+      }
+    },
+    "/api/v1/bookings/{booking_id}/split": {
+      "post": {
+        "description": "Move part of a booking to another person, role or week.",
+        "operationId": "contexts_resourcing_api_schedule_split",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingSplitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Split",
+        "tags": ["schedule"]
+      }
+    },
     "/api/v1/calendar/holidays": {
       "get": {
         "operationId": "contexts_people_api_routes_list_holidays",
@@ -12491,6 +13488,60 @@
         ],
         "summary": "Update Campaign",
         "tags": ["delivery"]
+      }
+    },
+    "/api/v1/capacity": {
+      "get": {
+        "description": "People by week, from the week holding `from` (today by default): capacity after leave, confirmed work, and\ntentative work, which is never added to it (N-11).",
+        "operationId": "contexts_resourcing_api_schedule_capacity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "weeks",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "title": "Weeks",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamCapacityOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Capacity",
+        "tags": ["schedule"]
       }
     },
     "/api/v1/change-orders/{change_order_id}": {

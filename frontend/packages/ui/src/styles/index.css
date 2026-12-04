@@ -115,6 +115,10 @@
   [dir='rtl'] .ns-mirror {
     transform: scaleX(-1);
   }
+  /* Time that is not available for work (leave, holidays), told apart without colour. */
+  .ns-hatched {
+    background-image: repeating-linear-gradient(135deg, var(--color-hover) 0 4px, transparent 4px 8px);
+  }
   .ns-tabular {
     font-variant-numeric: tabular-nums;
   }

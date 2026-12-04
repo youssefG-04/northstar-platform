@@ -257,6 +257,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bookings */
+        get: operations["contexts_resourcing_api_schedule_list_bookings"];
+        put?: never;
+        /**
+         * Create
+         * @description Book the same minutes in each of `weeks` weeks.
+         */
+        post: operations["contexts_resourcing_api_schedule_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Move a won deal's tentative bookings to its project, as confirmed work.
+         */
+        post: operations["contexts_resourcing_api_schedule_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Options
+         * @description The people, roles, projects and deals one may choose when booking.
+         */
+        get: operations["contexts_resourcing_api_schedule_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["contexts_resourcing_api_schedule_remove"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["contexts_resourcing_api_schedule_update"];
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split
+         * @description Move part of a booking to another person, role or week.
+         */
+        post: operations["contexts_resourcing_api_schedule_split"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calendar/holidays": {
         parameters: {
             query?: never;
@@ -363,6 +462,27 @@ export interface paths {
          * @description D-10: an active campaign past its end date needs an extension reason.
          */
         patch: operations["contexts_delivery_api_routes_update_campaign"];
+        trace?: never;
+    };
+    "/api/v1/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Capacity
+         * @description People by week, from the week holding `from` (today by default): capacity after leave, confirmed work, and
+         *     tentative work, which is never added to it (N-11).
+         */
+        get: operations["contexts_resourcing_api_schedule_capacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/change-orders/{change_order_id}": {
@@ -3580,6 +3700,160 @@ export interface components {
              */
             pipeline_id: string;
         };
+        /** BookingChoiceOut */
+        BookingChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** BookingConfirmIn */
+        BookingConfirmIn: {
+            /**
+             * Opportunity Id
+             * Format: uuid
+             */
+            opportunity_id: string;
+            /**
+             * Override Reason
+             * @default
+             */
+            override_reason?: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+        };
+        /** BookingIn */
+        BookingIn: {
+            /**
+             * Confidence
+             * @default confirmed
+             * @enum {string}
+             */
+            confidence?: "confirmed" | "tentative";
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /** Membership Id */
+            membership_id?: string | null;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Opportunity Id */
+            opportunity_id?: string | null;
+            /**
+             * Override Reason
+             * @default
+             */
+            override_reason?: string;
+            /** Project Id */
+            project_id?: string | null;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Weeks
+             * @default 1
+             */
+            weeks?: number;
+        };
+        /** BookingOptionsOut */
+        BookingOptionsOut: {
+            /** Deals */
+            deals: components["schemas"]["BookingChoiceOut"][];
+            /** People */
+            people: components["schemas"]["BookingChoiceOut"][];
+            /** Projects */
+            projects: components["schemas"]["BookingChoiceOut"][];
+            /** Roles */
+            roles: components["schemas"]["ScheduleRoleOut"][];
+        };
+        /** BookingOut */
+        BookingOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "confirmed" | "tentative";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            job_role: components["schemas"]["ScheduleRoleOut"] | null;
+            /** Membership Id */
+            membership_id: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string;
+            /** Opportunity Id */
+            opportunity_id: string | null;
+            /** Override Reason */
+            override_reason: string;
+            /** Person Name */
+            person_name: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Work Name */
+            work_name: string;
+        };
+        /** BookingPatch */
+        BookingPatch: {
+            /** Confidence */
+            confidence?: ("confirmed" | "tentative") | null;
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /** Membership Id */
+            membership_id?: string | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Opportunity Id */
+            opportunity_id?: string | null;
+            /** Override Reason */
+            override_reason?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Week Start */
+            week_start?: string | null;
+        };
+        /** BookingSplitIn */
+        BookingSplitIn: {
+            /** Job Role Id */
+            job_role_id?: string | null;
+            /** Membership Id */
+            membership_id?: string | null;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Override Reason
+             * @default
+             */
+            override_reason?: string;
+            /** Week Start */
+            week_start?: string | null;
+        };
         /** BudgetIn */
         BudgetIn: {
             /**
@@ -3766,6 +4040,28 @@ export interface components {
              */
             reason?: string;
         };
+        /** CapacityCellOut */
+        CapacityCellOut: {
+            /** Capacity Minutes */
+            capacity_minutes: number;
+            /** Confirmed Minutes */
+            confirmed_minutes: number;
+            /** Holidays */
+            holidays: number;
+            /** Leave Minutes */
+            leave_minutes: number;
+            /** Over */
+            over: boolean;
+            /** Tentative Minutes */
+            tentative_minutes: number;
+            /** Utilization */
+            utilization: number | null;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** CapacityOut */
         CapacityOut: {
             /** Capacity Percent */
@@ -3789,6 +4085,25 @@ export interface components {
              * Format: date
              */
             to: string;
+        };
+        /** CapacityPersonOut */
+        CapacityPersonOut: {
+            /** Cells */
+            cells: components["schemas"]["CapacityCellOut"][];
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Name */
+            name: string;
+            unit: components["schemas"]["ScheduleUnitOut"] | null;
+        };
+        /** CapacityRoleOut */
+        CapacityRoleOut: {
+            /** Cells */
+            cells: components["schemas"]["RoleDemandOut"][];
+            job_role: components["schemas"]["ScheduleRoleOut"];
         };
         /** ChainIn */
         ChainIn: {
@@ -6638,6 +6953,18 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** RoleDemandOut */
+        RoleDemandOut: {
+            /** Confirmed Minutes */
+            confirmed_minutes: number;
+            /** Tentative Minutes */
+            tentative_minutes: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** RoleIn */
         RoleIn: {
             /** Role */
@@ -6666,6 +6993,43 @@ export interface components {
             field: string;
             /** Row */
             row: number;
+        };
+        /** ScheduleRoleOut */
+        ScheduleRoleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** ScheduleUnitOut */
+        ScheduleUnitOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** ScheduleWeekOut */
+        ScheduleWeekOut: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
         };
         /** SendIn */
         SendIn: {
@@ -7202,6 +7566,21 @@ export interface components {
             name_en: string;
             /** Rates */
             rates: components["schemas"]["RateSchema"][];
+        };
+        /** TeamCapacityOut */
+        TeamCapacityOut: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Over Allocated */
+            over_allocated: number;
+            /** People */
+            people: components["schemas"]["CapacityPersonOut"][];
+            /** Roles */
+            roles: components["schemas"]["CapacityRoleOut"][];
+            /** Totals */
+            totals: components["schemas"]["CapacityCellOut"][];
+            /** Weeks */
+            weeks: components["schemas"]["ScheduleWeekOut"][];
         };
         /** TemplateMilestoneSchema */
         TemplateMilestoneSchema: {
@@ -8219,6 +8598,175 @@ export interface operations {
             };
         };
     };
+    contexts_resourcing_api_schedule_list_bookings: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"][];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"][];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"][];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOptionsOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_split: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingSplitIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"][];
+                };
+            };
+        };
+    };
     contexts_people_api_routes_list_holidays: {
         parameters: {
             query?: {
@@ -8419,6 +8967,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+        };
+    };
+    contexts_resourcing_api_schedule_capacity: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamCapacityOut"];
                 };
             };
         };

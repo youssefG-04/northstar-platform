@@ -26,6 +26,12 @@ describe('parseDuration', () => {
     expect(parseDuration('25')).toBeNull();
     expect(parseDuration('-1')).toBeNull();
   });
+
+  it('reads longer periods when a higher limit is given', () => {
+    expect(parseDuration('37:30', 10_080)).toBe(2250);
+    expect(parseDuration('120:00', 10_080)).toBe(7200);
+    expect(parseDuration('169', 10_080)).toBeNull();
+  });
 });
 
 describe('formatDuration', () => {

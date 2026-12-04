@@ -341,8 +341,10 @@ def set_skills(actor: Actor, membership_id: uuid.UUID, levels: Sequence[Mapping[
 
 def entity_of(profile: EmployeeProfile) -> uuid.UUID | None:
     """The legal entity whose holidays apply: the profile's, else the organization's default (if any)."""
-    if profile.legal_entity_id:
-        return profile.legal_entity_id
+    return profile.legal_entity_id or default_entity()
+
+
+def default_entity() -> uuid.UUID | None:
     from contexts.finance.application import setup as finance
 
     try:

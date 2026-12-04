@@ -1,7 +1,7 @@
 """Opportunities (FR-CRM-03; rules L-2, L-4, L-5) and the pipeline board."""
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -345,3 +345,21 @@ def freeze_for_agreement(actor: Actor, opportunity_id: uuid.UUID, agreement_ref:
     row.save(update_fields=["agreement_ref", "converted_at"])
     audit.record("crm.opportunity.converted", "opportunity", row.id, {"agreement_ref": str(agreement_ref)},
                  actor_id=actor.identity_id)  # fmt: skip
+
+
+# planning (S1.6b) ------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DealRef:
+    id: uuid.UUID
+    name: str
+    company_id: uuid.UUID
+    outcome: str  # the stage's: open, won or lost
+
+
+def deal_refs(actor: Actor, ids: Iterable[uuid.UUID] | None = None) -> dict[uuid.UUID, DealRef]:
+    """Deals the actor may see: the given ones, or (for choosing) all that are not lost."""
+    rows = Opportunity.objects.filter(scope_filter(actor, PIPELINE_READ, Opportunity)).select_related("stage")
+    rows = rows.filter(id__in=set(ids)) if ids is not None else rows.exclude(stage__outcome="lost").order_by("name")
+    return {o.id: DealRef(o.id, o.name, o.company_id, o.stage.outcome) for o in rows}

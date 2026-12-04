@@ -55,6 +55,15 @@ def all_active_staff() -> set[uuid.UUID]:
     )
 
 
+def active_workers() -> set[uuid.UUID]:
+    """Everyone who does work here: active staff and contractors (never client users)."""
+    return set(
+        Membership.objects.filter(
+            status=Membership.Status.ACTIVE, type__in=(Membership.Type.STAFF, Membership.Type.CONTRACTOR)
+        ).values_list("id", flat=True)
+    )
+
+
 def holders_of_role(role_key: str) -> set[uuid.UUID]:
     """Active staff holding a role template (approval chains name roles, e.g. "role:hr_manager")."""
     return set(

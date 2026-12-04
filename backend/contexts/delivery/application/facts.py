@@ -10,9 +10,10 @@ from django.db.models import Q, QuerySet
 
 from contexts.iam.policy import Actor, scope_filter
 
-from ..infrastructure.models import Project, Task
-from ..policies import TASKS_READ
+from ..infrastructure.models import Project, ProjectMember, Task
+from ..policies import PROJECTS_READ, TASKS_READ
 
+RUNNING = ("planning", "active", "on_hold")
 LOGGABLE = ("to_do", "in_progress", "in_review", "done")  # backlog has nobody yet; cancelled work takes no time
 
 
@@ -78,3 +79,39 @@ def managed_projects(membership_id: uuid.UUID) -> QuerySet[Project, uuid.UUID]:
 def client_projects(membership_id: uuid.UUID) -> QuerySet[Project, uuid.UUID]:
     """The ids of the projects of the client accounts a person manages (a subquery)."""
     return Project.objects.filter(company__account_manager_id=membership_id).values_list("id", flat=True)
+
+
+# the resource schedule (S1.6b) --------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ProjectRef:
+    id: uuid.UUID
+    number: str
+    name: str
+    status: str
+    manager_id: uuid.UUID
+    company_id: uuid.UUID | None
+
+
+def _refs(rows: Iterable[Project]) -> list[ProjectRef]:
+    return [ProjectRef(p.id, p.number, p.name, p.status, p.manager_id, p.company_id) for p in rows]
+
+
+def project_refs(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, ProjectRef]:
+    return {r.id: r for r in _refs(Project.objects.filter(id__in=set(ids)))}
+
+
+def open_projects(actor: Actor, *, managed_only: bool = False) -> list[ProjectRef]:
+    """The projects still running that the actor may see, for planning work on them."""
+    rows = Project.objects.filter(scope_filter(actor, PROJECTS_READ, Project), status__in=RUNNING)
+    if managed_only:
+        rows = rows.filter(manager_id=actor.membership_id)
+    return _refs(rows.order_by("name"))
+
+
+def team_of(project_ids: Iterable[uuid.UUID] | QuerySet[Project, uuid.UUID]) -> set[uuid.UUID]:
+    """The managers and members of these projects."""
+    projects = Project.objects.filter(id__in=project_ids)
+    members = ProjectMember.objects.filter(project__in=projects).values_list("membership_id", flat=True)
+    return {*projects.values_list("manager_id", flat=True), *members}

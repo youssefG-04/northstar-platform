@@ -36,5 +36,6 @@
 | [0032](ADR-0032-approvals-engine.md) | One approvals engine for every context: versioned rule-based chains, version-bound decisions, SOD-1 with a database backstop, one inbox | Accepted |
 | [0033](ADR-0033-delivery-context.md) | The delivery context: scope P owned by delivery and registered by model label (one owner per scope), quality and review approvals on the engine, project administration as a relation, staffing list | Accepted |
 | [0034](ADR-0034-resourcing-and-time.md) | The resourcing context: time entries on tasks for their assignee (D-8, 24 h a day under a row lock), weekly timesheets locked on approval (N-3), approval by `time:approve` scope on the engine, rate snapshot | Accepted |
+| [0035](ADR-0035-bookings-and-schedule.md) | Bookings by person or role and week: confirmed and tentative work never added together (N-11), capacity net of leave (N-12), who may book whom, what frees planned weeks |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

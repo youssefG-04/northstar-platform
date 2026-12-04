@@ -12,7 +12,7 @@
 """
 
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -663,21 +663,29 @@ def leave_days(membership_id: uuid.UUID, start: date, end: date) -> dict[date, s
     return days
 
 
-def leave_minutes(membership_id: uuid.UUID, start: date, end: date, capacity_percent: int,
-                  legal_entity_id: uuid.UUID | None) -> int:  # fmt: skip
-    """Working minutes inside [start, end] covered by approved leave (half days count half a day). Capacity drops
-    by this much; nothing else (utilisation, performance) reads leave (N-12)."""
+def covered_minutes(rows: Iterable[LeaveRequest], start: date, end: date, minutes: Callable[[date, date], int]) -> int:
+    """Working minutes inside [start, end] covered by these requests (half days count half a day); `minutes` is the
+    person's working time between two days."""
     total_minutes = 0
-    rows = LeaveRequest.objects.filter(membership_id=membership_id, status="approved", start_date__lte=end,
-                                       end_date__gte=start)  # fmt: skip
     for r in rows:
         first, last = max(r.start_date, start), min(r.end_date, end)
-        minutes = calendar.capacity_minutes(first, last, capacity_percent, legal_entity_id)
-        day_minutes = calendar.capacity_minutes(r.start_date, r.start_date, capacity_percent, legal_entity_id)
+        if last < first:
+            continue
+        covered = minutes(first, last)
         if r.start_half and start <= r.start_date <= end:
-            minutes -= day_minutes // 2
-        last_minutes = calendar.capacity_minutes(r.end_date, r.end_date, capacity_percent, legal_entity_id)
+            covered -= minutes(r.start_date, r.start_date) // 2
         if r.end_half and start <= r.end_date <= end and r.end_date != r.start_date:
-            minutes -= last_minutes // 2
-        total_minutes += max(minutes, 0)
+            covered -= minutes(r.end_date, r.end_date) // 2
+        total_minutes += max(covered, 0)
     return total_minutes
+
+
+def leave_minutes(membership_id: uuid.UUID, start: date, end: date, capacity_percent: int,
+                  legal_entity_id: uuid.UUID | None) -> int:  # fmt: skip
+    """Working minutes inside [start, end] covered by approved leave. Capacity drops by this much; nothing else
+    (utilisation, performance) reads leave (N-12)."""
+    rows = LeaveRequest.objects.filter(membership_id=membership_id, status="approved", start_date__lte=end,
+                                       end_date__gte=start)  # fmt: skip
+    return covered_minutes(
+        rows, start, end, lambda a, b: calendar.capacity_minutes(a, b, capacity_percent, legal_entity_id)
+    )

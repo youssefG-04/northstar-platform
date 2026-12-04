@@ -53,3 +53,5 @@ enforced:
   # S1.6a Time entry and timesheets (backend/tests/test_time.py).
   - D-8
   - N-3
+  # S1.6b Bookings and the resource schedule (backend/tests/test_schedule.py); N-12 is enforced here too
+  - N-11

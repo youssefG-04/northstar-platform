@@ -503,24 +503,33 @@ function SheetBody({ sheet, mine }: { sheet: Sheet; mine: boolean }) {
   const [allDays, setAllDays] = useState(false);
   const extra = added.filter((a) => !sheet.lines.some((l) => l.task_id === a.task_id));
   const options = sheet.options.filter((o) => !extra.some((a) => a.task_id === o.task_id));
-  const add = (taskId: string) => {
-    const option = sheet.options.find((o) => o.task_id === taskId);
-    if (!option) return;
+  const add = (taskIds: string[]) =>
     setAdded([
       ...added,
-      {
-        task_id: option.task_id,
-        task_title: option.task_title,
-        task_status: '',
-        project_id: null,
-        project_name: option.project_name,
-        billable: option.can_bill,
-        can_bill: option.can_bill,
-        minutes: 0,
-        cells: [],
-      },
+      ...options
+        .filter((o) => taskIds.includes(o.task_id))
+        .map((o) => ({
+          task_id: o.task_id,
+          task_title: o.task_title,
+          task_status: '',
+          project_id: null,
+          project_name: o.project_name,
+          billable: o.can_bill,
+          can_bill: o.can_bill,
+          minutes: 0,
+          cells: [],
+        })),
     ]);
-  };
+  // "Copy last week's tasks": the lines without their time, for tasks still open
+  const previous = $api.useQuery(
+    'get',
+    '/api/v1/time/week',
+    { params: { query: { date: shiftDays(sheet.week_start, -7) } } },
+    { enabled: mine && sheet.can_edit },
+  );
+  const lastWeek = (previous.data?.lines ?? [])
+    .map((l) => l.task_id)
+    .filter((id) => options.some((o) => o.task_id === id));
   return (
     <div className="flex flex-col gap-4">
       <Banner sheet={sheet} />
@@ -544,8 +553,14 @@ function SheetBody({ sheet, mine }: { sheet: Sheet; mine: boolean }) {
                   label: o.project_name ? `${o.task_title} · ${o.project_name}` : o.task_title,
                 })),
               ]}
-              onChange={(e) => add(e.target.value)}
+              onChange={(e) => add([e.target.value])}
             />
+          ) : null}
+          {lastWeek.length ? (
+            <Button onClick={() => add(lastWeek)}>
+              <Icon name="copy" />
+              {t('time.copyLastWeek')}
+            </Button>
           ) : null}
           <label className="flex min-h-9 items-center gap-2">
             <input type="checkbox" checked={allDays} onChange={(e) => setAllDays(e.target.checked)} />

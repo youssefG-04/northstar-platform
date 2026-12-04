@@ -1,4 +1,5 @@
-"""Resourcing and time (S1.6a): weekly timesheets, time entries on tasks with a rate snapshot, running timers."""
+"""Resourcing and time: weekly timesheets, time entries on tasks with a rate snapshot, running timers (S1.6a); planned
+work by week (S1.6b)."""
 
 from typing import Any, ClassVar
 
@@ -8,6 +9,7 @@ from kernel import clock
 from kernel.fields import TenantForeignKey
 from kernel.models import TenantModel
 
+from ..domain.bookings import CONFIDENCE, MAX_WEEK_MINUTES
 from ..domain.rules import MAX_DAY_MINUTES, TIMESHEET_STATUSES
 
 
@@ -88,4 +90,50 @@ class RunningTimer(TenantModel):
         constraints: ClassVar[list[Any]] = [
             *TenantModel.Meta.constraints,
             models.UniqueConstraint(fields=["organization", "membership"], name="resourcing_one_timer"),
+        ]
+
+
+class Booking(TenantModel):
+    """Planned minutes in one week (S1.6b), for a person or a job role nobody fills yet; on a project, or on a deal
+    (always tentative, N-11)."""
+
+    membership = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
+    job_role = TenantForeignKey("commercial.JobRole", null=True, blank=True, related_name="+")
+    project = TenantForeignKey("delivery.Project", null=True, blank=True, related_name="+")
+    opportunity = TenantForeignKey("crm.Opportunity", null=True, blank=True, related_name="+")
+    confidence = models.CharField(max_length=10, choices=[(c, c) for c in CONFIDENCE])
+    week_start = models.DateField()
+    minutes = models.PositiveIntegerField()
+    note = models.CharField(max_length=500, blank=True, default="")
+    override_reason = models.CharField(max_length=500, blank=True, default="")  # why work was planned over leave
+    version = models.PositiveIntegerField(default=1)
+    created_by = TenantForeignKey("iam.Membership", related_name="+")
+    created_at = models.DateTimeField(default=clock.now)
+    updated_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(
+                condition=models.Q(membership__isnull=True) ^ models.Q(job_role__isnull=True),
+                name="resourcing_booking_who",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(project__isnull=True) ^ models.Q(opportunity__isnull=True),
+                name="resourcing_booking_what",
+            ),
+            models.CheckConstraint(condition=models.Q(confidence__in=CONFIDENCE), name="resourcing_booking_confidence"),
+            # N-11: a deal is never confirmed work
+            models.CheckConstraint(
+                condition=models.Q(opportunity__isnull=True) | models.Q(confidence="tentative"),
+                name="resourcing_booking_deal_tentative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(minutes__gt=0, minutes__lte=MAX_WEEK_MINUTES), name="resourcing_booking_minutes"
+            ),
+        ]
+        indexes: ClassVar[list[Any]] = [
+            models.Index(fields=["organization", "week_start"], name="resourcing_booking_week_idx"),
+            models.Index(fields=["organization", "membership", "week_start"], name="resourcing_booking_person_idx"),
+            models.Index(fields=["organization", "project"], name="resourcing_booking_project_idx"),
         ]

@@ -68,6 +68,14 @@ def approval_overdue(event: Event) -> None:
            event_id=event.id, link="/approvals")  # fmt: skip
 
 
+@subscribe("resourcing.overbooked")
+def overbooked(event: Event) -> None:
+    """Approved leave left someone with more confirmed work than capacity: the managers of that work replan it."""
+    notify(event.payload["managers"], "resourcing.overbooked",
+           {"name": event.payload["name"], "week": event.payload["week"]},
+           event_id=event.id, link=f"/schedule?from={event.payload['week']}")  # fmt: skip
+
+
 @subscribe("approvals.decided")
 def approval_decided(event: Event) -> None:
     en, ar = OUTCOMES.get(str(event.payload.get("status")), ("Decided", "تم البت"))

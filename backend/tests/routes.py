@@ -120,6 +120,10 @@ def _task(w: World) -> dict[str, str]:
     return {"task_id": str(w.task_id)}
 
 
+def _booking(w: World) -> dict[str, str]:
+    return {"booking_id": str(w.booking_id)}
+
+
 def _timesheet(w: World) -> dict[str, str]:
     return {"timesheet_id": str(w.timesheet_id)}
 
@@ -678,6 +682,34 @@ ROUTES: dict[tuple[str, str], Case] = {
         cross_tenant_status=404,
         control=False,
     ),
+    # S1.6b schedule
+    ("GET", "/api/v1/capacity"): Case(),
+    ("GET", "/api/v1/bookings"): Case(),
+    ("GET", "/api/v1/bookings/options"): Case(),
+    ("POST", "/api/v1/bookings"): Case(
+        body=lambda w: {
+            "membership_id": str(w.member_membership_id),
+            "project_id": str(w.project_id),
+            "week_start": _today(),
+            "minutes": 240,
+        },
+        cross_tenant_status=422,
+    ),
+    ("POST", "/api/v1/bookings/confirm"): Case(
+        body=lambda w: {"opportunity_id": str(w.opportunity_id), "project_id": str(w.project_id)},
+        cross_tenant_status=404,
+        control=False,
+    ),
+    ("PATCH", "/api/v1/bookings/{booking_id}"): Case(
+        _booking, body=lambda w: {"minutes": 300}, headers=_version_1, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/bookings/{booking_id}/split"): Case(
+        _booking,
+        body=lambda w: {"minutes": 60, "membership_id": str(w.owner_membership_id)},
+        headers=_version_1,
+        cross_tenant_status=404,
+    ),
+    ("DELETE", "/api/v1/bookings/{booking_id}"): Case(_booking, headers=_version_1, cross_tenant_status=404),
     ("GET", "/api/v1/tasks"): Case(),
     ("GET", "/api/v1/tasks/board"): Case(),
     ("POST", "/api/v1/tasks"): Case(

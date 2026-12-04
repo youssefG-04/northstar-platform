@@ -39,6 +39,10 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "resourcing_booking",
+    "resourcing_runningtimer",
+    "resourcing_timeentry",
+    "resourcing_timesheet",
     "delivery_campaign",
     "delivery_deliverableversion",
     "delivery_deliverable",
@@ -212,6 +216,8 @@ class World:
     # S1.6a time: the project manager (the Owner) logged 90 minutes today for the team member on their task, so
     # the member's week exists (open)
     timesheet_id: uuid.UUID
+    # S1.6b schedule: eight hours of the team member on the project, two weeks ahead
+    booking_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -283,6 +289,7 @@ def build_world(name: str) -> World:
         people |= _leave(member_id)
         delivery = _delivery(actor, member_id, commercial, marker)
         delivery |= _time(actor, delivery["task_id"])
+        delivery |= _booking(actor, delivery["project_id"], member_id)
     assert pending.request_id is not None
     return World(
         org,
@@ -416,6 +423,17 @@ def _time(actor: Any, task_id: uuid.UUID) -> dict[str, Any]:
     week = time.log_time(actor, task_id=task_id, day=clock.now().date(), minutes=90, note="Moodboard")
     assert week.id is not None
     return {"timesheet_id": week.id}
+
+
+def _booking(actor: Any, project_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:
+    from datetime import timedelta
+
+    from contexts.resourcing.application import bookings
+    from kernel import clock
+
+    plan = {"membership_id": member_id, "project_id": project_id, "confidence": "confirmed", "minutes": 480}
+    rows = bookings.create(actor, plan, day=clock.now().date() + timedelta(days=14))
+    return {"booking_id": rows[0].id}
 
 
 def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, Any]:

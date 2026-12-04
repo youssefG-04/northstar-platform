@@ -446,6 +446,40 @@ def seed_time(organization_id: Any, designer: Membership) -> None:
         time.submit_week(actor, week.week_start, lock=week.version)
 
 
+def seed_schedule(organization_id: Any, owner: Membership, designer: Membership, colleague: Membership) -> None:
+    """Nile Creative (baselines): November weeks with healthy, over-capacity and tentative work, and an open role."""
+    from datetime import UTC, date, datetime
+
+    from contexts.commercial.application import catalogue
+    from contexts.crm.application import opportunities as crm
+    from contexts.delivery.application import facts
+    from contexts.people.models import LeaveRequest, LeaveType
+    from contexts.resourcing.application import bookings
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 16, 9, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        project = facts.open_projects(actor)[0].id
+        deal = next(iter(crm.deal_refs(actor).values())).id
+        role = next(r.id for r in catalogue.list_job_roles() if not r.archived)
+        day = date(2026, 11, 15)
+
+        def plan(who: dict[str, Any], minutes: int, start: date, weeks: int = 1, **work: Any) -> None:
+            data = {"project_id": project, "confidence": "confirmed", "minutes": minutes, **who, **work}
+            bookings.create(actor, data, day=start, weeks=weeks)
+
+        on_deal = {"project_id": None, "opportunity_id": deal, "confidence": "tentative"}
+        plan({"membership_id": designer.id}, 32 * 60, day, 3)
+        plan({"membership_id": designer.id}, 12 * 60, date(2026, 11, 22))
+        plan({"membership_id": designer.id}, 16 * 60, date(2026, 11, 29), 2, **on_deal)
+        plan({"membership_id": colleague.id}, 20 * 60, day, 4)
+        plan({"job_role_id": role}, 10 * 60, date(2026, 11, 29), 2)
+        # approved leave in a planned week: hatched, and taken off capacity (N-12)
+        LeaveRequest(membership_id=colleague.id, leave_type=LeaveType.objects.get(code="annual"), status="approved",
+                     start_date=date(2026, 12, 8), end_date=date(2026, 12, 9), units=2,
+                     per_year={"2026": "2.0"}).save(force_insert=True)  # fmt: skip
+
+
 def seed_delta_time(organization_id: Any, owner: Membership, pm: Membership, rep: Membership) -> None:
     """Delta Studio: a project the PM manages, with the sales rep on it and a task assigned to them (the time
     journey: the PM logs time for the rep, the rep submits the week, the PM approves it)."""
@@ -525,6 +559,7 @@ class Command(BaseCommand):
         seed_leave(nile.id, colleagues[5])  # colleague06, the Design lead
         seed_delivery(nile.id, nile_owner, colleagues, crm["Nile Foods"])
         seed_time(nile.id, colleagues[9])
+        seed_schedule(nile.id, nile_owner, colleagues[9], colleagues[8])
         seed_delta_delivery(delta.id, delta_owner)
         delta_pm = member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects
         seed_delta_time(delta.id, delta_owner, delta_pm, delta_rep)

@@ -1,0 +1,5 @@
+{{ name }} has more work booked than capacity in the week of {{ week }}.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

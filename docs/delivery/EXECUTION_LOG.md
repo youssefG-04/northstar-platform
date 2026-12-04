@@ -20,7 +20,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | --- | --- |
 | Phase | R1, Pilot MVP |
 | Slice in progress | **S1.6a**: time entry and timesheets (new `resourcing` context) |
-| Last pushed commit | `90bd9ed` S1.5b (`make ci` passed: backend 771, e2e 205 passed and 11 skipped; gitleaks clean) |
+| Last pushed commit | S1.6b (`make ci` passed: backend 836, e2e 231 passed and 13 skipped) |
 
 ## Slice status
 
@@ -40,9 +40,9 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.4 Commercial | pushed | — | [S1.4](slices/S1.4.md) |
 | S1.5a Delivery: projects, tasks, deliverables, campaigns | pushed | `94496bc` | [S1.5a](slices/S1.5a.md) |
 | S1.5b Delivery: Gantt and calendar | pushed | `90bd9ed` | [S1.5b](slices/S1.5b.md) |
-| S1.6a Time entry and timesheets (D-8, N-3) | committed; hash recorded with S1.6b | — | [S1.6a](slices/S1.6a.md) |
-| S1.6b Bookings and the resource scheduler (N-11) | next | — | — |
-| S1.7 Billing | planned | — | — |
+| S1.6a Time entry and timesheets (D-8, N-3) | pushed | `a4b53cb` | [S1.6a](slices/S1.6a.md) |
+| S1.6b Bookings and the resource scheduler (N-11) | pushed | see `git log` | [S1.6b](slices/S1.6b.md) |
+| S1.7 Billing | **in progress** | — | — |
 | S1.8 Egypt e-invoicing | planned: the adapter is built against an interface; the live sandbox needs a provider contract (X2) | — | — |
 | S1.9 Client portal v1 | planned | — | — |
 | S1.10 Analytics and dashboards | planned | — | — |
@@ -55,10 +55,14 @@ The persistent record of where the build stands, so work can resume exactly afte
 
 `make ci` passed on 4 Dec 2026: 808 backend tests, 36 import contracts, 222 browser tests on macOS and 222 on Linux (12 skipped on each: journeys that change data run on desktop only).
 
-## S1.6b working notes
+## S1.6b result
 
-- **Done:** built in a scratch copy while S1.6a was in CI: bookings, the schedule screen, event handlers, tests and docs. All its browser baselines are regenerated (the new "Schedule" menu entry).
-- **Next:** apply it to the repository, run the full `make ci`, commit and push. Then S1.7 Billing.
+`make ci` passed on 4 Dec 2026: 836 backend tests, 36 import contracts, 231 browser tests on macOS and 231 on Linux (13 skipped on each: journeys that change data run on desktop only).
+
+## S1.7 working notes
+
+- S1.7 is split into a (invoice runs and invoices), b (payments, credit notes, overdue) and c (expenses).
+- S1.7a is written and is being tested before it is applied here.
 
 ## How to resume
 

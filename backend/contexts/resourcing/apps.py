@@ -9,6 +9,6 @@ class ResourcingConfig(AppConfig):
     verbose_name = "Resourcing and time"
 
     def ready(self) -> None:
-        from . import approvals_adapter, policies  # noqa: F401 - scope resolvers
+        from . import approvals_adapter, handlers, policies  # noqa: F401 - scope resolvers and event handlers
 
         approvals_adapter.register()

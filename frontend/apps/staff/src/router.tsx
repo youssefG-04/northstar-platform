@@ -205,6 +205,13 @@ const timePage = createRoute({
   }),
   component: lazyRouteComponent(() => import('./pages/time/index'), 'TimePage'),
 });
+const schedulePage = createRoute({
+  getParentRoute: () => app,
+  path: '/schedule',
+  validateSearch: (s: Record<string, unknown>): { from?: string } =>
+    typeof s.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.from) ? { from: s.from } : {},
+  component: lazyRouteComponent(() => import('./pages/schedule/index'), 'SchedulePage'),
+});
 const calendar = createRoute({
   getParentRoute: () => app,
   path: '/calendar',
@@ -293,6 +300,7 @@ const routeTree = root.addChildren([
     leavePage,
     calendar,
     timePage,
+    schedulePage,
     approvalSettings,
     salesSettings,
     structureSettings,

@@ -10,7 +10,8 @@ function westernDigits(text: string): string {
   return text.replace(ARABIC_DIGITS, (d) => String((d.codePointAt(0) ?? 0) & 0xf));
 }
 
-export function parseDuration(input: string): number | null {
+/** `max`: the most minutes allowed (a day, unless the duration covers a longer period). */
+export function parseDuration(input: string, max = MAX_MINUTES): number | null {
   const text = westernDigits(input)
     .trim()
     .toLowerCase()
@@ -19,7 +20,7 @@ export function parseDuration(input: string): number | null {
     .replace(/\s+/g, ' ');
   if (text === '') return 0;
   let minutes: number | null = null;
-  const clock = /^(\d{1,2}):([0-5]\d)$/.exec(text);
+  const clock = /^(\d{1,3}):([0-5]\d)$/.exec(text);
   const units = /^(?:(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|س|ساعة|ساعات))?\s*(?:(\d+)\s*(?:m|min|mins|د|دقيقة|دقائق))?$/.exec(
     text,
   );
@@ -30,7 +31,7 @@ export function parseDuration(input: string): number | null {
   } else if (units && (units[1] || units[2])) {
     minutes = Math.round(Number(units[1] ?? 0) * 60) + Number(units[2] ?? 0);
   }
-  if (minutes === null || !Number.isFinite(minutes) || minutes < 0 || minutes > MAX_MINUTES) return null;
+  if (minutes === null || !Number.isFinite(minutes) || minutes < 0 || minutes > max) return null;
   return minutes;
 }
 
