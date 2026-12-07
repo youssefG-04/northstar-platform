@@ -24,6 +24,13 @@ Thresholds come from [TEST_STRATEGY.md](TEST_STRATEGY.md), [../security/SECURITY
 | G-PR-14 | E2E smoke on the preview environment (★ journeys, EN + AR) | 100% pass |
 | G-PR-15 | AI evals (only when prompts, tools, model config or AI code change) | Thresholds met; ≤ 2 pp drop on any metric; safety subsets 100% |
 
+### Running the gates locally (from 7 Dec 2026)
+
+- `make quick` (with `TESTS=tests/test_x.py`) is the fast loop while building: lint, types, the named backend tests and the frontend unit tests. It is **not** a gate.
+- `make gate` runs everything above before a push to `main`: `make ci` (backend tests in parallel, macOS screenshots run once) and then the Linux screenshots (`make e2e-linux`). Nothing is skipped.
+- Backend tests run in parallel with pytest-xdist (`TEST_WORKERS`, default 4; whole files per worker). Each worker has its own database (`test_northstar_gwN`) and its own Valkey database, so the isolation and pooler suites run unchanged.
+- Two e2e runs can go side by side, from two worktrees: `NS_E2E_SLOT=1` moves the ports, the e2e database and its cache, and `PW_SERVER_PORT` moves the Linux browser server.
+
 ## 2. Main branch (blocks deploy to staging)
 
 | Gate | Check |

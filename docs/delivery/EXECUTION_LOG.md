@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.6a**: time entry and timesheets (new `resourcing` context) |
-| Last pushed commit | S1.6b (`make ci` passed: backend 836, e2e 231 passed and 13 skipped) |
+| Slice in progress | **S1.10**: analytics (branch `s1.10-analytics`, in its own worktree) |
+| Last pushed commit | CI speed-up (full gate passed: backend 1,006, e2e 298 on macOS and 298 on Linux, 16 skipped on each) |
 
 ## Slice status
 
@@ -46,7 +46,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.7b Payments, credit notes, overdue (L-14, N-9) | pushed | `c5bf5d2` | [S1.7b](slices/S1.7b.md) |
 | S1.7c Expenses (N-10) | pushed | `5e308c0` | [S1.7c](slices/S1.7c.md) |
 | S1.8 Egypt e-invoicing | pushed; the provider's adapter and sandbox test wait for a provider contract (X2) | `b7b9cff` | [S1.8](slices/S1.8.md) |
-| S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | (this commit) | [S1.9](slices/S1.9.md) |
+| S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | `d154003` | [S1.9](slices/S1.9.md) |
+| CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | (this commit) | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Analytics and dashboards | planned | — | — |
 | S1.11 AI v1 and automations | planned | — | — |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
@@ -90,6 +91,14 @@ The acceleration plan was approved with five exceptions (see the roadmap scope b
 - Work happens in this repository on a branch per slice (no separate working copy). Up to two slices run in parallel in separate worktrees and are merged to `main` one at a time, each through the full `make ci`.
 - While building, a fast loop runs the affected tests, lint and types; the full gate still runs before every push to `main`.
 - R1 keeps all 8 role dashboards, AI agents that carry out actions (with preview, confirmation and audit), AI receipt reading, the role-template editor and the legacy import, and screenshots on both macOS and Linux. Self-service subscriptions and online payment of subscriptions move to R2; plans are set by hand for pilots. Pipeline forecast snapshots move to R2; closing a tenant is done by hand in R1 (export stays).
+
+## CI speed-up (7 Dec 2026)
+
+The backend tests run on 4 workers (pytest-xdist). Each worker has its own database, Valkey database and S3 bucket. The full suite went from 22–23 minutes to under 12 (1,006 tests in 11 min 43 s). `make quick` runs lint, types and the tests of one area while building. `make gate` runs `make ci` and then the Linux screenshots, once each. A second browser-test stack can run beside the first (`NS_E2E_SLOT=1`: its own ports and database), so two slices can be checked at the same time.
+
+The full gate passed: 1,006 backend tests, 49 import contracts, 298 browser tests on macOS and 298 on Linux (16 skipped on each). The first Linux run had one timeout. The Delta billing journey took 36.6 s against a 30 s limit, while other builds ran on the machine; on its own it took 23.8 s (12.2 s on macOS). The Linux run then passed unchanged. The journey gets more time in S1.10.
+
+Known issue, for hardening: the screenshot check allows 1% of pixels to differ. That let the sidebar's Expenses entry (S1.7c) pass without new baselines, so the sidebar in older baselines is out of date. S1.13 lowers the threshold for the shell, or masks it, and refreshes the baselines.
 
 ## How to resume
 

@@ -2,7 +2,9 @@
 
 tests/conftest.py creates test_northstar and runs migrations with the owner role, then switches the "default"
 connection to the application role. The "owner" alias mirrors the test database and keeps owner credentials
-(maintenance, outbox relay and committed fixtures in the isolation tests)."""
+(maintenance, outbox relay and committed fixtures in the isolation tests).
+
+Under pytest-xdist each worker has its own database (test_northstar_gw0...), S3 bucket and Valkey database."""
 
 import os
 
@@ -13,13 +15,17 @@ os.environ.setdefault("NS_DB_OWNER_USER", "ns_owner")
 os.environ.setdefault("NS_DB_OWNER_PASSWORD", "ns_owner_dev")
 os.environ.setdefault("NS_S3_ACCESS_KEY", "ns-dev-access")
 os.environ.setdefault("NS_S3_SECRET_KEY", "ns-dev-secret-not-for-production")
-os.environ.setdefault("NS_S3_BUCKET", f"ns-test-{os.getpid()}")  # created and emptied by tests/conftest.py
+# A bucket per test process, created and emptied by tests/conftest.py. Set, not defaulted: pytest-xdist workers
+# inherit the controller's environment, and each needs its own.
+os.environ["NS_S3_BUCKET"] = f"ns-test-{os.getpid()}"
 
 # Field-encryption keys spelling "test-only-...-not-a-secret" in base64; never used outside test.
 os.environ.setdefault("NS_FIELD_KEYS", "test1:dGVzdC1vbmx5LWZpZWxkLWtleS1ub3QtYS1zZWNyZXQ=")  # gitleaks:allow
 os.environ.setdefault("NS_FIELD_INDEX_KEY", "dGVzdC1vbmx5LWluZGV4LWtleS1ub3QtYS1zZWNyZXQ=")  # gitleaks:allow
 from .base import *  # noqa: F403
 from .base import DATABASES, INSTALLED_APPS
+
+WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
 
 DATABASES["owner"]["TEST"] = {"MIRROR": "default"}
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.isolation_app"]
@@ -30,10 +36,24 @@ CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_BROKER_TRANSPORT_OPTIONS = {**CELERY_BROKER_TRANSPORT_OPTIONS, "queue_name_prefix": "ns-test-"}  # noqa: F405
 NS_EMAIL_DELIVERY_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+
+def _cache_url() -> str:
+    """Each pytest-xdist worker flushes its own Valkey database between tests (15, then 13 down to 7; 14 is e2e's)."""
+    url = os.environ.get("NS_TEST_CACHE_URL", "redis://127.0.0.1:6379/15")
+    if not WORKER.startswith("gw"):
+        return url
+    databases = (15, 13, 12, 11, 10, 9, 8, 7)
+    index = int(WORKER[2:])
+    if index >= len(databases):
+        raise RuntimeError(f"at most {len(databases)} test workers have a cache database of their own")
+    return f"{url.rsplit('/', 1)[0]}/{databases[index]}"
+
+
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": os.environ.get("NS_TEST_CACHE_URL", "redis://127.0.0.1:6379/15"),  # flushed between tests
+        "LOCATION": _cache_url(),  # flushed between tests
         "KEY_PREFIX": "ns-test",
     }
 }

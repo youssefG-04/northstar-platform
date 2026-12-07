@@ -6,6 +6,8 @@
  */
 import { defineConfig, devices } from '@playwright/test';
 
+import { API_PORT, E2E_CACHE_URL, E2E_DB, PORTAL_PORT, WEB_PORT } from './support/slot';
+
 const UV = process.env.UV ?? 'uv';
 // Baselines are kept per rendering platform (S0.5 decision: macOS AND Linux). Linux baselines always come from the
 // official Playwright image: in CI the job runs inside it; locally `make e2e-linux` runs the browser inside it
@@ -13,9 +15,6 @@ const UV = process.env.UV ?? 'uv';
 const REMOTE = process.env.PW_REMOTE_WS;
 const RENDERING = REMOTE ? 'linux' : process.platform;
 const PNPM = process.env.PNPM ?? 'corepack pnpm';
-const API_PORT = 8002;
-const WEB_PORT = 4173;
-const PORTAL_PORT = 4174; // the client portal, its own site (S1.9)
 
 export default defineConfig({
   testDir: './tests',
@@ -43,8 +42,8 @@ export default defineConfig({
       cwd: '../../backend',
       env: {
         DJANGO_SETTINGS_MODULE: 'northstar.settings.dev',
-        NS_DB_NAME: 'northstar_e2e',
-        NS_CACHE_URL: process.env.NS_E2E_CACHE_URL ?? 'redis://127.0.0.1:6379/14',
+        NS_DB_NAME: E2E_DB,
+        NS_CACHE_URL: E2E_CACHE_URL,
         VIRTUAL_ENV: '',
       },
       url: `http://127.0.0.1:${API_PORT}/api/v1/health`,

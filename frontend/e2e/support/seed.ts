@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { PORTAL_PORT } from './slot';
+
 export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '.auth');
 export const OWNER_STATE = join(AUTH_DIR, 'owner.json');
 export const SALES_STATE = join(AUTH_DIR, 'sales.json');
@@ -11,7 +13,7 @@ export const PM_STATE = join(AUTH_DIR, 'pm.json');
 export const FINANCE_STATE = join(AUTH_DIR, 'finance.json');
 export const LOTUS_STATE = join(AUTH_DIR, 'lotus.json'); // the owner of Lotus Agency, whose clients use the portal
 export const CLIENT_STATE = join(AUTH_DIR, 'client.json'); // Sun Hotels' portal user (baselines)
-export const PORTAL_PORT = 4174;
+export { PORTAL_PORT };
 export const PORTAL = `http://localhost:${PORTAL_PORT}`;
 
 export interface Seed {

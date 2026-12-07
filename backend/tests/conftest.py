@@ -26,7 +26,10 @@ def _use_credentials(alias: str, user: str, password: str) -> None:
 
 @pytest.fixture(scope="session")
 def django_db_setup(
-    request: pytest.FixtureRequest, django_test_environment: None, django_db_blocker: Any
+    request: pytest.FixtureRequest,
+    django_test_environment: None,
+    django_db_modify_db_settings: None,  # pytest-django: test_northstar_gw0, _gw1... per xdist worker
+    django_db_blocker: Any,
 ) -> Iterator[None]:
     owner_user, owner_password = str(settings.DATABASES["owner"]["USER"]), str(settings.DATABASES["owner"]["PASSWORD"])
     app_user = connections["default"].settings_dict["USER"]
