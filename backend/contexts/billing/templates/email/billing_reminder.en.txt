@@ -1,0 +1,5 @@
+{{ owed }} is still owed on invoice {{ number }} from {{ seller }}, due {{ due }}. If you have already paid, please ignore this message.
+
+Open the invoice: {{ link }}
+
+You received this message because an agency sent you a document on Northstar. The link works for 90 days.

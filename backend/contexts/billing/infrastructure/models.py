@@ -12,6 +12,7 @@ from kernel.models import TenantModel
 
 INVOICE_STATUSES = ("draft", "issued", "void")
 LINE_KINDS = ("schedule", "retainer", "overage", "time", "manual")
+PAYMENT_METHODS = ("transfer", "cheque", "cash", "card", "wallet", "other")
 
 
 def _choices(values: tuple[str, ...]) -> list[tuple[str, str]]:
@@ -152,4 +153,99 @@ class InvoiceDocument(TenantModel):
         constraints: ClassVar[list[Any]] = [
             *TenantModel.Meta.constraints,
             models.UniqueConstraint(fields=["organization", "invoice", "language"], name="billing_document_once"),
+        ]
+
+
+# money received and given back (S1.7b) ----------------------------------------------------------------------------
+
+
+class Payment(TenantModel):
+    """Money received from a client. What is not allocated to invoices is the client's credit."""
+
+    legal_entity = TenantForeignKey("finance.LegalEntity", related_name="+")
+    company = TenantForeignKey("crm.Company", related_name="+")
+    currency = models.CharField(max_length=3)
+    amount_minor = models.BigIntegerField()
+    received_on = models.DateField()
+    method = models.CharField(max_length=10, choices=_choices(PAYMENT_METHODS))
+    reference = models.CharField(max_length=80)
+    note = models.CharField(max_length=300, blank=True, default="")
+    void_reason = models.CharField(max_length=300, blank=True, default="")  # recorded by mistake
+    version = models.PositiveIntegerField(default=1)
+    created_by = TenantForeignKey("iam.Membership", related_name="+")
+    created_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(condition=models.Q(amount_minor__gt=0), name="billing_payment_positive"),
+            # L-14: the same transfer is recorded once.
+            models.UniqueConstraint(
+                fields=["organization", "company", "reference"], condition=models.Q(void_reason=""),
+                name="billing_payment_reference",
+            ),
+        ]  # fmt: skip
+
+
+class Allocation(TenantModel):
+    """The part of a payment that settles an invoice. A database trigger keeps it within both (L-14)."""
+
+    payment = TenantForeignKey(Payment, on_delete=models.CASCADE, related_name="allocations")
+    invoice = TenantForeignKey(Invoice, related_name="allocations")
+    amount_minor = models.BigIntegerField()
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(condition=models.Q(amount_minor__gt=0), name="billing_allocation_positive"),
+            models.UniqueConstraint(fields=["organization", "payment", "invoice"], name="billing_allocation_once"),
+        ]
+
+
+class CreditNote(TenantModel):
+    """Takes back part of an issued invoice, or all of it (N-9). Issued at once, and never changed."""
+
+    number = models.CharField(max_length=40)
+    invoice = TenantForeignKey(Invoice, related_name="credit_notes")
+    issue_date = models.DateField()
+    reason = models.CharField(max_length=300)
+    bill_again = models.BooleanField(default=False)  # the whole invoice: a later run bills its work again
+    net_minor = models.BigIntegerField()
+    tax_minor = models.BigIntegerField()
+    total_minor = models.BigIntegerField()
+    base_total_minor = models.BigIntegerField()  # at the invoice's exchange rate
+    created_by = TenantForeignKey("iam.Membership", related_name="+")
+    created_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "number"], name="billing_credit_number"),
+            models.CheckConstraint(
+                condition=models.Q(total_minor=models.F("net_minor") + models.F("tax_minor"), total_minor__gt=0),
+                name="billing_credit_totals",
+            ),
+        ]
+
+
+class CreditLine(TenantModel):
+    credit_note = TenantForeignKey(CreditNote, on_delete=models.CASCADE, related_name="lines")
+    invoice_line = TenantForeignKey(InvoiceLine, related_name="credits")
+    net_minor = models.BigIntegerField()
+    tax_minor = models.BigIntegerField()
+    total_minor = models.BigIntegerField()
+
+
+class CreditDocument(TenantModel):
+    """The PDF of a credit note, kept as first produced (ADR-0030)."""
+
+    credit_note = TenantForeignKey(CreditNote, related_name="documents")
+    language = models.CharField(max_length=2)
+    content = models.BinaryField()
+    created_at = models.DateTimeField(default=clock.now)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "credit_note", "language"], name="billing_credit_doc_once"),
         ]

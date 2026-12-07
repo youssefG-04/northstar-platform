@@ -55,9 +55,12 @@ enforced:
   - N-3
   # S1.6b Bookings and the resource schedule (backend/tests/test_schedule.py); N-12 is enforced here too
   - N-11
-  # S1.7a Invoices (backend/tests/test_billing.py). N-1 is enforced here too; the credit-note half of SOD-5 joins in S1.7b.
+  # S1.7a Invoices (backend/tests/test_billing.py). N-1 is enforced here too.
   - L-13
   - N-5
   - N-6
   - N-7
   - SOD-5
+  # S1.7b Payments and credit notes (backend/tests/test_payments.py), with the credit-note half of SOD-5.
+  - L-14
+  - N-9

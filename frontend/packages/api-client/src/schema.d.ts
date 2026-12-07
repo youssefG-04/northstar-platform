@@ -956,6 +956,23 @@ export interface paths {
         patch: operations["contexts_crm_api_routes_update_contact"];
         trace?: never;
     };
+    "/api/v1/credit-notes/{credit_note_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Credit Note Pdf */
+        get: operations["contexts_billing_api_routes_credit_note_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/assignees": {
         parameters: {
             query?: never;
@@ -1540,6 +1557,26 @@ export interface paths {
         patch: operations["contexts_billing_api_routes_update_invoice"];
         trace?: never;
     };
+    "/api/v1/invoices/{invoice_id}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Credit Note
+         * @description N-9: take back part of an issued invoice, or all of it; never more than what is still owed.
+         */
+        post: operations["contexts_billing_api_routes_create_credit_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices/{invoice_id}/issue": {
         parameters: {
             query?: never;
@@ -1608,7 +1645,7 @@ export interface paths {
         put?: never;
         /**
          * Send Invoice
-         * @description E-mail the client a link to the invoice.
+         * @description E-mail the client a link to the invoice, or a reminder of what they still owe.
          */
         post: operations["contexts_billing_api_routes_send_invoice"];
         delete?: never;
@@ -2344,6 +2381,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["contexts_billing_api_routes_list_payments"];
+        put?: never;
+        /**
+         * Record Payment
+         * @description Money received. Its reference is unique per client, so the same transfer is recorded once (L-14).
+         */
+        post: operations["contexts_billing_api_routes_record_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment */
+        get: operations["contexts_billing_api_routes_get_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Allocate Payment
+         * @description Set which invoices the payment settles, and with how much each (L-14).
+         */
+        put: operations["contexts_billing_api_routes_allocate_payment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Payment
+         * @description A payment recorded by mistake, or returned by the bank. Its invoices are owed again.
+         */
+        post: operations["contexts_billing_api_routes_cancel_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people": {
         parameters: {
             query?: never;
@@ -3046,6 +3161,26 @@ export interface paths {
          * @description The client's link from the e-mail. The token is the only credential.
          */
         get: operations["contexts_billing_api_routes_public_invoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Receivables
+         * @description What each client owes, by how late it is, and their unused credit.
+         */
+        get: operations["contexts_billing_api_routes_list_receivables"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3793,6 +3928,33 @@ export interface components {
             status: string;
             /** Total Minor */
             total_minor: number;
+        };
+        /** AllocationIn */
+        AllocationIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+        };
+        /** AllocationOut */
+        AllocationOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Number */
+            number: string;
+        };
+        /** AllocationsIn */
+        AllocationsIn: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationIn"][];
         };
         /** ApprovalDecisionIn */
         ApprovalDecisionIn: {
@@ -4884,6 +5046,51 @@ export interface components {
              */
             valid_from: string;
         };
+        /** CreditLineIn */
+        CreditLineIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+        };
+        /** CreditNoteIn */
+        CreditNoteIn: {
+            /**
+             * Bill Again
+             * @default false
+             */
+            bill_again?: boolean;
+            /** Lines */
+            lines?: components["schemas"]["CreditLineIn"][] | null;
+            /** Reason */
+            reason: string;
+            /** Today */
+            today?: string | null;
+        };
+        /** CreditNoteOut */
+        CreditNoteOut: {
+            /** Bill Again */
+            bill_again: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Number */
+            number: string;
+            /** Reason */
+            reason: string;
+            /** Total Minor */
+            total_minor: number;
+        };
         /** CustomFieldIn */
         CustomFieldIn: {
             /** Archived */
@@ -5642,10 +5849,14 @@ export interface components {
             base_currency: string;
             /** Base Total Minor */
             base_total_minor: number | null;
+            /** Can Credit */
+            can_credit: boolean;
             /** Can Edit */
             can_edit: boolean;
             /** Can Issue */
             can_issue: boolean;
+            /** Can Pay */
+            can_pay: boolean;
             /** Can Request Approval */
             can_request_approval: boolean;
             /**
@@ -5657,8 +5868,14 @@ export interface components {
             company_name_ar: string;
             /** Company Name En */
             company_name_en: string;
+            /** Credit Notes */
+            credit_notes: components["schemas"]["CreditNoteOut"][];
+            /** Credited Minor */
+            credited_minor: number;
             /** Currency */
             currency: string;
+            /** Days Late */
+            days_late: number;
             /** Due Date */
             due_date: string | null;
             /** Edited By Name */
@@ -5697,8 +5914,14 @@ export interface components {
             net_minor: number;
             /** Number */
             number: string;
+            /** Owed Minor */
+            owed_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
             /** Payment Terms Days */
             payment_terms_days: number;
+            /** Payments */
+            payments: components["schemas"]["PaidPartOut"][];
             /** Run Id */
             run_id: string | null;
             /** Sent To */
@@ -5742,8 +5965,12 @@ export interface components {
             company_name_ar: string;
             /** Company Name En */
             company_name_en: string;
+            /** Credited Minor */
+            credited_minor: number;
             /** Currency */
             currency: string;
+            /** Days Late */
+            days_late: number;
             /** Due Date */
             due_date: string | null;
             /**
@@ -5755,10 +5982,19 @@ export interface components {
             issue_date: string | null;
             /** Issues */
             issues: ("no_lines" | "missing_tax_code" | "no_fx_rate")[];
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
             /** Needs Second Person */
             needs_second_person: boolean;
             /** Number */
             number: string;
+            /** Owed Minor */
+            owed_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
             /** Run Id */
             run_id: string | null;
             /**
@@ -5781,6 +6017,11 @@ export interface components {
              * @enum {string}
              */
             language?: "en" | "ar";
+            /**
+             * Reminder
+             * @default false
+             */
+            reminder?: boolean;
         };
         /** JobRoleIn */
         JobRoleIn: {
@@ -6645,6 +6886,23 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PaidPartOut */
+        PaidPartOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string;
+        };
         /** PayIn */
         PayIn: {
             /** Amount Minor */
@@ -6694,6 +6952,95 @@ export interface components {
             reason: string;
             /** Recorded By */
             recorded_by: string;
+        };
+        /** PaymentCancelIn */
+        PaymentCancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** PaymentIn */
+        PaymentIn: {
+            /** Allocations */
+            allocations?: components["schemas"]["AllocationIn"][];
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Currency */
+            currency: string;
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
+            /**
+             * Method
+             * @default transfer
+             * @enum {string}
+             */
+            method?: "transfer" | "cheque" | "cash" | "card" | "wallet" | "other";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Left Minor */
+            left_minor: number;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "transfer" | "cheque" | "cash" | "card" | "wallet" | "other";
+            /** Note */
+            note: string;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string;
+            /** Version */
+            version: number;
+            /** Void Reason */
+            void_reason: string;
         };
         /** PeopleRefOut */
         PeopleRefOut: {
@@ -7430,6 +7777,26 @@ export interface components {
         ReassignOut: {
             /** Reassigned */
             reassigned: number;
+        };
+        /** ReceivableOut */
+        ReceivableOut: {
+            /** Buckets Minor */
+            buckets_minor: number[];
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Credit Minor */
+            credit_minor: number;
+            /** Currency */
+            currency: string;
+            /** Owed Minor */
+            owed_minor: number;
         };
         /** RefOut */
         RefOut: {
@@ -10525,6 +10892,30 @@ export interface operations {
             };
         };
     };
+    contexts_billing_api_routes_credit_note_pdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ar";
+            };
+            header?: never;
+            path: {
+                credit_note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     contexts_crm_api_routes_assignees: {
         parameters: {
             query?: never;
@@ -11408,7 +11799,7 @@ export interface operations {
     contexts_billing_api_routes_list_invoices: {
         parameters: {
             query?: {
-                "filter[status]"?: "" | "draft" | "issued" | "void";
+                "filter[status]"?: "" | "draft" | "issued" | "void" | "unpaid" | "late" | "paid";
                 "filter[company]"?: string | null;
             };
             header?: never;
@@ -11537,6 +11928,34 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_create_credit_note: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12848,6 +13267,130 @@ export interface operations {
             };
         };
     };
+    contexts_billing_api_routes_list_payments: {
+        parameters: {
+            query?: {
+                "filter[company]"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"][];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_record_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_get_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_allocate_payment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_cancel_payment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
     contexts_people_api_routes_list_people: {
         parameters: {
             query?: {
@@ -14078,6 +14621,26 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_list_receivables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableOut"][];
                 };
             };
         };

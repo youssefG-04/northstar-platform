@@ -39,6 +39,11 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "billing_creditdocument",
+    "billing_creditline",
+    "billing_creditnote",
+    "billing_allocation",
+    "billing_payment",
     "billing_invoicedocument",
     "billing_invoiceline",
     "billing_invoice",
@@ -234,6 +239,11 @@ class World:
     # S1.7a billing: an invoice run up to today (nothing is due yet) and a draft with one manual line
     invoice_run_id: uuid.UUID
     invoice_id: uuid.UUID
+    # S1.7b: another invoice of 114.00, issued, with 14.00 credited and 50.00 paid
+    issued_invoice_id: uuid.UUID
+    issued_line_id: uuid.UUID
+    credit_note_id: uuid.UUID
+    payment_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -443,16 +453,27 @@ def _time(actor: Any, task_id: uuid.UUID) -> dict[str, Any]:
 
 
 def _billing(actor: Any, commercial: dict[str, Any]) -> dict[str, Any]:
-    from contexts.billing.application import invoices, runs
+    from contexts.billing.application import credits, invoices, payments, runs
     from kernel import clock
 
     run = runs.start(actor, legal_entity_id=commercial["legal_entity_id"], through=clock.now().date(), kinds=[],
                      company_ids=[])  # fmt: skip
-    draft = invoices.create(actor, commercial["agreement_id"])
     line = {"description_en": "Courier", "reason": "Delivery", "quantity": "1", "unit_price_minor": 10_000,
             "tax_code_id": commercial["tax_code_id"]}  # fmt: skip
-    invoices.update(actor, draft.id, {"lines": [line]}, lock=draft.version)
-    return {"invoice_run_id": run.id, "invoice_id": draft.id}
+    draft, other = (invoices.create(actor, commercial["agreement_id"]) for _ in range(2))
+    for view in (draft, other):
+        invoices.update(actor, view.id, {"lines": [line]}, lock=view.version)
+    issued = invoices.issue(actor, other.id, day=None, lock=2)
+    part = {"line_id": issued.lines[0].id, "amount_minor": 1_400}
+    issued = credits.credit(actor, other.id, reason="Agreed", lines=[part], bill_again=False, day=None, lock=3)
+    paid = payments.record(actor, {
+        "company_id": issued.company_id, "currency": "EGP", "amount_minor": 5_000, "received_on": clock.now().date(),
+        "method": "transfer", "reference": "TRX-1",
+        "allocations": [{"invoice_id": other.id, "amount_minor": 5_000}],
+    })  # fmt: skip
+    return {"invoice_run_id": run.id, "invoice_id": draft.id, "issued_invoice_id": other.id,
+            "issued_line_id": issued.lines[0].id,
+            "credit_note_id": issued.credit_notes[0].id, "payment_id": paid.id}  # fmt: skip
 
 
 def _booking(actor: Any, project_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:

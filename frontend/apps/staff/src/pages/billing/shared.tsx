@@ -1,12 +1,32 @@
 /** Shared pieces of the billing screens (S1.7a): statuses, what stops a draft, and PDF links. */
 import type { Schemas } from '@northstar/api-client';
+import { useAuth } from '@northstar/auth';
 import { useI18n, type MessageKey } from '@northstar/i18n';
 import { Button, Icon, StatusBadge, type Tone } from '@northstar/ui';
+import { Link } from '@tanstack/react-router';
 
 export type InvoiceRow = Schemas['InvoiceRowOut'];
 export type Invoice = Schemas['InvoiceOut'];
+export type Payment = Schemas['PaymentOut'];
 
-const TONES: Record<InvoiceRow['status'], Tone> = { draft: 'neutral', issued: 'success', void: 'neutral' };
+type State = InvoiceRow['status'] | 'late' | 'partly' | 'paid' | 'credited';
+const TONES: Record<State, Tone> = {
+  draft: 'neutral',
+  issued: 'info',
+  late: 'danger',
+  partly: 'info',
+  paid: 'success',
+  credited: 'neutral',
+  void: 'neutral',
+};
+
+/** An issued invoice shows where its payment stands. */
+function stateOf(i: InvoiceRow): State {
+  if (i.status !== 'issued') return i.status;
+  if (i.owed_minor === 0) return i.paid_minor > 0 || i.total_minor === 0 ? 'paid' : 'credited';
+  if (i.days_late > 0) return 'late';
+  return i.paid_minor > 0 ? 'partly' : 'issued';
+}
 
 export const ready = (i: InvoiceRow) => i.status === 'draft' && i.issues.length === 0 && !i.needs_second_person;
 
@@ -18,7 +38,33 @@ export function useClientName() {
 
 export function InvoiceStatus({ invoice }: { invoice: InvoiceRow }) {
   const { t } = useI18n();
-  return <StatusBadge tone={TONES[invoice.status]} label={t(`billing.status.${invoice.status}`)} />;
+  const state = stateOf(invoice);
+  return <StatusBadge tone={TONES[state]} label={t(`billing.status.${state}`)} />;
+}
+
+/** Invoices and payments share one menu entry. */
+export function BillingNav() {
+  const { t } = useI18n();
+  const { can } = useAuth();
+  if (!can('finance.payments:read') || !can('finance.invoices:read')) return null;
+  return (
+    <nav aria-label={t('billing.views')} className="mb-6 flex gap-2">
+      {(
+        [
+          ['/invoices', 'billing.title'],
+          ['/payments', 'billing.payments'],
+        ] as const
+      ).map(([to, label]) => (
+        <Link
+          key={to}
+          to={to}
+          className="rounded-md px-3 py-1.5 aria-[current=page]:bg-brand-subtle aria-[current=page]:font-medium"
+        >
+          {t(label)}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 /** Why a draft cannot be issued yet, in words. */

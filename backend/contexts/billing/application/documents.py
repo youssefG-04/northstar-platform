@@ -6,6 +6,7 @@ import hashlib
 import secrets
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 from typing import Literal
 
 from django.conf import settings
@@ -14,22 +15,25 @@ from django.core.validators import validate_email
 from django.db import transaction
 
 from contexts.commercial.application.documents import UNIT_LABELS, day, money, number, percent, render_document
-from contexts.iam.policy import Actor, scope_filter
+from contexts.iam.policy import Actor, can, scope_filter
 from kernel import audit, clock
 from kernel.emails import send_templated
 from kernel.problems import Problem
 from kernel.tenancy import require_organization_id, tenant_context
 
-from ..infrastructure.models import Invoice, InvoiceDocument
+from ..infrastructure.models import CreditDocument, CreditNote, Invoice, InvoiceDocument
 from ..policies import ISSUE, READ
+from .balances import settled
 from .invoices import InvoiceView, _locked, _parties, _touch, get_invoice, invalid
 
 Language = Literal["en", "ar"]
 LINK_DAYS = 90
 LABELS = {
     "en": {"invoice": "Tax invoice", "draft": "Draft invoice", "due": "Due", "agreement": "Agreement",
+           "credit": "Credit note", "for": "For invoice", "credited": "Total credited",
            "rate": "Exchange rate: 1 {currency} = {rate} {base} ({source}, {date}). Total in {base}: {total}."},
     "ar": {"invoice": "فاتورة ضريبية", "draft": "مسودة فاتورة", "due": "تاريخ الاستحقاق", "agreement": "الاتفاقية",
+           "credit": "إشعار دائن", "for": "للفاتورة", "credited": "إجمالي المبلغ المخصوم",
            "rate": "سعر الصرف: 1 {currency} = {rate} {base} ({source}، {date}). الإجمالي بعملة {base}: {total}."},
 }  # fmt: skip
 
@@ -86,6 +90,42 @@ def invoice_file(actor: Actor, invoice_id: uuid.UUID, lang: Language) -> tuple[s
     return _pdf(invoice, lang)
 
 
+def _produce_credit(note: CreditNote, lang: Language) -> bytes:
+    i, t = note.invoice, LABELS[lang]
+    seller, buyer = i.parties["seller"], i.parties["buyer"]
+    taxes: dict[int, int] = {}
+    lines = []
+    for part in note.lines.select_related("invoice_line").order_by("invoice_line__position", "id"):
+        li = part.invoice_line
+        taxes[li.tax_bp] = taxes.get(li.tax_bp, 0) + part.tax_minor
+        lines.append({
+            "description": _pick(lang, {"d_en": li.description_en, "d_ar": li.description_ar}, "d"),
+            "quantity": number(Decimal(1), lang), "unit": "", "price": money(part.net_minor, i.currency, lang),
+            "discount": "", "tax": percent(li.tax_bp, lang), "total": money(part.total_minor, i.currency, lang),
+        })  # fmt: skip
+    return render_document(t["credit"], lang, {
+        "number": note.number, "entity_name": _pick(lang, seller), "entity_address": seller["address"],
+        "tax_registration": seller["tax_id"], "client": _pick(lang, buyer), "client_tax_id": buyer["tax_id"],
+        "issue_date": day(note.issue_date, lang), "title": f"{t['for']}: {i.number}", "lines": lines,
+        "subtotal": money(note.net_minor, i.currency, lang), "discount": "",
+        "taxes": [{"rate": percent(r, lang), "amount": money(a, i.currency, lang)} for r, a in sorted(taxes.items())],
+        "total": money(note.total_minor, i.currency, lang), "total_label": t["credited"],
+        "payment_terms": note.reason, "terms": "",
+    })  # fmt: skip
+
+
+def credit_file(actor: Actor, credit_note_id: uuid.UUID, lang: Language) -> tuple[str, bytes]:
+    note = CreditNote.objects.filter(id=credit_note_id).select_related("invoice").first()
+    if note is None or not can(actor, READ, note.invoice):
+        raise Problem("not_found")
+    kept = CreditDocument.objects.filter(credit_note=note, language=lang).first()
+    if kept is None:
+        kept, _ = CreditDocument.objects.get_or_create(
+            credit_note=note, language=lang, defaults={"content": _produce_credit(note, lang)}
+        )
+    return note.number, bytes(kept.content)
+
+
 # the client's link ------------------------------------------------------------------------------------------------
 
 
@@ -94,11 +134,16 @@ def _hash(token: str) -> str:
 
 
 @transaction.atomic
-def send(actor: Actor, invoice_id: uuid.UUID, *, email: str, lang: Language, lock: int | None) -> InvoiceView:
-    """E-mail the client a link to the PDF. A new link replaces the earlier one."""
+def send(
+    actor: Actor, invoice_id: uuid.UUID, *, email: str, lang: Language, lock: int | None, reminder: bool = False
+) -> InvoiceView:
+    """E-mail the client a link to the PDF, or remind them of what is owed. A new link replaces the earlier one."""
     invoice = _locked(actor, ISSUE, invoice_id, lock)
     if invoice.status != "issued":
         raise Problem("state.invalid_transition", "Issue the invoice before sending it.")
+    owed = invoice.total_minor - settled([invoice.id])[invoice.id].total
+    if reminder and not owed:
+        raise Problem("state.invalid_transition", "Nothing is owed on this invoice.")
     address = email.strip()
     try:
         validate_email(address)
@@ -111,9 +156,16 @@ def send(actor: Actor, invoice_id: uuid.UUID, *, email: str, lang: Language, loc
     _touch(invoice)
     link = f"{settings.NS_FRONTEND_URL.rstrip('/')}/api/v1/public/invoices/{token}?lang={lang}"
     seller = _pick(lang, invoice.parties["seller"])
-    send_templated([address], "billing_invoice", {"link": link, "number": invoice.number, "seller": seller,
-                                                  "due": day(invoice.due_date, lang)}, lang)  # fmt: skip
-    audit.record("billing.invoice.sent", "invoice", invoice.id, {"to": address}, actor_id=actor.identity_id)
+    send_templated([address], "billing_reminder" if reminder else "billing_invoice",
+                   {"link": link, "number": invoice.number, "seller": seller, "due": day(invoice.due_date, lang),
+                    "owed": money(owed, invoice.currency, lang)}, lang)  # fmt: skip
+    audit.record(
+        "billing.invoice.reminded" if reminder else "billing.invoice.sent",
+        "invoice",
+        invoice.id,
+        {"to": address},
+        actor_id=actor.identity_id,
+    )
     return get_invoice(actor, invoice.id)
 
 

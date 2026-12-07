@@ -64,3 +64,10 @@ def share(amount: int, weights: Sequence[int]) -> list[int]:
 
 def hours(minutes: int) -> Decimal:
     return (Decimal(minutes) / 60).quantize(QUANTITY_STEP, rounding=ROUND_HALF_UP)
+
+
+def part_of(left: Amounts, total_minor: int, tax_bp: int) -> Amounts:
+    """The net and tax in part of what is left of a line. Parts that use the line up add up to it exactly."""
+    tax = including_tax(total_minor, tax_bp).tax_minor
+    tax = max(min(tax, left.tax_minor), total_minor - left.net_minor)
+    return Amounts(total_minor - tax, tax, total_minor)

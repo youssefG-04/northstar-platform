@@ -38,5 +38,6 @@
 | [0034](ADR-0034-resourcing-and-time.md) | The resourcing context: time entries on tasks for their assignee (D-8, 24 h a day under a row lock), weekly timesheets locked on approval (N-3), approval by `time:approve` scope on the engine, rate snapshot | Accepted |
 | [0035](ADR-0035-bookings-and-schedule.md) | Bookings by person or role and week: confirmed and tentative work never added together (N-11), capacity net of leave (N-12), who may book whom, what frees planned weeks |
 | [0036](ADR-0036-invoicing.md) | Invoice runs and invoices: sources marked once billed, what each kind of work bills and when, frozen once issued (L-13), gap-free numbers (N-5), kept exchange rates (N-7), a second person for large invoices (SOD-5) |
+| [0037](ADR-0037-payments-and-credit-notes.md) | Payments and credit notes: what is owed is calculated, never above an invoice's balance (L-14, N-9), and a credited invoice can be billed again |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

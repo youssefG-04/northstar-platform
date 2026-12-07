@@ -9,7 +9,7 @@ cannot be billed is reported as an exception with the reason.
 """
 
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -135,8 +135,22 @@ def _schedule(run: _Run, draft: _Draft) -> None:
         draft.marks.append(("schedule", [item.id], ref))
 
 
+@dataclass
+class _Periods:
+    """The retainer periods already billed. One whose invoice was credited to be billed again is free, under a new key,
+    so the database still allows each to be billed once."""
+
+    billed: set[str] = field(default_factory=set)
+    rounds: Counter[str] = field(default_factory=Counter)
+
+    def free(self, name: str) -> str | None:
+        if name in self.billed:
+            return None
+        return f"{name}#{self.rounds[name] + 1}" if self.rounds[name] else name
+
+
 def _retainer(
-    run: _Run, draft: _Draft, billed: Collection[str], worked: Sequence[resourcing.BillableTime],
+    run: _Run, draft: _Draft, billed: _Periods, worked: Sequence[resourcing.BillableTime],
     waiting: Sequence[resourcing.BillableTime],
 ) -> None:  # fmt: skip
     a = draft.agreement
@@ -145,8 +159,7 @@ def _retainer(
         return
     rows = list(periods(a.start_date, a.end_date, run.through))
     for p in rows:
-        key = f"fee:{a.id}:{p.start}"
-        if key not in billed:
+        if key := billed.free(f"fee:{a.id}:{p.start}"):
             en, ar = _span(p.start, p.end)
             draft.add(kind="retainer", source_ref=ids.uuid7(), period_key=key, period_start=p.start, period_end=p.end,
                       tax_code=draft.tax_code(), quantity=p.portion, unit="month", unit_price_minor=terms.fee_minor,
@@ -165,8 +178,8 @@ def _retainer(
         return
     roll = lambda unused: commercial.rollover(unused, terms.rollover_rule, terms.rollover_cap)  # noqa: E731
     for u in usage(finished, allowance, spent, roll):
-        key = f"overage:{a.id}:{u.period.start}"
-        if not u.over or key in billed:
+        key = billed.free(f"overage:{a.id}:{u.period.start}")
+        if not u.over or key is None:
             continue
         if terms.overage_rate_minor is None:
             if u.period is finished[-1]:
@@ -214,6 +227,17 @@ def _time(run: _Run, draft: _Draft, entries: Sequence[resourcing.BillableTime], 
         draft.marks.append(("time", [e.id for e in rows], ref))
 
 
+def _billed_periods(agreement_ids: Collection[uuid.UUID]) -> _Periods:
+    rows = InvoiceLine.objects.filter(invoice__agreement_id__in=agreement_ids).exclude(period_key="")
+    out = _Periods()
+    for key, again in rows.values_list("period_key", "invoice__credit_notes__bill_again"):
+        name = key.partition("#")[0]
+        out.rounds[name] += 1
+        if not again:
+            out.billed.add(name)
+    return out
+
+
 def _propose(entity_id: uuid.UUID, through: date, kinds: Collection[str], company_ids: Collection[uuid.UUID]) -> _Run:
     wanted = commercial.billable_ids(entity_id, kinds, company_ids)
     commercial.lock_agreements(wanted)
@@ -234,11 +258,7 @@ def _propose(entity_id: uuid.UUID, through: date, kinds: Collection[str], compan
     time = grouped(resourcing.approved_time(by_kind["tm"], through))
     worked = grouped(resourcing.worked_time(by_kind["retainer"], through))
     waiting = grouped(resourcing.waiting_time(by_kind["tm"] | by_kind["retainer"], through))
-    billed = set(
-        InvoiceLine.objects.filter(invoice__agreement_id__in=[a.id for a in agreements])
-        .exclude(period_key="")
-        .values_list("period_key", flat=True)
-    )
+    billed = _billed_periods([a.id for a in agreements])
     roles = {r.id: r for r in catalogue.list_job_roles()}
     rates = TaxRates(entity_id, clock.now().date())
     for a in agreements:

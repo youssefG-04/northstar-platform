@@ -9,6 +9,8 @@ const en = load('en');
 const ar = load('ar');
 // Families built from server values, e.g. t(`members.type.${value}`) or t(`crm.error.${code}`).
 const DYNAMIC_PREFIXES = [
+  'billing.owed.',
+  'billing.pay.method.',
   'members.type.',
   'time.status.',
   'members.status.',

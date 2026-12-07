@@ -1,5 +1,5 @@
-"""Billing API (S1.7a): invoice runs, invoices, their PDF and the client's link. Thin: the application layer holds the
-rules (L-13, SOD-5, N-5 to N-7)."""
+"""Billing API (S1.7): invoice runs, invoices and their PDF, credit notes, payments, and what clients owe. Thin: the
+application layer holds the rules (L-13, L-14, SOD-5, N-5 to N-7, N-9)."""
 
 import re
 import uuid
@@ -18,8 +18,8 @@ from contexts.iam import policy
 from kernel.idempotency import IdempotencyConflict, run_idempotent
 from kernel.problems import Problem
 
-from ..application import documents, invoices, runs
-from ..policies import DRAFT, ISSUE, READ
+from ..application import credits, documents, invoices, payments, runs
+from ..policies import CREDIT, DRAFT, ISSUE, PAYMENTS, PAYMENTS_READ, READ
 
 router = Router(tags=["billing"])
 public_router = Router(tags=["billing"], auth=None)
@@ -65,6 +65,7 @@ class InvoiceLineOut(Schema):
 
 class InvoiceRowOut(Schema):
     id: uuid.UUID
+    legal_entity_id: uuid.UUID
     number: str
     status: Literal["draft", "issued", "void"]
     run_id: uuid.UUID | None
@@ -76,15 +77,34 @@ class InvoiceRowOut(Schema):
     agreement_name: str
     currency: str
     total_minor: int
+    paid_minor: int
+    credited_minor: int
+    owed_minor: int
     issue_date: date | None
     due_date: date | None
+    days_late: int
     issues: list[Literal["no_lines", "missing_tax_code", "no_fx_rate"]]
     needs_second_person: bool
     version: int
 
 
+class PaidPartOut(Schema):
+    payment_id: uuid.UUID
+    received_on: date
+    reference: str
+    amount_minor: int
+
+
+class CreditNoteOut(Schema):
+    id: uuid.UUID
+    number: str
+    issue_date: date
+    reason: str
+    bill_again: bool
+    total_minor: int
+
+
 class InvoiceOut(InvoiceRowOut):
-    legal_entity_id: uuid.UUID
     entity_name_en: str
     entity_name_ar: str
     payment_terms_days: int
@@ -104,6 +124,10 @@ class InvoiceOut(InvoiceRowOut):
     can_edit: bool
     can_issue: bool
     can_request_approval: bool
+    payments: list[PaidPartOut]
+    credit_notes: list[CreditNoteOut]
+    can_credit: bool
+    can_pay: bool
 
 
 class InvoiceIn(Schema):
@@ -133,6 +157,79 @@ class InvoiceIssueIn(Schema):
 class InvoiceSendIn(Schema):
     email: str = Field(..., max_length=254)
     language: Language = "en"
+    reminder: bool = False  # of what is still owed
+
+
+class CreditLineIn(Schema):
+    line_id: uuid.UUID
+    amount_minor: int = Field(..., ge=0, le=10**15)  # including tax
+
+
+class CreditNoteIn(Schema):
+    reason: str = Field(..., max_length=300)
+    lines: list[CreditLineIn] | None = Field(None, max_length=invoices.MAX_LINES)  # none: the whole invoice
+    bill_again: bool = False  # the whole invoice: a later run bills its work again
+    today: date | None = None
+
+
+class AllocationIn(Schema):
+    invoice_id: uuid.UUID
+    amount_minor: int = Field(..., gt=0, le=10**15)
+
+
+class AllocationOut(Schema):
+    invoice_id: uuid.UUID
+    number: str
+    amount_minor: int
+
+
+class PaymentIn(Schema):
+    company_id: uuid.UUID
+    legal_entity_id: uuid.UUID | None = None
+    currency: str = Field(..., max_length=3)
+    amount_minor: int = Field(..., gt=0, le=10**15)
+    received_on: date
+    method: Literal["transfer", "cheque", "cash", "card", "wallet", "other"] = "transfer"
+    reference: str = Field(..., max_length=80)
+    note: str = Field("", max_length=300)
+    allocations: list[AllocationIn] = Field(default_factory=list, max_length=500)
+
+
+class AllocationsIn(Schema):
+    allocations: list[AllocationIn] = Field(..., max_length=500)
+
+
+class PaymentCancelIn(Schema):
+    reason: str = Field(..., max_length=300)
+
+
+class PaymentOut(Schema):
+    id: uuid.UUID
+    legal_entity_id: uuid.UUID
+    company_id: uuid.UUID
+    company_name_en: str
+    company_name_ar: str
+    currency: str
+    amount_minor: int
+    left_minor: int
+    received_on: date
+    method: Literal["transfer", "cheque", "cash", "card", "wallet", "other"]
+    reference: str
+    note: str
+    void_reason: str
+    version: int
+    allocations: list[AllocationOut]
+    can_manage: bool
+
+
+class ReceivableOut(Schema):
+    company_id: uuid.UUID
+    company_name_en: str
+    company_name_ar: str
+    currency: str
+    buckets_minor: list[int]
+    owed_minor: int
+    credit_minor: int
 
 
 class RunExceptionOut(Schema):
@@ -227,7 +324,7 @@ def get_run(request: HttpRequest, run_id: uuid.UUID) -> RunOut:
 @policy.permission(READ)
 def list_invoices(
     request: HttpRequest,
-    status: QueryEx[Literal["", "draft", "issued", "void"], P(alias="filter[status]")] = "",
+    status: QueryEx[Literal["", "draft", "issued", "void", "unpaid", "late", "paid"], P(alias="filter[status]")] = "",
     company: QueryEx[uuid.UUID | None, P(alias="filter[company]")] = None,
 ) -> list[InvoiceRowOut]:
     rows = invoices.list_invoices(policy.current_actor(request), status=status, company_id=company)
@@ -315,9 +412,9 @@ def send_invoice(
     request: HttpRequest, response: HttpResponse, invoice_id: uuid.UUID, payload: InvoiceSendIn,
     if_match: IfMatch = None,
 ) -> InvoiceOut:  # fmt: skip
-    """E-mail the client a link to the invoice."""
+    """E-mail the client a link to the invoice, or a reminder of what they still owe."""
     view = documents.send(policy.current_actor(request), invoice_id, email=payload.email, lang=payload.language,
-                          lock=_lock(if_match))  # fmt: skip
+                          lock=_lock(if_match), reminder=payload.reminder)  # fmt: skip
     return _invoice(view, response)
 
 
@@ -333,6 +430,86 @@ def _pdf(name: str, body: bytes) -> HttpResponse:
 @policy.permission(READ)
 def invoice_pdf(request: HttpRequest, invoice_id: uuid.UUID, lang: Language = "en") -> HttpResponse:
     return _pdf(*documents.invoice_file(policy.current_actor(request), invoice_id, lang))
+
+
+@router.post("/invoices/{invoice_id}/credit-notes", response={201: InvoiceOut})
+@policy.permission(CREDIT)
+def create_credit_note(
+    request: HttpRequest, response: HttpResponse, invoice_id: uuid.UUID, payload: CreditNoteIn,
+    if_match: IfMatch = None,
+) -> Status[InvoiceOut]:  # fmt: skip
+    """N-9: take back part of an issued invoice, or all of it; never more than what is still owed."""
+    lines = None if payload.lines is None else [li.model_dump() for li in payload.lines]
+    view = credits.credit(policy.current_actor(request), invoice_id, reason=payload.reason, lines=lines,
+                          bill_again=payload.bill_again, day=payload.today, lock=_lock(if_match))  # fmt: skip
+    return Status(201, _invoice(view, response))
+
+
+@router.get("/credit-notes/{credit_note_id}/pdf", openapi_extra=PDF_RESPONSE)
+@policy.permission(READ)
+def credit_note_pdf(request: HttpRequest, credit_note_id: uuid.UUID, lang: Language = "en") -> HttpResponse:
+    return _pdf(*documents.credit_file(policy.current_actor(request), credit_note_id, lang))
+
+
+# payments ---------------------------------------------------------------------------------------------------------
+
+
+def _payment(view: payments.PaymentView, response: HttpResponse) -> PaymentOut:
+    response["ETag"] = f'"{view.version}"'
+    return PaymentOut.model_validate(asdict(view))
+
+
+@router.get("/receivables", response=list[ReceivableOut])
+@policy.permission(PAYMENTS_READ)
+def list_receivables(request: HttpRequest) -> list[ReceivableOut]:
+    """What each client owes, by how late it is, and their unused credit."""
+    return [ReceivableOut.model_validate(asdict(r)) for r in payments.receivables(policy.current_actor(request))]
+
+
+@router.get("/payments", response=list[PaymentOut])
+@policy.permission(PAYMENTS_READ)
+def list_payments(
+    request: HttpRequest, company: QueryEx[uuid.UUID | None, P(alias="filter[company]")] = None
+) -> list[PaymentOut]:
+    rows = payments.list_payments(policy.current_actor(request), company_id=company)
+    return [PaymentOut.model_validate(asdict(r)) for r in rows]
+
+
+@router.post("/payments", response={201: PaymentOut})
+@policy.permission(PAYMENTS)
+def record_payment(request: HttpRequest, response: HttpResponse, payload: PaymentIn) -> Status[PaymentOut]:
+    """Money received. Its reference is unique per client, so the same transfer is recorded once (L-14)."""
+    return Status(201, _payment(payments.record(policy.current_actor(request), payload.model_dump()), response))
+
+
+@router.get("/payments/{payment_id}", response=PaymentOut)
+@policy.permission(PAYMENTS_READ)
+def get_payment(request: HttpRequest, response: HttpResponse, payment_id: uuid.UUID) -> PaymentOut:
+    return _payment(payments.get_payment(policy.current_actor(request), payment_id), response)
+
+
+@router.put("/payments/{payment_id}/allocations", response=PaymentOut)
+@policy.permission(PAYMENTS)
+def allocate_payment(
+    request: HttpRequest, response: HttpResponse, payment_id: uuid.UUID, payload: AllocationsIn,
+    if_match: IfMatch = None,
+) -> PaymentOut:  # fmt: skip
+    """Set which invoices the payment settles, and with how much each (L-14)."""
+    wanted = [a.model_dump() for a in payload.allocations]
+    return _payment(
+        payments.allocate(policy.current_actor(request), payment_id, wanted, lock=_lock(if_match)), response
+    )
+
+
+@router.post("/payments/{payment_id}/cancel", response=PaymentOut)
+@policy.permission(PAYMENTS)
+def cancel_payment(
+    request: HttpRequest, response: HttpResponse, payment_id: uuid.UUID, payload: PaymentCancelIn,
+    if_match: IfMatch = None,
+) -> PaymentOut:  # fmt: skip
+    """A payment recorded by mistake, or returned by the bank. Its invoices are owed again."""
+    view = payments.cancel(policy.current_actor(request), payment_id, reason=payload.reason, lock=_lock(if_match))
+    return _payment(view, response)
 
 
 @public_router.get("/public/invoices/{token}", openapi_extra=PDF_RESPONSE)

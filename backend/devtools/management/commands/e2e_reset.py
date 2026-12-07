@@ -525,10 +525,11 @@ def _terms(vat: Any, name: str, price_minor: int, **terms: Any) -> dict[str, Any
 
 def seed_billing(organization_id: Any, owner: Membership, editor: Membership, client_id: Any) -> None:
     """Nile Creative (baselines): the November invoice run for Nile Foods. The retainer is issued, the first instalment
-    of a film is still a draft, and time on an hourly agreement waits for approval."""
+    of a film is still a draft, and time on an hourly agreement waits for approval. The retainer is paid; an invoice
+    from March is partly paid and partly credited. Neither changes state with time, so the baselines stay valid."""
     from datetime import UTC, date, datetime
 
-    from contexts.billing.application import invoices, runs
+    from contexts.billing.application import credits, invoices, payments, runs
     from contexts.delivery.application import projects, tasks
     from contexts.finance.application import setup as finance
     from contexts.resourcing.application import time
@@ -542,7 +543,9 @@ def seed_billing(organization_id: Any, owner: Membership, editor: Membership, cl
         ), 4_500_000)  # fmt: skip
         film = [{"due_date": day, "description": text, "amount_minor": 5_700_000}
                 for day, text in (("2026-11-30", "On signature"), ("2027-01-31", "On delivery"))]  # fmt: skip
-        _agreement(actor, client_id, "Factory film", "fixed", _terms(vat, "Film", 1_000_000, billing=film), 11_400_000)
+        film_id = _agreement(
+            actor, client_id, "Factory film", "fixed", _terms(vat, "Film", 1_000_000, billing=film), 11_400_000
+        )
         hourly = _agreement(actor, client_id, "Website care", "tm", _terms(vat, "Care hours", 60_000), 600_000)
         project = projects.create_project(actor, {
             "name": "Website care", "company_id": str(client_id), "agreement_id": str(hourly), "billable": True,
@@ -555,7 +558,26 @@ def seed_billing(organization_id: Any, owner: Membership, editor: Membership, cl
         time.log_time(actor, task_id=task.id, day=date(2026, 11, 18), minutes=150, billable=True)
         run = runs.start(actor, legal_entity_id=entity, through=date(2026, 11, 30), kinds=[], company_ids=[])
         retainer = next(i for i in run.proposals if i.agreement_name == "Social media retainer")
-        invoices.issue(actor, retainer.id, day=date(2026, 11, 19), lock=retainer.version)
+        issued = invoices.issue(actor, retainer.id, day=date(2026, 11, 19), lock=retainer.version)
+        old = invoices.create(actor, film_id)
+        line = {"description_en": "Location permits", "description_ar": "تصاريح التصوير", "reason": "Paid for them",
+                "quantity": "1", "unit_price_minor": 2_000_000, "tax_code_id": vat}  # fmt: skip
+        old = invoices.update(actor, old.id, {"lines": [line]}, lock=old.version)
+
+        def pay(amount: int, reference: str, day: date, view: invoices.InvoiceView, part: int) -> None:
+            payments.record(actor, {
+                "company_id": view.company_id, "currency": "EGP", "amount_minor": amount, "received_on": day,
+                "method": "transfer", "reference": reference,
+                "allocations": [{"invoice_id": view.id, "amount_minor": part}],
+            })  # fmt: skip
+
+        pay(5_130_000, "NBE-20931", date(2026, 11, 19), issued, 5_130_000)
+        with clock.use_clock(clock.FrozenClock(datetime(2026, 3, 2, 9, tzinfo=UTC))):
+            old = invoices.issue(actor, old.id, day=None, lock=old.version)
+            credit = {"line_id": old.lines[0].id, "amount_minor": 280_000}
+            old = credits.credit(actor, old.id, reason="One permit was not needed", lines=[credit], bill_again=False,
+                                 day=None, lock=old.version)  # fmt: skip
+        pay(1_250_000, "NBE-18477", date(2026, 5, 4), old, 1_000_000)
 
 
 def seed_delta_billing(organization_id: Any, owner: Membership) -> None:

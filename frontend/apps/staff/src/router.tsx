@@ -158,6 +158,11 @@ const invoice = createRoute({
   path: '/invoices/$invoiceId',
   component: lazyRouteComponent(() => import('./pages/billing/invoice'), 'InvoicePage'),
 });
+const payments = createRoute({
+  getParentRoute: () => app,
+  path: '/payments',
+  component: lazyRouteComponent(() => import('./pages/billing/payments'), 'PaymentsPage'),
+});
 const invoiceRun = createRoute({
   getParentRoute: () => app,
   path: '/invoice-runs/$runId',
@@ -303,6 +308,7 @@ const routeTree = root.addChildren([
     agreements,
     agreement,
     invoices,
+    payments,
     invoice,
     invoiceRun,
     projects,

@@ -10,9 +10,10 @@ import { useState, type FormEvent } from 'react';
 import { problemMessage } from '../../app/forms';
 import { fieldErrors } from '../commercial/shared';
 import { today } from '../time/task';
-import { InvoiceStatus, Issues, useClientName } from './shared';
+import { BillingNav, InvoiceStatus, Issues, useClientName } from './shared';
 
-type Status = '' | 'draft' | 'issued' | 'void';
+const STATUSES = ['draft', 'issued', 'unpaid', 'late', 'paid', 'void'] as const;
+type Status = '' | (typeof STATUSES)[number];
 const KINDS = ['fixed', 'tm', 'retainer'] as const;
 
 /** The last day of this month: what a month-end run bills. */
@@ -215,6 +216,7 @@ export function InvoicesPage() {
           </div>
         ) : null}
       </div>
+      <BillingNav />
       {draft ? <Runs /> : null}
       <SelectField
         id="invoice-status"
@@ -223,7 +225,7 @@ export function InvoicesPage() {
         value={status}
         options={[
           { value: '', label: t('billing.allStatuses') },
-          ...(['draft', 'issued', 'void'] as const).map((s) => ({ value: s, label: t(`billing.status.${s}`) })),
+          ...STATUSES.map((s) => ({ value: s, label: t(`billing.status.${s}`) })),
         ]}
         onChange={(e) => setStatus(e.target.value as Status)}
       />
@@ -265,6 +267,17 @@ export function InvoicesPage() {
             header: t('commercial.total'),
             align: 'end',
             cell: (i) => <span className="ns-tabular">{money(i.total_minor, i.currency)}</span>,
+          },
+          {
+            id: 'owed',
+            header: t('billing.owed'),
+            align: 'end',
+            cell: (i) =>
+              i.owed_minor ? (
+                <span className="ns-tabular">{money(i.owed_minor, i.currency)}</span>
+              ) : (
+                <span className="text-ink-muted">—</span>
+              ),
           },
           {
             id: 'due',

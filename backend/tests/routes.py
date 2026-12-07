@@ -129,6 +129,10 @@ def _invoice(w: World) -> dict[str, str]:
     return {"invoice_id": str(w.invoice_id)}
 
 
+def _payment(w: World) -> dict[str, str]:
+    return {"payment_id": str(w.payment_id)}
+
+
 def _version_2(w: World) -> dict[str, str]:
     return {"If-Match": '"2"'}
 
@@ -767,6 +771,34 @@ ROUTES: dict[tuple[str, str], Case] = {
         control=False,  # a draft is not sent
     ),
     ("GET", "/api/v1/invoices/{invoice_id}/pdf"): Case(_invoice, cross_tenant_status=404),
+    ("POST", "/api/v1/invoices/{invoice_id}/credit-notes"): Case(
+        lambda w: {"invoice_id": str(w.issued_invoice_id)},
+        body=lambda w: {"reason": "Wrong client", "lines": [{"line_id": str(w.issued_line_id), "amount_minor": 100}]},
+        headers=lambda w: {"If-Match": '"4"'},
+        cross_tenant_status=404,
+    ),
+    ("GET", "/api/v1/credit-notes/{credit_note_id}/pdf"): Case(
+        lambda w: {"credit_note_id": str(w.credit_note_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/receivables"): Case(),
+    ("GET", "/api/v1/payments"): Case(),
+    ("POST", "/api/v1/payments"): Case(
+        body=lambda w: {
+            "company_id": str(w.company_id),
+            "currency": "EGP",
+            "amount_minor": 100,
+            "received_on": "2026-01-01",
+            "reference": "TRX-2",
+        },
+        cross_tenant_status=422,
+    ),
+    ("GET", "/api/v1/payments/{payment_id}"): Case(_payment, cross_tenant_status=404),
+    ("PUT", "/api/v1/payments/{payment_id}/allocations"): Case(
+        _payment, body=lambda w: {"allocations": []}, headers=lambda w: {"If-Match": '"1"'}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/payments/{payment_id}/cancel"): Case(
+        _payment, body=lambda w: {"reason": "Returned"}, headers=lambda w: {"If-Match": '"1"'}, cross_tenant_status=404
+    ),
     ("GET", "/api/v1/tasks"): Case(),
     ("GET", "/api/v1/tasks/board"): Case(),
     ("POST", "/api/v1/tasks"): Case(

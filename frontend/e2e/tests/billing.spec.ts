@@ -1,9 +1,9 @@
 /**
- * S1.7a: invoice runs and invoices. Baselines in EN/AR x light/dark x desktop/mobile (axe), as the Nile Creative Owner:
- * the invoices, the November run with what it could not bill, and an issued invoice.
+ * S1.7: invoice runs, invoices and payments. Baselines in EN/AR x light/dark x desktop/mobile (axe), as the Nile Creative Owner:
+ * the invoices, the November run with what it could not bill, a paid invoice, what clients owe and a payment.
  *
  * The journey in Delta Studio, as its finance manager: run invoicing, review the draft and add a line, issue it, and see
- * that it can no longer change and that a second run bills nothing twice.
+ * that it can no longer change and that a second run bills nothing twice. Then take a payment and credit the rest.
  */
 import { expect, test } from '@playwright/test';
 
@@ -38,6 +38,13 @@ for (const locale of LOCALES) {
         await page.getByRole('link', { name: /NI-INV-2026-0001/ }).click();
         await expect(page.getByRole('heading', { name: 'NI-INV-2026-0001' })).toBeVisible();
         await check('invoice');
+
+        await page.goto('/payments');
+        await expect(page.getByText('NBE-18477').filter({ visible: true }).first()).toBeVisible();
+        await check('payments');
+        await page.getByRole('button', { name: 'NBE-18477' }).filter({ visible: true }).click();
+        await expect(page.getByRole('dialog').getByRole('textbox').first()).toBeVisible();
+        await check('payment');
       });
     });
   }
@@ -83,7 +90,35 @@ test.describe('billing: run, review, issue (Delta Studio)', () => {
     await expect(page.getByRole('button', { name: 'Edit lines' })).toHaveCount(0);
     await expectAccessible(page);
 
+    const invoice = page.url();
+
     await run();
     await expect(page.getByRole('link', { name: /Cedar Bank/ })).toHaveCount(0);
+
+    // The client pays 10,000 of the 11,514; more than is owed is refused (L-14).
+    await page.goto(invoice);
+    await page.getByRole('button', { name: 'Record payment' }).click();
+    const payment = page.getByRole('dialog', { name: 'Record payment' });
+    await payment.getByLabel('Amount received').fill('10000');
+    await payment.getByLabel('Reference').fill('TRX-55');
+    await payment.getByLabel(/^DE-INV/).fill('12000');
+    await payment.getByRole('button', { name: 'Save payment' }).click();
+    await expect(payment.getByText('This is more than the invoice still owes.')).toBeVisible();
+    await expectAccessible(page);
+    await payment.getByLabel(/^DE-INV/).fill('10000');
+    await payment.getByRole('button', { name: 'Save payment' }).click();
+    await expect(page.getByText('Partly paid')).toBeVisible();
+
+    // The rest is credited (N-9).
+    await page.getByRole('button', { name: 'Create credit note' }).click();
+    const credit = page.getByRole('dialog', { name: 'Create credit note' });
+    await credit.getByLabel(/^Launch instalment/).fill('1514');
+    await credit.getByLabel('Reason').fill('Agreed discount');
+    await expectAccessible(page);
+    await credit.getByRole('button', { name: 'Issue credit note' }).click();
+    const settled = page.getByRole('region', { name: 'Payments and credit notes' });
+    await expect(settled.getByText(/^DE-CN-/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create credit note' })).toHaveCount(0);
+    await expectAccessible(page);
   });
 });

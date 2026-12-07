@@ -298,7 +298,7 @@ def test_L_13_an_issued_invoice_never_changes(world: World) -> None:
     issued = issue(client, view["id"], view["version"], idempotency_key=key)
     assert issued.status_code == 200, issued.content
     body = issued.json()
-    assert re.fullmatch(r"NA-INV-\d{4}-0001", body["number"])
+    assert re.fullmatch(r"NA-INV-\d{4}-0002", body["number"])
     assert date.fromisoformat(body["due_date"]) == date.fromisoformat(body["issue_date"]) + timedelta(days=30)
     assert issue(client, view["id"], view["version"], idempotency_key=key).json() == body  # repeated safely
     assert problem_code(issue(client, view["id"], body["version"])) == "state.invalid_transition"

@@ -28,8 +28,9 @@ from kernel import audit, clock, outbox
 from kernel.problems import Problem
 
 from ..domain.lines import Amounts, LineError, before_tax, including_tax
-from ..infrastructure.models import BillingSettings, Invoice, InvoiceLine
-from ..policies import DRAFT, ISSUE, READ
+from ..infrastructure.models import Allocation, BillingSettings, CreditNote, Invoice, InvoiceLine
+from ..policies import CREDIT, DRAFT, ISSUE, PAYMENTS, PAYMENTS_READ, READ
+from .balances import Settled, settled, with_owed
 
 REQUEST_TYPE = "invoice"
 SERIES = "INV"
@@ -88,6 +89,7 @@ class InvoiceLineView:
 @dataclass(frozen=True)
 class InvoiceRow:
     id: uuid.UUID
+    legal_entity_id: uuid.UUID
     number: str
     status: str
     run_id: uuid.UUID | None
@@ -99,16 +101,37 @@ class InvoiceRow:
     agreement_name: str
     currency: str
     total_minor: int
+    paid_minor: int
+    credited_minor: int
+    owed_minor: int  # issued invoices only
     issue_date: date | None
     due_date: date | None
+    days_late: int  # still owed after the due date
     issues: list[str]  # what stops a draft from being issued
     needs_second_person: bool
     version: int
 
 
 @dataclass(frozen=True)
+class PaidPart:
+    payment_id: uuid.UUID
+    received_on: date
+    reference: str
+    amount_minor: int
+
+
+@dataclass(frozen=True)
+class CreditView:
+    id: uuid.UUID
+    number: str
+    issue_date: date
+    reason: str
+    bill_again: bool
+    total_minor: int
+
+
+@dataclass(frozen=True)
 class InvoiceView(InvoiceRow):
-    legal_entity_id: uuid.UUID
     entity_name_en: str
     entity_name_ar: str
     payment_terms_days: int
@@ -128,6 +151,10 @@ class InvoiceView(InvoiceRow):
     can_edit: bool
     can_issue: bool
     can_request_approval: bool
+    payments: list[PaidPart]  # for those who may see payments
+    credit_notes: list[CreditView]
+    can_credit: bool
+    can_pay: bool
 
 
 @dataclass(frozen=True)
@@ -186,10 +213,14 @@ def _second_person(actor: Actor, invoice: Invoice, worth: _Worth, limit: int | N
 
 
 def _row_values(
-    actor: Actor, i: Invoice, lines: Sequence[InvoiceLine], worth: _Worth, limit: int | None
+    actor: Actor, i: Invoice, lines: Sequence[InvoiceLine], worth: _Worth, limit: int | None, paid: Settled
 ) -> dict[str, Any]:
+    owed = i.total_minor - paid.total if i.status == "issued" else 0
+    late = (clock.now().date() - i.due_date).days if owed and i.due_date else 0
     return {
-        "id": i.id, "number": i.number, "status": i.status, "run_id": i.run_id, "company_id": i.company_id,
+        "id": i.id, "legal_entity_id": i.legal_entity_id, "paid_minor": paid.paid_minor,
+        "credited_minor": paid.credited_minor, "owed_minor": owed, "days_late": max(late, 0),
+        "number": i.number, "status": i.status, "run_id": i.run_id, "company_id": i.company_id,
         "company_name_en": i.company.name_en, "company_name_ar": i.company.name_ar, "agreement_id": i.agreement_id,
         "agreement_number": i.agreement.number, "agreement_name": i.agreement.name, "currency": i.currency,
         "total_minor": i.total_minor, "issue_date": i.issue_date, "due_date": i.due_date,
@@ -211,13 +242,22 @@ def rows_of(actor: Actor, invoices: Iterable[Invoice]) -> list[InvoiceRow]:
         lines.setdefault(line.invoice_id, []).append(line)
     today, limit = clock.now().date(), threshold()
     rates: dict[tuple[str, str], fx.FxView | None] = {}
-    return [InvoiceRow(**_row_values(actor, i, lines.get(i.id, []), _worth(i, today, rates), limit)) for i in found]
+    paid = settled(i.id for i in found)
+    return [
+        InvoiceRow(**_row_values(actor, i, lines.get(i.id, []), _worth(i, today, rates), limit, paid[i.id]))
+        for i in found
+    ]
 
 
 def list_invoices(
     actor: Actor, *, status: str = "", run_id: uuid.UUID | None = None, company_id: uuid.UUID | None = None
 ) -> list[InvoiceRow]:
     rows = _readable(actor)
+    if status in ("unpaid", "late", "paid"):  # issued invoices, by what is still owed
+        rows = with_owed(rows).filter(**{"owed__gt" if status != "paid" else "owed": 0})
+        if status == "late":
+            rows = rows.filter(due_date__lt=clock.now().date())
+        status = ""
     for name, value in (("status", status), ("run_id", run_id), ("company_id", company_id)):
         if value:
             rows = rows.filter(**{name: value})
@@ -233,11 +273,13 @@ def _view(actor: Actor, invoice: Invoice) -> InvoiceView:
     def name(membership_id: uuid.UUID | None) -> str:
         return people[membership_id].name if membership_id in people else ""
 
-    base = _row_values(actor, i, lines, worth, limit)
+    base = _row_values(actor, i, lines, worth, limit, settled([i.id])[i.id])
+    owed = base["owed_minor"] > 0
+    paid = Allocation.objects.filter(invoice=i).select_related("payment").order_by("payment__received_on", "id")
     pending = next((r.id for r in approvals.history(REQUEST_TYPE, i.id) if r.status == "pending"), None)
     draft = i.status == "draft"
     return InvoiceView(
-        **base, legal_entity_id=i.legal_entity_id, entity_name_en=i.legal_entity.name_en,
+        **base, entity_name_en=i.legal_entity.name_en,
         entity_name_ar=i.legal_entity.name_ar, payment_terms_days=i.payment_terms_days, net_minor=i.net_minor,
         tax_minor=i.tax_minor, base_currency=worth.base_currency, base_total_minor=worth.total_minor,
         fx_rate=worth.rate.normalize() if worth.rate else None, fx_source=worth.source, fx_date=worth.date,
@@ -250,6 +292,11 @@ def _view(actor: Actor, invoice: Invoice) -> InvoiceView:
         ) for li in lines],
         approval_id=pending, can_edit=draft and can(actor, DRAFT, i), can_issue=draft and can(actor, ISSUE, i),
         can_request_approval=draft and pending is None and base["needs_second_person"] and can(actor, DRAFT, i),
+        payments=[PaidPart(a.payment_id, a.payment.received_on, a.payment.reference, a.amount_minor) for a in paid]
+        if can(actor, PAYMENTS_READ) else [],
+        credit_notes=[CreditView(c.id, c.number, c.issue_date, c.reason, c.bill_again, c.total_minor)
+                      for c in CreditNote.objects.filter(invoice=i).order_by("created_at", "id")],
+        can_credit=owed and can(actor, CREDIT, i), can_pay=owed and can(actor, PAYMENTS),
     )  # fmt: skip
 
 
@@ -460,15 +507,20 @@ def _parties(invoice: Invoice) -> dict[str, dict[str, str]]:
     }  # fmt: skip
 
 
+def own_day(day: date | None) -> date:
+    """The date on the person's own calendar: a day either side of the server's."""
+    now = clock.now().date()
+    if day and abs((day - now).days) > 1:
+        raise invalid(("today", "invalid_date"))
+    return day or now
+
+
 @transaction.atomic
 def issue(actor: Actor, invoice_id: uuid.UUID, *, day: date | None, lock: int | None) -> InvoiceView:
     invoice = _locked(actor, ISSUE, invoice_id, lock)
     if invoice.status != "draft":
         raise _state("This invoice was already issued." if invoice.status == "issued" else "This draft was discarded.")
-    now = clock.now().date()
-    issue_date = day or now  # the person's own date: a day either side of the server's
-    if abs((issue_date - now).days) > 1:
-        raise invalid(("today", "invalid_date"))
+    issue_date = own_day(day)
     lines = list(invoice.lines.order_by("position", "id"))
     rates = TaxRates(invoice.legal_entity_id, issue_date)
     errors = [] if lines else [("lines", "required")]

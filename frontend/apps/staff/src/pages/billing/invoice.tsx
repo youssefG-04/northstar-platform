@@ -12,6 +12,8 @@ import { fieldErrors, lockHeader, percent, UNITS, useCatalogue, type Unit } from
 import { SendDialog } from '../commercial/proposals';
 import { toMajor, toMinor } from '../pipeline/shared';
 import { today } from '../time/task';
+import { CreditDialog } from './credit';
+import { RecordPayment } from './payments';
 import { InvoiceStatus, Issues, PdfLink, useClientName, type Invoice } from './shared';
 
 const route = getRouteApi('/app/invoices/$invoiceId');
@@ -252,13 +254,60 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** What was paid and credited, and what is still owed. */
+function Settled({ invoice }: { invoice: Invoice }) {
+  const { t, money, date } = useI18n();
+  return (
+    <section aria-labelledby="settled-heading" className="mt-8">
+      <h2 id="settled-heading" className="mb-2 text-heading-sm font-semibold">
+        {t('billing.settled')}
+      </h2>
+      <ul className="flex flex-col divide-y divide-line border-y border-line">
+        {invoice.payments.map((p) => (
+          <li key={p.payment_id} className="flex flex-wrap justify-between gap-2 py-2">
+            <span>
+              {t('billing.pay.title', { reference: p.reference })} · {date(p.received_on)}
+            </span>
+            <span className="ns-tabular">{money(p.amount_minor, invoice.currency)}</span>
+          </li>
+        ))}
+        {invoice.credit_notes.map((c) => (
+          <li key={c.id} className="flex flex-wrap justify-between gap-2 py-2">
+            <span>
+              {t('billing.credit.one')} <bdi className="ns-code">{c.number}</bdi> · {date(c.issue_date)} ·{' '}
+              <bdi>{c.reason}</bdi>{' '}
+              {(['en', 'ar'] as const).map((lang) => (
+                <a
+                  key={lang}
+                  href={`/api/v1/credit-notes/${c.id}/pdf?lang=${lang}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="ms-2 text-brand-text underline"
+                  aria-label={`${t(lang === 'ar' ? 'billing.pdfArabic' : 'billing.pdfEnglish')} ${c.number}`}
+                >
+                  {t(lang === 'ar' ? 'billing.pdfArabic' : 'billing.pdfEnglish')}
+                </a>
+              ))}
+            </span>
+            <span className="ns-tabular">{money(c.total_minor, invoice.currency)}</span>
+          </li>
+        ))}
+        <li className="flex justify-between gap-2 py-2 font-semibold">
+          <span>{t('billing.owed')}</span>
+          <span className="ns-tabular">{money(invoice.owed_minor, invoice.currency)}</span>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 function Record({ invoice }: { invoice: Invoice }) {
   const f = useI18n();
   const { t, money, date, number, locale } = f;
   const clientName = useClientName();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [dialog, setDialog] = useState<'issue' | 'discard' | 'send' | null>(null);
+  const [dialog, setDialog] = useState<'issue' | 'discard' | 'send' | 'remind' | 'credit' | 'pay' | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const params = { path: { invoice_id: invoice.id }, header: lockHeader(invoice.version) };
   const run = async (action: () => Promise<unknown>) => {
@@ -308,6 +357,15 @@ function Record({ invoice }: { invoice: Invoice }) {
           <PdfLink id={invoice.id} lang="en" />
           <PdfLink id={invoice.id} lang="ar" />
           {invoice.status === 'issued' ? <Button onClick={() => setDialog('send')}>{t('billing.send')}</Button> : null}
+          {invoice.status === 'issued' && invoice.owed_minor > 0 ? (
+            <Button onClick={() => setDialog('remind')}>{t('billing.remind')}</Button>
+          ) : null}
+          {invoice.can_credit ? <Button onClick={() => setDialog('credit')}>{t('billing.credit.new')}</Button> : null}
+          {invoice.can_pay ? (
+            <Button variant="primary" onClick={() => setDialog('pay')}>
+              {t('billing.pay.record')}
+            </Button>
+          ) : null}
           {invoice.can_edit ? <Button onClick={() => setDialog('discard')}>{t('billing.discard')}</Button> : null}
           {invoice.can_request_approval ? (
             <Button
@@ -423,6 +481,7 @@ function Record({ invoice }: { invoice: Invoice }) {
           </>
         )}
       </section>
+      {invoice.status === 'issued' ? <Settled invoice={invoice} /> : null}
       {dialog === 'issue' || dialog === 'discard' ? (
         <Dialog
           open
@@ -445,14 +504,19 @@ function Record({ invoice }: { invoice: Invoice }) {
           </div>
         </Dialog>
       ) : null}
-      {dialog === 'send' ? (
+      {dialog === 'credit' ? <CreditDialog invoice={invoice} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'pay' ? <RecordPayment invoice={invoice} onClose={() => setDialog(null)} /> : null}
+      {dialog === 'send' || dialog === 'remind' ? (
         <SendDialog
-          title={t('billing.send')}
-          help={t('billing.sendHelp')}
+          title={t(dialog === 'send' ? 'billing.send' : 'billing.remind')}
+          help={t(dialog === 'send' ? 'billing.sendHelp' : 'billing.remindHelp')}
           withLanguage
           onClose={() => setDialog(null)}
           onSend={async (email, language) => {
-            await api.POST('/api/v1/invoices/{invoice_id}/send', { params, body: { email, language } });
+            await api.POST('/api/v1/invoices/{invoice_id}/send', {
+              params,
+              body: { email, language, reminder: dialog === 'remind' },
+            });
             await queryClient.invalidateQueries();
           }}
         />
