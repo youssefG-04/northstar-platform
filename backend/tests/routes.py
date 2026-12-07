@@ -70,10 +70,6 @@ def _in_a_week() -> str:
     return (clock.now() + timedelta(days=7)).isoformat()
 
 
-def _version_1(w: World) -> dict[str, str]:
-    return {"If-Match": '"1"'}
-
-
 def _proposal(w: World) -> dict[str, str]:
     return {"proposal_id": str(w.proposal_id)}
 
@@ -127,6 +123,19 @@ def _booking(w: World) -> dict[str, str]:
 
 def _invoice(w: World) -> dict[str, str]:
     return {"invoice_id": str(w.invoice_id)}
+
+
+def _expense(w: World) -> dict[str, str]:
+    return {"expense_id": str(w.expense_id)}
+
+
+def _expense_body(w: World) -> dict[str, Any]:
+    return {"category": "travel", "description": "Taxi", "spent_on": "2026-01-05", "currency": "EGP",
+            "amount_minor": 500, "project_id": str(w.project_id)}  # fmt: skip
+
+
+def _version_1(w: World) -> dict[str, str]:
+    return {"If-Match": '"1"'}
 
 
 def _payment(w: World) -> dict[str, str]:
@@ -779,6 +788,21 @@ ROUTES: dict[tuple[str, str], Case] = {
     ),
     ("GET", "/api/v1/credit-notes/{credit_note_id}/pdf"): Case(
         lambda w: {"credit_note_id": str(w.credit_note_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/expenses"): Case(),
+    ("GET", "/api/v1/expenses/options"): Case(),
+    ("POST", "/api/v1/expenses"): Case(body=_expense_body, cross_tenant_status=422),
+    ("GET", "/api/v1/expenses/{expense_id}"): Case(_expense, cross_tenant_status=404),
+    ("PUT", "/api/v1/expenses/{expense_id}"): Case(
+        _expense, body=_expense_body, headers=_version_1, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/expenses/{expense_id}"): Case(_expense, headers=_version_1, cross_tenant_status=404),
+    ("POST", "/api/v1/expenses/{expense_id}/submit"): Case(_expense, headers=_version_1, cross_tenant_status=404),
+    ("POST", "/api/v1/expenses/{expense_id}/recall"): Case(
+        _expense,
+        headers=_version_1,
+        cross_tenant_status=404,
+        control=False,  # a draft
     ),
     ("GET", "/api/v1/receivables"): Case(),
     ("GET", "/api/v1/payments"): Case(),

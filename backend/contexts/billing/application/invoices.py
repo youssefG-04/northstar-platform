@@ -19,6 +19,7 @@ from django.db.models import QuerySet
 
 from contexts.approvals.application import engine as approvals
 from contexts.commercial.application import billing as commercial
+from contexts.expenses.application import billing as expenses
 from contexts.finance.application import fx
 from contexts.finance.application import setup as finance
 from contexts.iam import directory
@@ -370,6 +371,7 @@ def _release(refs: Iterable[uuid.UUID | None]) -> None:
     if wanted:
         commercial.release(wanted)
         resourcing.release(wanted)
+        expenses.release(wanted)
 
 
 def create(actor: Actor, agreement_id: uuid.UUID) -> InvoiceView:

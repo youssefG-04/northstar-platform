@@ -1,5 +1,5 @@
 import { ProblemError } from '@northstar/api-client';
-import { I18nProvider } from '@northstar/i18n';
+import { TestI18nProvider as I18nProvider } from '@northstar/i18n/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

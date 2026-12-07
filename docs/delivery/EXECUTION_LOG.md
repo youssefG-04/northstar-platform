@@ -43,8 +43,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.6a Time entry and timesheets (D-8, N-3) | pushed | `a4b53cb` | [S1.6a](slices/S1.6a.md) |
 | S1.6b Bookings and the resource scheduler (N-11) | pushed | `dc4c5f1` | [S1.6b](slices/S1.6b.md) |
 | S1.7a Invoice runs and invoices (L-13, N-5..N-7, SOD-5) | pushed | `2262fcd` | [S1.7a](slices/S1.7a.md) |
-| S1.7b Payments, credit notes, overdue (L-14, N-9) | pushed | (this commit) | [S1.7b](slices/S1.7b.md) |
-| S1.7c Expenses (N-10) | planned | — | — |
+| S1.7b Payments, credit notes, overdue (L-14, N-9) | pushed | `c5bf5d2` | [S1.7b](slices/S1.7b.md) |
+| S1.7c Expenses (N-10) | pushed | (this commit) | [S1.7c](slices/S1.7c.md) |
 | S1.8 Egypt e-invoicing | planned: the adapter is built against an interface; the live sandbox needs a provider contract (X2) | — | — |
 | S1.9 Client portal v1 | planned | — | — |
 | S1.10 Analytics and dashboards | planned | — | — |
@@ -68,6 +68,10 @@ The persistent record of where the build stands, so work can resume exactly afte
 ## S1.7b result
 
 `make ci` passed on 7 Dec 2026: 911 backend tests, 41 import contracts, 240 browser tests on macOS and 240 on Linux (14 skipped on each), semgrep 0 findings. The payment limits in the billing migration are written as literal SQL (semgrep). The staff app's first download is 249.8 KB against its 250 KB budget, so S1.7c brings in loading only the catalogue of the language in use.
+
+## S1.7c result
+
+`make ci` passed on 7 Dec 2026: 932 backend tests, 45 import contracts, 249 browser tests on macOS and 249 on Linux (15 skipped on each), semgrep 0 findings. The staff app now downloads only the catalogue of the language in use: its first download went from 249.8 KB to 207.5 KB (budget 250 KB). Tests render with both catalogues through `@northstar/i18n/testing`.
 
 ## S1.7 working notes
 

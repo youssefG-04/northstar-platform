@@ -13,6 +13,7 @@ from contexts.commercial.api import public_router as commercial_public_router
 from contexts.commercial.api import router as commercial_router
 from contexts.crm.api import router as crm_router
 from contexts.delivery.api import router as delivery_router
+from contexts.expenses.api import router as expenses_router
 from contexts.files.api import router as files_router
 from contexts.finance.api import router as finance_router
 from contexts.iam.api import router as iam_router
@@ -82,5 +83,6 @@ api.add_router("/", people_router)
 api.add_router("/", approvals_router)
 api.add_router("/", delivery_router)
 api.add_router("/", resourcing_router)
+api.add_router("/", expenses_router)
 api.add_router("/", billing_router)
 api.add_router("/", billing_public_router)

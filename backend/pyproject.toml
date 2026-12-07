@@ -352,6 +352,39 @@ forbidden_modules = ["contexts.resourcing"]
 
 # S1.7a: billing (invoice runs and invoices), the most downstream context.
 [[tool.importlinter.contracts]]
+name = "Expenses layers: api -> application -> infrastructure"
+type = "layers"
+layers = ["contexts.expenses.api", "contexts.expenses.application", "contexts.expenses.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Expenses API calls the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.expenses.api"]
+forbidden_modules = ["contexts.expenses.infrastructure", "contexts.expenses.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Expenses reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.expenses"]
+forbidden_modules = [
+    "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api", "contexts.delivery.policies",
+    "contexts.finance.infrastructure", "contexts.finance.models", "contexts.finance.api",
+    "contexts.files.models", "contexts.files.api", "contexts.files.storage", "contexts.approvals.infrastructure",
+    "contexts.approvals.api", "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Upstream contexts do not depend on expenses"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing",
+]
+forbidden_modules = ["contexts.expenses"]
+
+[[tool.importlinter.contracts]]
 name = "Billing layers: api -> application -> infrastructure -> domain"
 type = "layers"
 layers = [
@@ -376,6 +409,7 @@ name = "Billing reaches other contexts only through their public interfaces"
 type = "forbidden"
 source_modules = ["contexts.billing"]
 forbidden_modules = [
+    "contexts.expenses.infrastructure", "contexts.expenses.models", "contexts.expenses.api",
     "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api", "contexts.delivery.policies",
     "contexts.resourcing.infrastructure", "contexts.resourcing.models", "contexts.resourcing.api",
     "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api", "contexts.commercial.infrastructure",
@@ -390,7 +424,7 @@ name = "Upstream contexts do not depend on billing"
 type = "forbidden"
 source_modules = [
     "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
-    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
 ]
 forbidden_modules = ["contexts.billing"]
 

@@ -4628,6 +4628,262 @@
         "title": "EntityOut",
         "type": "object"
       },
+      "ExpenseIn": {
+        "properties": {
+          "amount_minor": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000000000,
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "category": {
+            "enum": ["travel", "accommodation", "meals", "production", "software", "printing", "other"],
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "no_receipt_reason": {
+            "default": "",
+            "maxLength": 300,
+            "title": "No Receipt Reason",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "rebill": {
+            "default": false,
+            "title": "Rebill",
+            "type": "boolean"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "spent_on": {
+            "format": "date",
+            "title": "Spent On",
+            "type": "string"
+          }
+        },
+        "required": ["category", "description", "spent_on", "currency", "amount_minor"],
+        "title": "ExpenseIn",
+        "type": "object"
+      },
+      "ExpenseOptionsOut": {
+        "properties": {
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseProjectOut"
+            },
+            "title": "Projects",
+            "type": "array"
+          }
+        },
+        "required": ["projects", "currencies"],
+        "title": "ExpenseOptionsOut",
+        "type": "object"
+      },
+      "ExpenseOut": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "billed": {
+            "title": "Billed",
+            "type": "boolean"
+          },
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_recall": {
+            "title": "Can Recall",
+            "type": "boolean"
+          },
+          "category": {
+            "enum": ["travel", "accommodation", "meals", "production", "software", "printing", "other"],
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "decided_by_name": {
+            "title": "Decided By Name",
+            "type": "string"
+          },
+          "decision_comment": {
+            "title": "Decision Comment",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "no_receipt_reason": {
+            "title": "No Receipt Reason",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "rebill": {
+            "title": "Rebill",
+            "type": "boolean"
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Id"
+          },
+          "spent_on": {
+            "format": "date",
+            "title": "Spent On",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["draft", "submitted", "approved", "rejected"],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "membership_id",
+          "person_name",
+          "project_id",
+          "project_name",
+          "category",
+          "description",
+          "spent_on",
+          "currency",
+          "amount_minor",
+          "rebill",
+          "billed",
+          "receipt_id",
+          "no_receipt_reason",
+          "status",
+          "decided_by_name",
+          "decision_comment",
+          "approval_id",
+          "version",
+          "can_edit",
+          "can_recall",
+          "can_decide"
+        ],
+        "title": "ExpenseOut",
+        "type": "object"
+      },
+      "ExpenseProjectOut": {
+        "properties": {
+          "for_client": {
+            "title": "For Client",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "for_client"],
+        "title": "ExpenseProjectOut",
+        "type": "object"
+      },
       "FieldOptionSchema": {
         "properties": {
           "ar": {
@@ -5223,7 +5479,7 @@
             "type": "string"
           },
           "kind": {
-            "enum": ["schedule", "retainer", "overage", "time", "manual"],
+            "enum": ["schedule", "retainer", "overage", "time", "expense", "manual"],
             "title": "Kind",
             "type": "string"
           },
@@ -10573,13 +10829,19 @@
             "title": "Agreement Number",
             "type": "string"
           },
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
           "code": {
             "enum": [
               "unapproved_time",
               "time_without_rate",
               "currency_mismatch",
               "overage_without_terms",
-              "closed_agreement"
+              "closed_agreement",
+              "unapproved_expense",
+              "expense_currency"
             ],
             "title": "Code",
             "type": "string"
@@ -10609,6 +10871,7 @@
           "company_name_en",
           "company_name_ar",
           "minutes",
+          "amount_minor",
           "currency"
         ],
         "title": "RunExceptionOut",
@@ -17592,6 +17855,362 @@
         ],
         "summary": "Staffing",
         "tags": ["delivery"]
+      }
+    },
+    "/api/v1/expenses": {
+      "get": {
+        "description": "One's own expenses, or the submitted ones of other people within reach.",
+        "operationId": "contexts_expenses_api_routes_list_expenses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "own",
+              "enum": ["own", "others"],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[status]",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": ["", "draft", "submitted", "approved", "rejected"],
+              "title": "Filter[Status]",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExpenseOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Expenses",
+        "tags": ["expenses"]
+      },
+      "post": {
+        "operationId": "contexts_expenses_api_routes_create_expense",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Expense",
+        "tags": ["expenses"]
+      }
+    },
+    "/api/v1/expenses/options": {
+      "get": {
+        "operationId": "contexts_expenses_api_routes_expense_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOptionsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Expense Options",
+        "tags": ["expenses"]
+      }
+    },
+    "/api/v1/expenses/{expense_id}": {
+      "delete": {
+        "operationId": "contexts_expenses_api_routes_remove_expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "expense_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Expense Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Remove Expense",
+        "tags": ["expenses"]
+      },
+      "get": {
+        "operationId": "contexts_expenses_api_routes_get_expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "expense_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Expense Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Expense",
+        "tags": ["expenses"]
+      },
+      "put": {
+        "description": "Change one's own draft or rejected expense.",
+        "operationId": "contexts_expenses_api_routes_update_expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "expense_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Expense Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Expense",
+        "tags": ["expenses"]
+      }
+    },
+    "/api/v1/expenses/{expense_id}/recall": {
+      "post": {
+        "operationId": "contexts_expenses_api_routes_recall_expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "expense_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Expense Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Recall Expense",
+        "tags": ["expenses"]
+      }
+    },
+    "/api/v1/expenses/{expense_id}/submit": {
+      "post": {
+        "description": "Send it for approval, with its receipt or the reason there is none.",
+        "operationId": "contexts_expenses_api_routes_submit_expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "expense_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Expense Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Submit Expense",
+        "tags": ["expenses"]
       }
     },
     "/api/v1/files/upload-intents": {

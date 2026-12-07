@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { CATALOGS, makeFormatters } from './index';
+import { loadCatalog } from './index';
+import { CATALOGS, formatters as makeFormatters } from './testing';
 
 describe('i18n', () => {
   it('has the same keys in English and Arabic', () => {
@@ -11,6 +12,10 @@ describe('i18n', () => {
     expect(makeFormatters('ar').money(8971800, 'EGP')).toMatch(/٨٩٬٧١٨٫٠٠/);
     expect(makeFormatters('ar', 'latn').money(8971800, 'EGP')).toMatch(/89,718\.00/);
     expect(makeFormatters('en').money(8971800, 'EGP')).toMatch(/89,718\.00/);
+  });
+
+  it('downloads the catalogue of the language in use', async () => {
+    expect(await loadCatalog('ar')).toEqual(CATALOGS.ar);
   });
 
   it('uses Arabic plural categories', () => {

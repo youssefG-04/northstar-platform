@@ -1,5 +1,5 @@
 import { AuthProvider } from '@northstar/auth';
-import { I18nProvider } from '@northstar/i18n';
+import { TestI18nProvider as I18nProvider } from '@northstar/i18n/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';

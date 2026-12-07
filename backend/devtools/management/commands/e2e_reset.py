@@ -580,6 +580,38 @@ def seed_billing(organization_id: Any, owner: Membership, editor: Membership, cl
         pay(1_250_000, "NBE-18477", date(2026, 5, 4), old, 1_000_000)
 
 
+def seed_expenses(organization_id: Any, owner: Membership, editor: Membership) -> None:
+    """Nile Creative (baselines): an editor's expenses for a client, one of each outcome, and the Owner's draft."""
+    from datetime import UTC, date, datetime
+
+    from contexts.approvals.application import engine as approvals
+    from contexts.delivery.application import facts as delivery
+    from contexts.expenses.application import expenses
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 9, tzinfo=UTC))):
+        approver, spender = load_actor(owner, mfa_enabled=True), load_actor(editor, mfa_enabled=False)
+        project = next(p.id for p in delivery.own_projects(editor.id) if p.name == "Website care")
+
+        def spend(actor: Any, day: int, description: str, category: str, amount: int, **extra: Any) -> Any:
+            return expenses.create(actor, {
+                "description": description, "category": category, "spent_on": date(2026, 11, day), "currency": "EGP",
+                "amount_minor": amount, "no_receipt_reason": "Paid by phone", **extra,
+            })  # fmt: skip
+
+        spend(approver, 18, "Parking at the client", "travel", 12_000)
+        for day, description, category, amount, decision in (
+            (12, "Stock photos", "software", 185_000, "approve"),
+            (14, "Team lunch", "meals", 96_000, "reject"),
+            (17, "Product samples", "production", 240_000, ""),
+        ):
+            view = spend(spender, day, description, category, amount, project_id=project, rebill=category != "meals")
+            expenses.submit(spender, view.id, lock=view.version)
+            if decision:
+                comment = "" if decision == "approve" else "Not part of this project"
+                approvals.decide_subject(approver, expenses.REQUEST_TYPE, view.id, decision=decision, comment=comment)
+
+
 def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
     """Delta Studio: an agreement of a new client with an instalment due today (the invoicing journey)."""
     from contexts.finance.application import setup as finance
@@ -619,6 +651,7 @@ class Command(BaseCommand):
             conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
             conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
         call_command("migrate", database="owner", verbosity=0)
+        call_command("dev_bucket", verbosity=0)  # receipts are uploaded in tests
         cache.clear()  # rate-limit counters and cached permissions from earlier runs (e2e uses its own Valkey db)
 
         owner_identity = identity("owner@e2e.test")
@@ -657,6 +690,7 @@ class Command(BaseCommand):
         seed_time(nile.id, colleagues[9])
         seed_schedule(nile.id, nile_owner, colleagues[9], colleagues[8])
         seed_billing(nile.id, nile_owner, colleagues[7], crm["Nile Foods"])
+        seed_expenses(nile.id, nile_owner, colleagues[7])
         seed_delta_delivery(delta.id, delta_owner)
         delta_pm = member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects
         seed_delta_time(delta.id, delta_owner, delta_pm, delta_rep)

@@ -110,6 +110,13 @@ def open_projects(actor: Actor, *, managed_only: bool = False) -> list[ProjectRe
     return _refs(rows.order_by("name"))
 
 
+def own_projects(membership_id: uuid.UUID) -> list[ProjectRef]:
+    """The running projects a person manages or works on."""
+    teams = ProjectMember.objects.filter(membership_id=membership_id).values("project_id")
+    rows = Project.objects.filter(Q(manager_id=membership_id) | Q(id__in=teams), status__in=RUNNING)
+    return _refs(rows.order_by("name"))
+
+
 def team_of(project_ids: Iterable[uuid.UUID] | QuerySet[Project, uuid.UUID]) -> set[uuid.UUID]:
     """The managers and members of these projects."""
     projects = Project.objects.filter(id__in=project_ids)

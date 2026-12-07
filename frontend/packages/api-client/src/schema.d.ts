@@ -1246,6 +1246,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Expenses
+         * @description One's own expenses, or the submitted ones of other people within reach.
+         */
+        get: operations["contexts_expenses_api_routes_list_expenses"];
+        put?: never;
+        /** Create Expense */
+        post: operations["contexts_expenses_api_routes_create_expense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expense Options */
+        get: operations["contexts_expenses_api_routes_expense_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Expense */
+        get: operations["contexts_expenses_api_routes_get_expense"];
+        /**
+         * Update Expense
+         * @description Change one's own draft or rejected expense.
+         */
+        put: operations["contexts_expenses_api_routes_update_expense"];
+        post?: never;
+        /** Remove Expense */
+        delete: operations["contexts_expenses_api_routes_remove_expense"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{expense_id}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recall Expense */
+        post: operations["contexts_expenses_api_routes_recall_expense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{expense_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Expense
+         * @description Send it for approval, with its receipt or the reason there is none.
+         */
+        post: operations["contexts_expenses_api_routes_submit_expense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/upload-intents": {
         parameters: {
             query?: never;
@@ -5472,6 +5569,120 @@ export interface components {
             /** Tax Registration */
             tax_registration: string;
         };
+        /** ExpenseIn */
+        ExpenseIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "meals" | "production" | "software" | "printing" | "other";
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string;
+            /**
+             * No Receipt Reason
+             * @default
+             */
+            no_receipt_reason?: string;
+            /** Project Id */
+            project_id?: string | null;
+            /**
+             * Rebill
+             * @default false
+             */
+            rebill?: boolean;
+            /** Receipt Id */
+            receipt_id?: string | null;
+            /**
+             * Spent On
+             * Format: date
+             */
+            spent_on: string;
+        };
+        /** ExpenseOptionsOut */
+        ExpenseOptionsOut: {
+            /** Currencies */
+            currencies: string[];
+            /** Projects */
+            projects: components["schemas"]["ExpenseProjectOut"][];
+        };
+        /** ExpenseOut */
+        ExpenseOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Billed */
+            billed: boolean;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Recall */
+            can_recall: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "travel" | "accommodation" | "meals" | "production" | "software" | "printing" | "other";
+            /** Currency */
+            currency: string;
+            /** Decided By Name */
+            decided_by_name: string;
+            /** Decision Comment */
+            decision_comment: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** No Receipt Reason */
+            no_receipt_reason: string;
+            /** Person Name */
+            person_name: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Project Name */
+            project_name: string;
+            /** Rebill */
+            rebill: boolean;
+            /** Receipt Id */
+            receipt_id: string | null;
+            /**
+             * Spent On
+             * Format: date
+             */
+            spent_on: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "submitted" | "approved" | "rejected";
+            /** Version */
+            version: number;
+        };
+        /** ExpenseProjectOut */
+        ExpenseProjectOut: {
+            /** For Client */
+            for_client: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** FieldOptionSchema */
         FieldOptionSchema: {
             /**
@@ -5800,7 +6011,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "schedule" | "retainer" | "overage" | "time" | "manual";
+            kind: "schedule" | "retainer" | "overage" | "time" | "expense" | "manual";
             /** Net Minor */
             net_minor: number;
             /** Period End */
@@ -7908,11 +8119,13 @@ export interface components {
             agreement_name: string;
             /** Agreement Number */
             agreement_number: string;
+            /** Amount Minor */
+            amount_minor: number;
             /**
              * Code
              * @enum {string}
              */
-            code: "unapproved_time" | "time_without_rate" | "currency_mismatch" | "overage_without_terms" | "closed_agreement";
+            code: "unapproved_time" | "time_without_rate" | "currency_mismatch" | "overage_without_terms" | "closed_agreement" | "unapproved_expense" | "expense_currency";
             /** Company Name Ar */
             company_name_ar: string;
             /** Company Name En */
@@ -11382,6 +11595,193 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffOut"][];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_list_expenses: {
+        parameters: {
+            query?: {
+                view?: "own" | "others";
+                "filter[status]"?: "" | "draft" | "submitted" | "approved" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"][];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_create_expense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_expense_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOptionsOut"];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_get_expense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_update_expense: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_remove_expense: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_expenses_api_routes_recall_expense: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+        };
+    };
+    contexts_expenses_api_routes_submit_expense: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
                 };
             };
         };

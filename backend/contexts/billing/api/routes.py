@@ -44,7 +44,7 @@ def _lock(if_match: str | None) -> int | None:
 
 class InvoiceLineOut(Schema):
     id: uuid.UUID
-    kind: Literal["schedule", "retainer", "overage", "time", "manual"]
+    kind: Literal["schedule", "retainer", "overage", "time", "expense", "manual"]
     project_id: uuid.UUID | None
     project_name: str
     period_start: date | None
@@ -234,7 +234,13 @@ class ReceivableOut(Schema):
 
 class RunExceptionOut(Schema):
     code: Literal[
-        "unapproved_time", "time_without_rate", "currency_mismatch", "overage_without_terms", "closed_agreement"
+        "unapproved_time",
+        "time_without_rate",
+        "currency_mismatch",
+        "overage_without_terms",
+        "closed_agreement",
+        "unapproved_expense",
+        "expense_currency",
     ]
     agreement_id: uuid.UUID
     agreement_number: str
@@ -242,6 +248,7 @@ class RunExceptionOut(Schema):
     company_name_en: str
     company_name_ar: str
     minutes: int
+    amount_minor: int
     currency: str
 
 

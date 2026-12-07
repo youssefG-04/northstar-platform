@@ -11,7 +11,7 @@ from kernel.fields import TenantForeignKey
 from kernel.models import TenantModel
 
 INVOICE_STATUSES = ("draft", "issued", "void")
-LINE_KINDS = ("schedule", "retainer", "overage", "time", "manual")
+LINE_KINDS = ("schedule", "retainer", "overage", "time", "expense", "manual")
 PAYMENT_METHODS = ("transfer", "cheque", "cash", "card", "wallet", "other")
 
 

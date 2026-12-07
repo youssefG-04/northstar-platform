@@ -40,7 +40,8 @@ interface NavItem {
     | '/settings/members'
     | '/calendar'
     | '/time'
-    | '/schedule';
+    | '/schedule'
+    | '/expenses';
   label: MessageKey;
   icon: IconName;
   permission?: string | string[]; // any of them
@@ -64,6 +65,7 @@ const NAV: NavItem[] = [
   },
   { to: '/tasks', label: 'shell.nav.tasks', icon: 'check', permission: 'delivery.tasks:read' },
   { to: '/time', label: 'shell.nav.time', icon: 'clock', permission: ['time:entry', 'time:read'] },
+  { to: '/expenses', label: 'shell.nav.expenses', icon: 'receipt', permission: 'finance.expenses:read' },
   { to: '/schedule', label: 'shell.nav.schedule', icon: 'calendarClock', permission: 'resourcing.schedule:read' },
   { to: '/projects', label: 'shell.nav.projects', icon: 'briefcase', permission: 'delivery.projects:read' },
   { to: '/campaigns', label: 'shell.nav.campaigns', icon: 'globe', permission: 'delivery.projects:read' },

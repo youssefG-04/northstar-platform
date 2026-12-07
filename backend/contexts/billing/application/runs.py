@@ -3,6 +3,7 @@
 - Fixed fees and instalments: the items of the billing schedule due by the run's date, at their agreed total.
 - Retainers: the fee of every period that has begun; overage of finished periods, under the agreement's terms (N-1).
 - Time and materials: approved billable time, at the rates kept with it.
+- Approved expenses that the client pays back, at the amount spent (N-10).
 
 What was billed is marked at its source, so a second run (even at the same moment) finds nothing to bill twice. What
 cannot be billed is reported as an exception with the reason.
@@ -22,6 +23,7 @@ from contexts.commercial.application import billing as commercial
 from contexts.commercial.application import catalogue
 from contexts.crm.application import companies as crm
 from contexts.delivery.application import facts as delivery
+from contexts.expenses.application import billing as expenses
 from contexts.finance.application import setup as finance
 from contexts.iam import directory
 from contexts.iam.policy import Actor, scope_filter
@@ -37,6 +39,7 @@ from ..policies import READ
 from .invoices import InvoiceRow, TaxRates, invalid, price, rows_of, sum_up
 
 KINDS = ("fixed", "tm", "retainer")
+MARK = {"schedule": commercial.mark_billed, "time": resourcing.mark_billed, "expense": expenses.mark_billed}
 MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 MONTHS_AR = [
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -66,6 +69,7 @@ class RunException:
     company_name_en: str
     company_name_ar: str
     minutes: int
+    amount_minor: int
     currency: str
 
 
@@ -116,8 +120,10 @@ class _Run:
     drafts: list[_Draft] = field(default_factory=list)
     exceptions: list[dict[str, Any]] = field(default_factory=list)
 
-    def report(self, a: commercial.BillableAgreement, code: str, minutes: int = 0, currency: str = "") -> None:
-        self.exceptions.append({"code": code, "agreement_id": str(a.id), "minutes": minutes, "currency": currency})
+    def report(self, a: commercial.BillableAgreement, code: str, minutes: int = 0, currency: str = "",
+               amount_minor: int = 0) -> None:  # fmt: skip
+        self.exceptions.append({"code": code, "agreement_id": str(a.id), "minutes": minutes, "currency": currency,
+                                "amount_minor": amount_minor})  # fmt: skip
 
 
 def _schedule(run: _Run, draft: _Draft) -> None:
@@ -227,6 +233,26 @@ def _time(run: _Run, draft: _Draft, entries: Sequence[resourcing.BillableTime], 
         draft.marks.append(("time", [e.id for e in rows], ref))
 
 
+def _expenses(run: _Run, draft: _Draft, rows: Sequence[expenses.BillableExpense]) -> None:
+    a = draft.agreement
+    waiting: dict[tuple[str, str], int] = defaultdict(int)
+    for e in rows:
+        if not e.approved:
+            waiting[("unapproved_expense", e.currency)] += e.amount_minor
+        elif e.currency != a.currency:
+            waiting[("expense_currency", e.currency)] += e.amount_minor
+        else:
+            ref = ids.uuid7()
+            en, ar = _span(e.spent_on, e.spent_on)
+            draft.add(kind="expense", source_ref=ref, project_id=e.project_id, period_start=e.spent_on,
+                      period_end=e.spent_on, tax_code=draft.tax_code(), quantity=Decimal(1), unit="item",
+                      unit_price_minor=e.amount_minor, description_en=f"{e.description}, {en.split(' - ')[0]}",
+                      description_ar=f"{e.description}، {ar.split(' - ')[0]}")  # fmt: skip
+            draft.marks.append(("expense", [e.id], ref))
+    for (code, currency), amount in waiting.items():
+        run.report(a, code, currency=currency, amount_minor=amount)
+
+
 def _billed_periods(agreement_ids: Collection[uuid.UUID]) -> _Periods:
     rows = InvoiceLine.objects.filter(invoice__agreement_id__in=agreement_ids).exclude(period_key="")
     out = _Periods()
@@ -249,8 +275,8 @@ def _propose(entity_id: uuid.UUID, through: date, kinds: Collection[str], compan
     for project, (agreement_id, _) in projects.items():
         by_kind[kind_of[agreement_id]].add(project)
 
-    def grouped(rows: Sequence[resourcing.BillableTime]) -> dict[uuid.UUID, list[resourcing.BillableTime]]:
-        out: dict[uuid.UUID, list[resourcing.BillableTime]] = defaultdict(list)
+    def grouped[T: (resourcing.BillableTime, expenses.BillableExpense)](rows: Sequence[T]) -> dict[uuid.UUID, list[T]]:
+        out: dict[uuid.UUID, list[T]] = defaultdict(list)
         for e in rows:
             out[projects[e.project_id][0]].append(e)
         return out
@@ -258,6 +284,7 @@ def _propose(entity_id: uuid.UUID, through: date, kinds: Collection[str], compan
     time = grouped(resourcing.approved_time(by_kind["tm"], through))
     worked = grouped(resourcing.worked_time(by_kind["retainer"], through))
     waiting = grouped(resourcing.waiting_time(by_kind["tm"] | by_kind["retainer"], through))
+    spent = grouped(expenses.to_bill(projects, through))
     billed = _billed_periods([a.id for a in agreements])
     roles = {r.id: r for r in catalogue.list_job_roles()}
     rates = TaxRates(entity_id, clock.now().date())
@@ -266,6 +293,7 @@ def _propose(entity_id: uuid.UUID, through: date, kinds: Collection[str], compan
         _schedule(run, draft)
         _retainer(run, draft, billed, worked[a.id], waiting[a.id])
         _time(run, draft, time[a.id], roles)
+        _expenses(run, draft, spent[a.id])
         if waiting[a.id]:
             run.report(a, "unapproved_time", sum(e.minutes for e in waiting[a.id]))
         if draft.lines:
@@ -319,8 +347,7 @@ def _save(
     InvoiceLine.objects.bulk_create(lines)
     for draft in found.drafts:
         for source, marked, ref in draft.marks:
-            mark = commercial.mark_billed if source == "schedule" else resourcing.mark_billed
-            if not mark(marked, ref):
+            if not MARK[source](marked, ref):
                 raise _raced()
     audit.record("billing.run.started", "invoice_run", row.id,
                  {"through": through.isoformat(), "drafts": len(invoices), "exceptions": len(found.exceptions)},
@@ -337,7 +364,7 @@ def _exceptions(run: InvoiceRun) -> list[RunException]:
         ref = refs[key]
         company = names.get(ref.company_id, ("", ""))
         out.append(RunException(e["code"], key, ref.number, ref.name, company[0], company[1], e["minutes"],
-                                e["currency"]))  # fmt: skip
+                                e.get("amount_minor", 0),                                e["currency"]))  # fmt: skip
     return out
 
 

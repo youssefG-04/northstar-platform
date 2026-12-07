@@ -49,6 +49,7 @@ TENANT_TABLES_DELETE_ORDER = (
     "billing_invoice",
     "billing_invoicerun",
     "billing_billingsettings",
+    "expenses_expense",
     "resourcing_booking",
     "resourcing_runningtimer",
     "resourcing_timeentry",
@@ -244,6 +245,8 @@ class World:
     issued_line_id: uuid.UUID
     credit_note_id: uuid.UUID
     payment_id: uuid.UUID
+    # S1.7c: the Owner's draft expense of 120.00 on the client project, to be paid back by the client
+    expense_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -317,6 +320,7 @@ def build_world(name: str) -> World:
         delivery |= _time(actor, delivery["task_id"])
         delivery |= _booking(actor, delivery["project_id"], member_id)
         delivery |= _billing(actor, commercial)
+        delivery |= _expense(actor, delivery["project_id"])
     assert pending.request_id is not None
     return World(
         org,
@@ -474,6 +478,16 @@ def _billing(actor: Any, commercial: dict[str, Any]) -> dict[str, Any]:
     return {"invoice_run_id": run.id, "invoice_id": draft.id, "issued_invoice_id": other.id,
             "issued_line_id": issued.lines[0].id,
             "credit_note_id": issued.credit_notes[0].id, "payment_id": paid.id}  # fmt: skip
+
+
+def _expense(actor: Any, project_id: uuid.UUID) -> dict[str, Any]:
+    from contexts.expenses.application import expenses
+    from kernel import clock
+
+    spent = {"category": "production", "description": "Props", "spent_on": clock.now().date(), "currency": "EGP",
+             "amount_minor": 12_000, "project_id": project_id, "rebill": True,
+             "no_receipt_reason": "Street market"}  # fmt: skip
+    return {"expense_id": expenses.create(actor, spent).id}
 
 
 def _booking(actor: Any, project_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:

@@ -399,6 +399,12 @@ def history(request_type: str, subject_id: uuid.UUID) -> list[ApprovalRequest]:
     )
 
 
+def pending_ids(request_type: str, subject_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+    """The requests waiting for a decision, by subject."""
+    rows = ApprovalRequest.objects.filter(request_type=request_type, subject_id__in=set(subject_ids), status="pending")
+    return dict(rows.values_list("subject_id", "id"))
+
+
 def remind_overdue(now: datetime) -> int:
     """Daily (with the platform scheduler): one reminder per overdue step."""
     count = 0

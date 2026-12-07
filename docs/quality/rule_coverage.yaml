@@ -64,3 +64,5 @@ enforced:
   # S1.7b Payments and credit notes (backend/tests/test_payments.py), with the credit-note half of SOD-5.
   - L-14
   - N-9
+  # S1.7c Expenses (backend/tests/test_expenses.py). SOD-1 is enforced here too.
+  - N-10

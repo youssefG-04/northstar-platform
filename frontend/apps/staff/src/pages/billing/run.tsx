@@ -15,7 +15,8 @@ type Run = Schemas['RunOut'];
 const route = getRouteApi('/app/invoice-runs/$runId');
 
 function Exceptions({ run }: { run: Run }) {
-  const { t, locale } = useI18n();
+  const { t, locale, money } = useI18n();
+  const { can } = useAuth();
   const clientName = useClientName();
   if (run.exceptions.length === 0) return null;
   return (
@@ -34,12 +35,18 @@ function Exceptions({ run }: { run: Run }) {
                 {t(`billing.exception.${e.code}` as MessageKey, {
                   time: formatDuration(e.minutes, locale),
                   currency: e.currency,
+                  amount: money(e.amount_minor, e.currency || 'EGP'),
                 })}
               </span>
             </span>
             {e.code === 'unapproved_time' ? (
               <Link to="/time" search={{ view: 'team' }} className="text-brand-text">
                 {t('billing.openTime')}
+              </Link>
+            ) : null}
+            {e.code === 'unapproved_expense' && can('finance.expenses:read') ? (
+              <Link to="/expenses" className="text-brand-text">
+                {t('billing.openExpenses')}
               </Link>
             ) : null}
           </li>
