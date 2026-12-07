@@ -293,8 +293,10 @@ export function SendDialog({
   onSend,
   onClose,
   withLanguage,
+  help,
 }: {
   title: string;
+  help?: string;
   onSend: (email: string, language: 'en' | 'ar') => Promise<void>;
   onClose: () => void;
   withLanguage?: boolean;
@@ -317,7 +319,12 @@ export function SendDialog({
     }
   };
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={title} description={t('commercial.send.help')}>
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={title}
+      description={help ?? t('commercial.send.help')}
+    >
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
         <TextField
           id="send-email"
@@ -486,15 +493,12 @@ function Builder({ proposal }: { proposal: Proposal }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a
-            className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 font-medium hover:bg-hover"
-            href={`/api/v1/proposals/${proposal.id}/pdf`}
-            target="_blank"
-            rel="noopener"
-          >
-            <Icon name="download" />
-            {t('commercial.pdf')}
-          </a>
+          <Button asChild>
+            <a href={`/api/v1/proposals/${proposal.id}/pdf`} target="_blank" rel="noopener">
+              <Icon name="download" />
+              {t('commercial.pdf')}
+            </a>
+          </Button>
           {editable ? (
             <Button onClick={() => setDialog('details')}>
               <Icon name="edit" />

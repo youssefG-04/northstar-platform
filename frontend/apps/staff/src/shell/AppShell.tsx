@@ -21,6 +21,7 @@ interface NavItem {
     | '/leads'
     | '/proposals'
     | '/agreements'
+    | '/invoices'
     | '/projects'
     | '/tasks'
     | '/campaigns'
@@ -71,6 +72,7 @@ const NAV: NavItem[] = [
   { to: '/leads', label: 'shell.nav.leads', icon: 'target', permission: 'crm.pipeline:read' },
   { to: '/proposals', label: 'shell.nav.proposals', icon: 'fileText', permission: 'commercial.proposals:read' },
   { to: '/agreements', label: 'shell.nav.agreements', icon: 'fileSignature', permission: 'commercial.contracts:read' },
+  { to: '/invoices', label: 'shell.nav.invoices', icon: 'receipt', permission: 'finance.invoices:read' },
   { to: '/people', label: 'shell.nav.people', icon: 'users', permission: 'people.profiles:read' },
   { to: '/sales', label: 'shell.nav.sales', icon: 'network', permission: 'sales.reports:read' },
   { to: '/settings/sales', label: 'shell.nav.salesSettings', icon: 'settings', permission: 'crm.settings:manage' },

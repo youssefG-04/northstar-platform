@@ -7,6 +7,8 @@ from ninja.errors import AuthenticationError, HttpError, ValidationError
 from ninja.security import SessionAuth
 
 from contexts.approvals.api import router as approvals_router
+from contexts.billing.api import public_router as billing_public_router
+from contexts.billing.api import router as billing_router
 from contexts.commercial.api import public_router as commercial_public_router
 from contexts.commercial.api import router as commercial_router
 from contexts.crm.api import router as crm_router
@@ -80,3 +82,5 @@ api.add_router("/", people_router)
 api.add_router("/", approvals_router)
 api.add_router("/", delivery_router)
 api.add_router("/", resourcing_router)
+api.add_router("/", billing_router)
+api.add_router("/", billing_public_router)

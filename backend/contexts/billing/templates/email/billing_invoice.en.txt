@@ -1,0 +1,5 @@
+{{ seller }} sent you invoice {{ number }}, due {{ due }}.
+
+Open the invoice: {{ link }}
+
+You received this message because an agency sent you a document on Northstar. The link works for 90 days.

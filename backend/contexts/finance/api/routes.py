@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import asdict
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from django.http import HttpRequest
@@ -12,7 +13,7 @@ from ninja.responses import Status
 from contexts.iam import policy
 from contexts.iam.policy import Actor
 
-from ..application import setup
+from ..application import fx, setup
 
 router = Router(tags=["finance"])
 SETTINGS = "finance.settings:manage"
@@ -124,3 +125,40 @@ def create_tax_code(request: HttpRequest, payload: TaxCodeIn) -> Status[TaxCodeO
 def update_tax_code(request: HttpRequest, tax_code_id: uuid.UUID, payload: TaxCodeIn) -> TaxCodeOut:
     view = setup.save_tax_code(policy.current_actor(request), tax_code_id, _tax_data(payload))
     return TaxCodeOut.model_validate(asdict(view))
+
+
+# exchange rates (S1.7) ------------------------------------------------------------------------------------------
+
+
+class FxRateOut(Schema):
+    id: uuid.UUID
+    currency: str
+    base_currency: str
+    rate: str
+    date: date
+    source: str
+
+
+class FxRateIn(Schema):
+    currency: str = Field(..., min_length=3, max_length=3)
+    base_currency: str = Field(..., min_length=3, max_length=3)
+    rate: Decimal = Field(..., max_digits=18, decimal_places=8)
+    date: date
+    source: str = Field(..., max_length=120)
+
+
+def _fx(view: fx.FxView) -> FxRateOut:
+    return FxRateOut(**{**asdict(view), "rate": f"{view.rate:f}"})
+
+
+@router.get("/finance/fx-rates", response=list[FxRateOut])
+@policy.permission(SETTINGS, "finance.invoices:read")
+def list_fx_rates(request: HttpRequest, currency: str = "") -> list[FxRateOut]:
+    return [_fx(r) for r in fx.list_rates(currency.upper())]
+
+
+@router.post("/finance/fx-rates", response={201: FxRateOut})
+@policy.permission(SETTINGS, "finance.invoices:draft")
+def add_fx_rate(request: HttpRequest, payload: FxRateIn) -> Status[FxRateOut]:
+    """Rates are added, never changed: a correction is a new rate for the same day."""
+    return Status(201, _fx(fx.add_rate(policy.current_actor(request), payload.model_dump())))

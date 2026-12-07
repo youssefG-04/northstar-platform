@@ -39,6 +39,11 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "billing_invoicedocument",
+    "billing_invoiceline",
+    "billing_invoice",
+    "billing_invoicerun",
+    "billing_billingsettings",
     "resourcing_booking",
     "resourcing_runningtimer",
     "resourcing_timeentry",
@@ -90,6 +95,7 @@ TENANT_TABLES_DELETE_ORDER = (
     "commercial_jobrole",
     "commercial_commercialsettings",
     "finance_numbersequence",
+    "finance_fxrate",
     "finance_taxrate",
     "finance_taxcode",
     "finance_legalentity",
@@ -114,6 +120,13 @@ TENANT_TABLES_DELETE_ORDER = (
     "kernel_outboxevent",
     "kernel_idempotencykey",
     "kernel_auditevent",
+    "iam_privilegedgrantrequest",
+    "iam_invitation",
+    "iam_membershipclassgrant",
+    "iam_membershiprole",
+    "iam_roletemplategrant",
+    "iam_roletemplate",
+    "iam_membership",
 )
 
 
@@ -218,6 +231,9 @@ class World:
     timesheet_id: uuid.UUID
     # S1.6b schedule: eight hours of the team member on the project, two weeks ahead
     booking_id: uuid.UUID
+    # S1.7a billing: an invoice run up to today (nothing is due yet) and a draft with one manual line
+    invoice_run_id: uuid.UUID
+    invoice_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -290,6 +306,7 @@ def build_world(name: str) -> World:
         delivery = _delivery(actor, member_id, commercial, marker)
         delivery |= _time(actor, delivery["task_id"])
         delivery |= _booking(actor, delivery["project_id"], member_id)
+        delivery |= _billing(actor, commercial)
     assert pending.request_id is not None
     return World(
         org,
@@ -423,6 +440,19 @@ def _time(actor: Any, task_id: uuid.UUID) -> dict[str, Any]:
     week = time.log_time(actor, task_id=task_id, day=clock.now().date(), minutes=90, note="Moodboard")
     assert week.id is not None
     return {"timesheet_id": week.id}
+
+
+def _billing(actor: Any, commercial: dict[str, Any]) -> dict[str, Any]:
+    from contexts.billing.application import invoices, runs
+    from kernel import clock
+
+    run = runs.start(actor, legal_entity_id=commercial["legal_entity_id"], through=clock.now().date(), kinds=[],
+                     company_ids=[])  # fmt: skip
+    draft = invoices.create(actor, commercial["agreement_id"])
+    line = {"description_en": "Courier", "reason": "Delivery", "quantity": "1", "unit_price_minor": 10_000,
+            "tax_code_id": commercial["tax_code_id"]}  # fmt: skip
+    invoices.update(actor, draft.id, {"lines": [line]}, lock=draft.version)
+    return {"invoice_run_id": run.id, "invoice_id": draft.id}
 
 
 def _booking(actor: Any, project_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:

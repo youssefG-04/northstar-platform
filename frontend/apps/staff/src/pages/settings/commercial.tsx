@@ -10,6 +10,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { problemMessage } from '../../app/forms';
 import { serviceName, UNITS, fieldErrors, percent } from '../commercial/shared';
 import { toMajor, toMinor } from '../pipeline/shared';
+import { today } from '../time/task';
 
 type Service = Schemas['ServiceOut'];
 type RateCard = Schemas['RateCardOut'];
@@ -795,6 +796,138 @@ function TaxCodeDialog({ code, entities, onClose }: { code: TaxCode | null; enti
   );
 }
 
+/** SOD-5: from which amount an invoice needs a second person. */
+function InvoiceApprovalSection({ currency }: { currency: string }) {
+  const { t } = useI18n();
+  const settings = $api.useQuery('get', '/api/v1/invoices/settings');
+  const [value, setValue] = useState<string | null>(null);
+  const { save, failure, errors } = useSaver();
+  if (!settings.data) return null;
+  const stored = settings.data.approval_threshold_minor ?? null;
+  const current = value ?? (stored === null ? '' : toMajor(stored, currency));
+  return (
+    <Section id="finance-approval" title={t('finance.approval')}>
+      <p className="text-sm text-ink-muted">{t('finance.approvalHelp')}</p>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const amount = current.trim() ? toMinor(current, currency) : null;
+          void save(
+            () => api.PUT('/api/v1/invoices/settings', { body: { approval_threshold_minor: amount } }),
+            () => setValue(null),
+          );
+        }}
+      >
+        <TextField
+          id="invoice-threshold"
+          label={t('finance.approvalAbove', { currency })}
+          inputMode="decimal"
+          value={current}
+          error={errors.approval_threshold_minor}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <Button type="submit">{t('common.save')}</Button>
+      </form>
+      <Failure message={failure} />
+    </Section>
+  );
+}
+
+function FxDialog({ base, onClose }: { base: string; onClose: () => void }) {
+  const { t } = useI18n();
+  const [form, setForm] = useState({ currency: '', base_currency: base, rate: '', date: today(), source: '' });
+  const { save, failure, errors } = useSaver();
+  const field = (name: 'currency' | 'base_currency' | 'rate' | 'source', label: MessageKey) => (
+    <TextField
+      id={`fx-${name}`}
+      label={t(label)}
+      required
+      value={form[name]}
+      error={errors[name]}
+      {...(name === 'rate' ? { inputMode: 'decimal' as const } : {})}
+      onChange={(e) => setForm({ ...form, [name]: e.target.value })}
+    />
+  );
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={t('finance.fx.newRate')}
+      description={t('finance.fx.ratesHelp')}
+    >
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const rate = form.rate.replace('٫', '.').trim() || '0';
+          void save(() => api.POST('/api/v1/finance/fx-rates', { body: { ...form, rate } }), onClose);
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field('currency', 'finance.fx.currency')}
+          {field('base_currency', 'finance.fx.inCurrency')}
+          {field('rate', 'finance.fx.rate')}
+          <TextField
+            id="fx-date"
+            type="date"
+            label={t('finance.fx.rateDate')}
+            required
+            value={form.date}
+            error={errors.date}
+            onChange={(e) => setForm({ ...form, date: e.target.value })}
+          />
+        </div>
+        {field('source', 'finance.fx.rateSource')}
+        <Failure message={failure} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" variant="primary">
+            {t('common.save')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function FxSection({ base }: { base: string }) {
+  const { t, date, number } = useI18n();
+  const rates = $api.useQuery('get', '/api/v1/finance/fx-rates', { params: { query: {} } });
+  const [adding, setAdding] = useState(false);
+  return (
+    <Section
+      id="finance-fx"
+      title={t('finance.fx.rates')}
+      action={
+        <Button onClick={() => setAdding(true)}>
+          <Icon name="plus" />
+          {t('finance.fx.newRate')}
+        </Button>
+      }
+    >
+      <p className="text-sm text-ink-muted">{t('finance.fx.ratesHelp')}</p>
+      <ul className="flex flex-col divide-y divide-line">
+        {(rates.data ?? []).slice(0, 10).map((r) => (
+          <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
+            <bdi className="ns-tabular">
+              1 {r.currency} = {number(Number(r.rate), { maximumFractionDigits: 8 })} {r.base_currency}
+            </bdi>
+            <span className="text-sm text-ink-muted">
+              {date(r.date)} · <bdi>{r.source}</bdi>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {adding ? <FxDialog base={base} onClose={() => setAdding(false)} /> : null}
+    </Section>
+  );
+}
+
 export function FinanceSettingsPage() {
   const f = useI18n();
   const { t, date } = f;
@@ -802,6 +935,7 @@ export function FinanceSettingsPage() {
   const codes = $api.useQuery('get', '/api/v1/finance/tax-codes', { params: { query: {} } });
   const [entity, setEntity] = useState<Entity | null | 'new'>(null);
   const [code, setCode] = useState<TaxCode | null | 'new'>(null);
+  const base = (entities.data ?? []).find((e) => e.is_default)?.base_currency ?? 'EGP';
   return (
     <>
       <h1 className="mb-6 text-heading-lg font-semibold">{t('finance.title')}</h1>
@@ -867,6 +1001,8 @@ export function FinanceSettingsPage() {
             ))}
           </ul>
         </Section>
+        <FxSection base={base} />
+        <InvoiceApprovalSection currency={base} />
       </div>
       {entity ? <EntityDialog entity={entity === 'new' ? null : entity} onClose={() => setEntity(null)} /> : null}
       {code ? (

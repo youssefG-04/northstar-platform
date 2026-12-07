@@ -51,6 +51,11 @@ const DYNAMIC_PREFIXES = [
   'tasks.moveTo.',
   'gantt.zoom.',
   'calendar.kind.',
+  'billing.status.',
+  'billing.exception.',
+  'billing.issue.',
+  'billing.kind.',
+  'agreements.billingHelp.',
 ];
 const problems = [];
 const keys = new Set([...Object.keys(en), ...Object.keys(ar)]);

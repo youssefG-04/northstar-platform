@@ -18,6 +18,7 @@ PUBLIC: set[tuple[str, str]] = {
     ("GET", "/api/v1/public/decisions/{token}"),
     ("GET", "/api/v1/public/decisions/{token}/pdf"),
     ("POST", "/api/v1/public/decisions/{token}"),
+    ("GET", "/api/v1/public/invoices/{token}"),  # the client's invoice link (tests/test_billing.py)
 }
 
 
@@ -122,6 +123,18 @@ def _task(w: World) -> dict[str, str]:
 
 def _booking(w: World) -> dict[str, str]:
     return {"booking_id": str(w.booking_id)}
+
+
+def _invoice(w: World) -> dict[str, str]:
+    return {"invoice_id": str(w.invoice_id)}
+
+
+def _version_2(w: World) -> dict[str, str]:
+    return {"If-Match": '"2"'}
+
+
+def _issue_headers(w: World) -> dict[str, str]:
+    return {"If-Match": '"2"', "Idempotency-Key": uuid.uuid4().hex}
 
 
 def _timesheet(w: World) -> dict[str, str]:
@@ -710,6 +723,50 @@ ROUTES: dict[tuple[str, str], Case] = {
         cross_tenant_status=404,
     ),
     ("DELETE", "/api/v1/bookings/{booking_id}"): Case(_booking, headers=_version_1, cross_tenant_status=404),
+    ("GET", "/api/v1/finance/fx-rates"): Case(),
+    ("POST", "/api/v1/finance/fx-rates"): Case(
+        body=lambda w: {
+            "currency": "USD",
+            "base_currency": "EGP",
+            "rate": "48.5",
+            "date": "2026-11-01",
+            "source": "CBE",
+        }
+    ),
+    ("GET", "/api/v1/invoice-runs"): Case(),
+    ("POST", "/api/v1/invoice-runs"): Case(
+        body=lambda w: {"legal_entity_id": str(w.legal_entity_id), "through": _in_a_week()[:10]},
+        cross_tenant_status=422,
+    ),
+    ("GET", "/api/v1/invoice-runs/{run_id}"): Case(
+        lambda w: {"run_id": str(w.invoice_run_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/invoices"): Case(),
+    ("POST", "/api/v1/invoices"): Case(body=lambda w: {"agreement_id": str(w.agreement_id)}, cross_tenant_status=422),
+    ("GET", "/api/v1/invoices/settings"): Case(),
+    ("PUT", "/api/v1/invoices/settings"): Case(body=lambda w: {"approval_threshold_minor": None}),
+    ("GET", "/api/v1/invoices/{invoice_id}"): Case(_invoice, cross_tenant_status=404),
+    ("PATCH", "/api/v1/invoices/{invoice_id}"): Case(
+        _invoice, body=lambda w: {"payment_terms_days": 15}, headers=_version_2, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/invoices/{invoice_id}/void-draft"): Case(_invoice, headers=_version_2, cross_tenant_status=404),
+    ("POST", "/api/v1/invoices/{invoice_id}/request-approval"): Case(
+        _invoice,
+        headers=_version_2,
+        cross_tenant_status=404,
+        control=False,  # no threshold: none is needed
+    ),
+    ("POST", "/api/v1/invoices/{invoice_id}/issue"): Case(
+        _invoice, body=lambda w: {}, headers=_issue_headers, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/invoices/{invoice_id}/send"): Case(
+        _invoice,
+        body=lambda w: {"email": "ap@client.example"},
+        headers=_version_2,
+        cross_tenant_status=404,
+        control=False,  # a draft is not sent
+    ),
+    ("GET", "/api/v1/invoices/{invoice_id}/pdf"): Case(_invoice, cross_tenant_status=404),
     ("GET", "/api/v1/tasks"): Case(),
     ("GET", "/api/v1/tasks/board"): Case(),
     ("POST", "/api/v1/tasks"): Case(

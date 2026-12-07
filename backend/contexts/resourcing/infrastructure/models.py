@@ -60,6 +60,7 @@ class TimeEntry(TenantModel):
     sell_currency = models.CharField(max_length=3, blank=True, default="")
     sell_minor_per_hour = models.BigIntegerField(null=True, blank=True)
     cost_minor_per_hour = models.BigIntegerField(null=True, blank=True)  # EGP
+    billed_ref = models.UUIDField(null=True, blank=True)  # what billed it (S1.7)
     created_by = TenantForeignKey("iam.Membership", related_name="+")
     created_at = models.DateTimeField(default=clock.now)
     updated_at = models.DateTimeField(default=clock.now)
@@ -76,6 +77,11 @@ class TimeEntry(TenantModel):
         indexes: ClassVar[list[Any]] = [
             models.Index(fields=["organization", "membership", "date"], name="resourcing_entry_person_idx"),
             models.Index(fields=["organization", "task"], name="resourcing_entry_task_idx"),
+            models.Index(
+                fields=["organization", "billed_ref"],
+                condition=models.Q(billed_ref__isnull=False),
+                name="resourcing_entry_billed_idx",
+            ),
         ]
 
 

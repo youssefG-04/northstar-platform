@@ -2,7 +2,7 @@
 
 import copy
 from collections.abc import Iterator
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 import pytest
@@ -10,6 +10,9 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import connections
 from django.test.utils import setup_databases, teardown_databases
+
+if TYPE_CHECKING:
+    from tests.support import World
 
 
 def _use_credentials(alias: str, user: str, password: str) -> None:
@@ -62,6 +65,20 @@ def django_db_setup(
 def _fresh_cache() -> None:
     """Rate-limit counters and cached actors live in Valkey (test database 15); every test starts clean."""
     cache.clear()
+
+
+@pytest.fixture(scope="module")
+def worlds(django_db_setup: None, django_db_blocker: Any) -> Iterator["tuple[World, World]"]:
+    """Two complete organizations, committed once for a module. Each test's own changes are rolled back."""
+    from tests.support import build_world, committed_orgs
+
+    with committed_orgs() as orgs:
+        with django_db_blocker.unblock():
+            cache.clear()
+            pair = build_world("Tenant A"), build_world("Tenant B")
+            orgs.extend(w.organization_id for w in pair)
+            connections.close_all()
+        yield pair
 
 
 def _release_pooler_connections(database: str) -> None:

@@ -15,7 +15,7 @@ from django.test import Client
 
 from contexts.iam.catalogue import CAPABILITIES, ROLE_MATRIX, ROLES, Grant, default_templates, parse_cell
 from tests.routes import PUBLIC, ROUTES, operation_policies, operations
-from tests.support import build_world, problem_code, sign_in_as
+from tests.support import World, problem_code, sign_in_as
 
 DOC = pathlib.Path(__file__).resolve().parents[2] / "docs/product/USER_ROLES_AND_PERMISSIONS.md"
 
@@ -100,11 +100,11 @@ def test_every_operation_declares_a_policy() -> None:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(("method", "path"), [op for op in operations() if op not in PUBLIC])
-def test_ST_AUTHZ_01_role_matrix_per_operation(method: str, path: str) -> None:
+def test_ST_AUTHZ_01_role_matrix_per_operation(worlds: tuple[World, World], method: str, path: str) -> None:
     policy = operation_policies()[(method, path)]
     case = ROUTES[(method, path)]
     templates = default_templates()
-    world = build_world("Matrix")
+    world, _ = worlds
     for role in ROLES:
         client: Client
         client, _ = sign_in_as(world, role)

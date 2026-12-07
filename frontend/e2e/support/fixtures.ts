@@ -12,8 +12,12 @@ export async function prefer(page: Page, locale: 'en' | 'ar', theme: 'light' | '
   );
 }
 
-/** WCAG 2.2 AA with axe, colour contrast included (real layout and fonts). */
+/** WCAG 2.2 AA with axe, colour contrast included (real layout and fonts), once colour transitions have ended. */
 export async function expectAccessible(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ending = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(ending.map((a) => a.finished));
+  });
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();

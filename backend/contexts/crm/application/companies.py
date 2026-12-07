@@ -1,7 +1,7 @@
 """Company use cases (FR-CRM-01, proof slice S0.8). Each command runs in the request's tenant transaction."""
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -475,3 +475,9 @@ def mark_client(actor: Actor, company_id: uuid.UUID) -> None:
     company.save(update_fields=["lifecycle", "version", "updated_at"])
     audit.record("crm.company.updated", "company", company.id, {"lifecycle": [before, "client"]},
                  actor_id=actor.identity_id)  # fmt: skip
+
+
+def company_names(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+    """Names for contexts that show a company beside their own records."""
+    rows = Company.objects.filter(id__in=set(ids)).values_list("id", "name_en", "name_ar")
+    return {key: (en, ar) for key, en, ar in rows}

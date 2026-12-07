@@ -115,3 +115,18 @@ def team_of(project_ids: Iterable[uuid.UUID] | QuerySet[Project, uuid.UUID]) -> 
     projects = Project.objects.filter(id__in=project_ids)
     members = ProjectMember.objects.filter(project__in=projects).values_list("membership_id", flat=True)
     return {*projects.values_list("manager_id", flat=True), *members}
+
+
+# billing (S1.7) -----------------------------------------------------------------------------------------------
+
+
+def agreement_projects(agreement_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
+    """The projects done under these agreements: project -> (agreement, project name)."""
+    rows = Project.objects.filter(agreement_id__in=set(agreement_ids)).values_list("id", "agreement_id", "name")
+    return {project: (agreement, name) for project, agreement, name in rows if agreement}
+
+
+def managed_agreements(membership_id: uuid.UUID) -> "QuerySet[Project, uuid.UUID | None]":
+    """The agreements behind the projects a person manages (a subquery)."""
+    rows = Project.objects.filter(manager_id=membership_id, agreement__isnull=False)
+    return rows.values_list("agreement_id", flat=True)

@@ -292,6 +292,7 @@ function TermsEditor({ agreement, version }: { agreement: Agreement; version: Ve
         <h3 id="agreement-billing-heading" className="font-semibold">
           {t('agreements.billing')}
         </h3>
+        <p className="text-sm text-ink-muted">{t(`agreements.billingHelp.${agreement.kind}` as MessageKey)}</p>
         {errors.billing ? (
           <p role="alert" className="text-danger">
             {errors.billing}
@@ -863,15 +864,16 @@ function ChangeOrderCard({ agreement, change }: { agreement: Agreement; change: 
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <a
-          className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 font-medium hover:bg-hover"
-          href={`/api/v1/change-orders/${change.id}/pdf?lang=${locale === 'ar' ? 'ar' : 'en'}`}
-          target="_blank"
-          rel="noopener"
-        >
-          <Icon name="download" />
-          {t('commercial.pdf')}
-        </a>
+        <Button asChild>
+          <a
+            href={`/api/v1/change-orders/${change.id}/pdf?lang=${locale === 'ar' ? 'ar' : 'en'}`}
+            target="_blank"
+            rel="noopener"
+          >
+            <Icon name="download" />
+            {t('commercial.pdf')}
+          </a>
+        </Button>
         {editable ? (
           <>
             <Button

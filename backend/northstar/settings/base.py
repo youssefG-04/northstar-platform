@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "contexts.people",
     "contexts.delivery",
     "contexts.resourcing",
+    "contexts.billing",
     "allauth",
     "allauth.account",
     "allauth.mfa",

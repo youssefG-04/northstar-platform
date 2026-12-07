@@ -41,8 +41,10 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.5a Delivery: projects, tasks, deliverables, campaigns | pushed | `94496bc` | [S1.5a](slices/S1.5a.md) |
 | S1.5b Delivery: Gantt and calendar | pushed | `90bd9ed` | [S1.5b](slices/S1.5b.md) |
 | S1.6a Time entry and timesheets (D-8, N-3) | pushed | `a4b53cb` | [S1.6a](slices/S1.6a.md) |
-| S1.6b Bookings and the resource scheduler (N-11) | pushed | see `git log` | [S1.6b](slices/S1.6b.md) |
-| S1.7 Billing | **in progress** | — | — |
+| S1.6b Bookings and the resource scheduler (N-11) | pushed | `dc4c5f1` | [S1.6b](slices/S1.6b.md) |
+| S1.7a Invoice runs and invoices (L-13, N-5..N-7, SOD-5) | pushed | (this commit) | [S1.7a](slices/S1.7a.md) |
+| S1.7b Payments, credit notes, overdue (L-14, N-9) | planned | — | — |
+| S1.7c Expenses (N-10) | planned | — | — |
 | S1.8 Egypt e-invoicing | planned: the adapter is built against an interface; the live sandbox needs a provider contract (X2) | — | — |
 | S1.9 Client portal v1 | planned | — | — |
 | S1.10 Analytics and dashboards | planned | — | — |
@@ -59,10 +61,13 @@ The persistent record of where the build stands, so work can resume exactly afte
 
 `make ci` passed on 4 Dec 2026: 836 backend tests, 36 import contracts, 231 browser tests on macOS and 231 on Linux (13 skipped on each: journeys that change data run on desktop only).
 
+## S1.7a result
+
+`make ci` passed on 7 Dec 2026: 886 backend tests, 41 import contracts, 240 browser tests on macOS and 240 on Linux (14 skipped on each: journeys that change data run on desktop only), semgrep 0 findings. Two CI fixes on the way: the translation check learned the billing key families built at run time, and the invoice-freeze trigger in the billing migration is written as literal SQL (semgrep refuses SQL built from strings).
+
 ## S1.7 working notes
 
-- S1.7 is split into a (invoice runs and invoices), b (payments, credit notes, overdue) and c (expenses).
-- S1.7a is written and is being tested before it is applied here.
+- S1.7b, S1.7c, S1.8 and S1.9 are built and tested in a working copy; each is brought over, checked with `make ci` and pushed as its own commit.
 
 ## How to resume
 

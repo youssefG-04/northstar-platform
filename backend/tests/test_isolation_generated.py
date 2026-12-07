@@ -23,7 +23,7 @@ from contexts.iam.catalogue import ROLES
 from kernel.models import TenantModel
 from kernel.tenancy import tenant_context
 from tests.routes import PUBLIC, ROUTES, Case, operations
-from tests.support import World, build_world, problem_code, sign_in_as
+from tests.support import World, problem_code, sign_in_as
 
 pytestmark = pytest.mark.django_db
 
@@ -42,14 +42,11 @@ def tenant_snapshot(organization_id: uuid.UUID) -> dict[str, list[dict[str, Any]
 
 def tenant_digest(organization_id: uuid.UUID) -> dict[str, str]:
     """Hash of every row of the tenant, per table, computed by PostgreSQL (same coverage as the snapshot, cheaper)."""
-    statement = sql.SQL("SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) FROM {} t")
-    digests = {}
+    one = sql.SQL("SELECT {}, md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) FROM {} t")
+    parts = [one.format(sql.Literal(m._meta.label), sql.Identifier(m._meta.db_table)) for m in _tenant_models()]
     with tenant_context(organization_id), connection.cursor() as cursor:
-        for model in _tenant_models():
-            cursor.execute(statement.format(sql.Identifier(model._meta.db_table)))
-            row = cursor.fetchone()
-            digests[model._meta.label] = str(row[0] if row else "")
-    return digests
+        cursor.execute(sql.SQL(" UNION ALL ").join(parts))
+        return dict(cursor.fetchall())
 
 
 def secrets_of(world: World, snapshot: dict[str, list[dict[str, Any]]]) -> set[str]:
@@ -93,11 +90,11 @@ def test_every_route_is_public_or_registered() -> None:
 
 
 @pytest.mark.parametrize(("method", "path"), [op for op in operations() if op not in PUBLIC])
-def test_cross_tenant_access_is_impossible_for_every_role(method: str, path: str) -> None:
+def test_cross_tenant_access_is_impossible_for_every_role(worlds: tuple[World, World], method: str, path: str) -> None:
     case: Case | None = ROUTES.get((method, path))
     if case is None:
         pytest.fail(f"{method} {path} has no entry in tests/routes.py")
-    a, b = build_world("Tenant A"), build_world("Tenant B")
+    a, b = worlds
     secrets = secrets_of(a, tenant_snapshot(a.organization_id))
     before = tenant_digest(a.organization_id)
     params, body = case.params(a), case.body(a) if case.body else None

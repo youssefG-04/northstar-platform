@@ -333,7 +333,9 @@ class BillingItem(TenantModel):
     version = TenantForeignKey(AgreementVersion, on_delete=models.CASCADE, related_name="billing")
     due_date = models.DateField()
     description = models.CharField(max_length=300)
-    amount_minor = models.BigIntegerField()
+    amount_minor = models.BigIntegerField()  # including tax: a fixed agreement's items add up to its total
+    # What billed it (S1.7). Later versions of the agreement copy it with the item, so it is never billed twice.
+    billed_ref = models.UUIDField(null=True, blank=True)
 
     class Meta(TenantModel.Meta):
         constraints: ClassVar[list[Any]] = [

@@ -1262,6 +1262,25 @@
         "title": "BillingSchema",
         "type": "object"
       },
+      "BillingSettingsSchema": {
+        "properties": {
+          "approval_threshold_minor": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Threshold Minor"
+          }
+        },
+        "title": "BillingSettingsSchema",
+        "type": "object"
+      },
       "BindIn": {
         "properties": {
           "organization_id": {
@@ -4586,6 +4605,79 @@
         "title": "FinishIn",
         "type": "object"
       },
+      "FxRateIn": {
+        "properties": {
+          "base_currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "source": {
+            "maxLength": 120,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": ["currency", "base_currency", "rate", "date", "source"],
+        "title": "FxRateIn",
+        "type": "object"
+      },
+      "FxRateOut": {
+        "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": ["id", "currency", "base_currency", "rate", "date", "source"],
+        "title": "FxRateOut",
+        "type": "object"
+      },
       "GrantOut": {
         "properties": {
           "request_id": {
@@ -4862,6 +4954,677 @@
         },
         "required": ["id", "expires_at"],
         "title": "InvitationOut",
+        "type": "object"
+      },
+      "InvoiceIn": {
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          }
+        },
+        "required": ["agreement_id"],
+        "title": "InvoiceIn",
+        "type": "object"
+      },
+      "InvoiceIssueIn": {
+        "properties": {
+          "today": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today"
+          }
+        },
+        "title": "InvoiceIssueIn",
+        "type": "object"
+      },
+      "InvoiceLineIn": {
+        "properties": {
+          "description_ar": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description En",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Quantity"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Reason",
+            "type": "string"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "unit": {
+            "default": "item",
+            "enum": ["hour", "day", "deliverable", "month", "item"],
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "default": 0,
+            "maximum": 10000000000000,
+            "minimum": 0,
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "title": "InvoiceLineIn",
+        "type": "object"
+      },
+      "InvoiceLineOut": {
+        "properties": {
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["schedule", "retainer", "overage", "time", "manual"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "net_minor": {
+            "title": "Net Minor",
+            "type": "integer"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "tax_bp": {
+            "title": "Tax Bp",
+            "type": "integer"
+          },
+          "tax_code_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Code Id"
+          },
+          "tax_included": {
+            "title": "Tax Included",
+            "type": "boolean"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price_minor": {
+            "title": "Unit Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "project_id",
+          "project_name",
+          "period_start",
+          "period_end",
+          "reason",
+          "description_en",
+          "description_ar",
+          "unit",
+          "quantity",
+          "unit_price_minor",
+          "tax_included",
+          "tax_code_id",
+          "tax_bp",
+          "net_minor",
+          "tax_minor",
+          "total_minor"
+        ],
+        "title": "InvoiceLineOut",
+        "type": "object"
+      },
+      "InvoiceOut": {
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "agreement_name": {
+            "title": "Agreement Name",
+            "type": "string"
+          },
+          "agreement_number": {
+            "title": "Agreement Number",
+            "type": "string"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "approved_by_name": {
+            "title": "Approved By Name",
+            "type": "string"
+          },
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "base_total_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Total Minor"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_issue": {
+            "title": "Can Issue",
+            "type": "boolean"
+          },
+          "can_request_approval": {
+            "title": "Can Request Approval",
+            "type": "boolean"
+          },
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "company_name_ar": {
+            "title": "Company Name Ar",
+            "type": "string"
+          },
+          "company_name_en": {
+            "title": "Company Name En",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "edited_by_name": {
+            "title": "Edited By Name",
+            "type": "string"
+          },
+          "entity_name_ar": {
+            "title": "Entity Name Ar",
+            "type": "string"
+          },
+          "entity_name_en": {
+            "title": "Entity Name En",
+            "type": "string"
+          },
+          "fx_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Date"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
+          "fx_source": {
+            "title": "Fx Source",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issued_by_name": {
+            "title": "Issued By Name",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "enum": ["no_lines", "missing_tax_code", "no_fx_rate"],
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "needs_second_person": {
+            "title": "Needs Second Person",
+            "type": "boolean"
+          },
+          "net_minor": {
+            "title": "Net Minor",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "payment_terms_days": {
+            "title": "Payment Terms Days",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["draft", "issued", "void"],
+            "title": "Status",
+            "type": "string"
+          },
+          "tax_minor": {
+            "title": "Tax Minor",
+            "type": "integer"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "run_id",
+          "company_id",
+          "company_name_en",
+          "company_name_ar",
+          "agreement_id",
+          "agreement_number",
+          "agreement_name",
+          "currency",
+          "total_minor",
+          "issue_date",
+          "due_date",
+          "issues",
+          "needs_second_person",
+          "version",
+          "legal_entity_id",
+          "entity_name_en",
+          "entity_name_ar",
+          "payment_terms_days",
+          "net_minor",
+          "tax_minor",
+          "base_currency",
+          "base_total_minor",
+          "fx_rate",
+          "fx_source",
+          "fx_date",
+          "edited_by_name",
+          "approved_by_name",
+          "issued_by_name",
+          "sent_to",
+          "lines",
+          "approval_id",
+          "can_edit",
+          "can_issue",
+          "can_request_approval"
+        ],
+        "title": "InvoiceOut",
+        "type": "object"
+      },
+      "InvoicePatch": {
+        "properties": {
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InvoiceLineIn"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          }
+        },
+        "title": "InvoicePatch",
+        "type": "object"
+      },
+      "InvoiceRowOut": {
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "agreement_name": {
+            "title": "Agreement Name",
+            "type": "string"
+          },
+          "agreement_number": {
+            "title": "Agreement Number",
+            "type": "string"
+          },
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "company_name_ar": {
+            "title": "Company Name Ar",
+            "type": "string"
+          },
+          "company_name_en": {
+            "title": "Company Name En",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issues": {
+            "items": {
+              "enum": ["no_lines", "missing_tax_code", "no_fx_rate"],
+              "type": "string"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "needs_second_person": {
+            "title": "Needs Second Person",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "enum": ["draft", "issued", "void"],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "run_id",
+          "company_id",
+          "company_name_en",
+          "company_name_ar",
+          "agreement_id",
+          "agreement_number",
+          "agreement_name",
+          "currency",
+          "total_minor",
+          "issue_date",
+          "due_date",
+          "issues",
+          "needs_second_person",
+          "version"
+        ],
+        "title": "InvoiceRowOut",
+        "type": "object"
+      },
+      "InvoiceSendIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "enum": ["en", "ar"],
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": ["email"],
+        "title": "InvoiceSendIn",
         "type": "object"
       },
       "JobRoleIn": {
@@ -9323,6 +10086,206 @@
         },
         "required": ["row", "field", "code"],
         "title": "RowError",
+        "type": "object"
+      },
+      "RunExceptionOut": {
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "agreement_name": {
+            "title": "Agreement Name",
+            "type": "string"
+          },
+          "agreement_number": {
+            "title": "Agreement Number",
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "unapproved_time",
+              "time_without_rate",
+              "currency_mismatch",
+              "overage_without_terms",
+              "closed_agreement"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "company_name_ar": {
+            "title": "Company Name Ar",
+            "type": "string"
+          },
+          "company_name_en": {
+            "title": "Company Name En",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "agreement_id",
+          "agreement_number",
+          "agreement_name",
+          "company_name_en",
+          "company_name_ar",
+          "minutes",
+          "currency"
+        ],
+        "title": "RunExceptionOut",
+        "type": "object"
+      },
+      "RunIn": {
+        "properties": {
+          "company_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Company Ids",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "enum": ["fixed", "tm", "retainer"],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Kinds",
+            "type": "array"
+          },
+          "legal_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Entity Id"
+          },
+          "through": {
+            "format": "date",
+            "title": "Through",
+            "type": "string"
+          }
+        },
+        "required": ["through"],
+        "title": "RunIn",
+        "type": "object"
+      },
+      "RunOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "drafts": {
+            "title": "Drafts",
+            "type": "integer"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/RunExceptionOut"
+            },
+            "title": "Exceptions",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invoices": {
+            "title": "Invoices",
+            "type": "integer"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceRowOut"
+            },
+            "title": "Proposals",
+            "type": "array"
+          },
+          "through": {
+            "format": "date",
+            "title": "Through",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "legal_entity_id",
+          "through",
+          "created_at",
+          "created_by_name",
+          "drafts",
+          "invoices",
+          "exceptions",
+          "proposals"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
+      "RunRowOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "drafts": {
+            "title": "Drafts",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invoices": {
+            "title": "Invoices",
+            "type": "integer"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "through": {
+            "format": "date",
+            "title": "Through",
+            "type": "string"
+          }
+        },
+        "required": ["id", "legal_entity_id", "through", "created_at", "created_by_name", "drafts", "invoices"],
+        "title": "RunRowOut",
         "type": "object"
       },
       "ScheduleRoleOut": {
@@ -16249,6 +17212,80 @@
         "tags": ["files"]
       }
     },
+    "/api/v1/finance/fx-rates": {
+      "get": {
+        "operationId": "contexts_finance_api_routes_list_fx_rates",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Currency",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FxRateOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Fx Rates",
+        "tags": ["finance"]
+      },
+      "post": {
+        "description": "Rates are added, never changed: a correction is a new rate for the same day.",
+        "operationId": "contexts_finance_api_routes_add_fx_rate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxRateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxRateOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Add Fx Rate",
+        "tags": ["finance"]
+      }
+    },
     "/api/v1/finance/legal-entities": {
       "get": {
         "operationId": "contexts_finance_api_routes_list_entities",
@@ -16571,6 +17608,649 @@
         ],
         "summary": "Accept Invitation",
         "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/invoice-runs": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_list_runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunRowOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Runs",
+        "tags": ["billing"]
+      },
+      "post": {
+        "description": "Draft an invoice for every agreement with something due and not billed yet (FR-FIN-02).",
+        "operationId": "contexts_billing_api_routes_start_run",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Start Run",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoice-runs/{run_id}": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_get_run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Run",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_list_invoices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter[status]",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": ["", "draft", "issued", "void"],
+              "title": "Filter[Status]",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[company]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Company]"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvoiceRowOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Invoices",
+        "tags": ["billing"]
+      },
+      "post": {
+        "description": "An empty draft for an approved agreement, to bill something by hand.",
+        "operationId": "contexts_billing_api_routes_create_invoice",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Invoice",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/settings": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_get_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSettingsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Settings",
+        "tags": ["billing"]
+      },
+      "put": {
+        "description": "SOD-5: from which amount an invoice needs a second person (in the company's currency; none: never).",
+        "operationId": "contexts_billing_api_routes_put_settings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingSettingsSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSettingsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Put Settings",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_get_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Invoice",
+        "tags": ["billing"]
+      },
+      "patch": {
+        "description": "Set a draft's lines and terms. Issued invoices never change (L-13).",
+        "operationId": "contexts_billing_api_routes_update_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoicePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Invoice",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}/issue": {
+      "post": {
+        "description": "Number and freeze the invoice (L-13, N-5). Repeating the request with the same Idempotency-Key is safe.",
+        "operationId": "contexts_billing_api_routes_issue_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceIssueIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Issue Invoice",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}/pdf": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_invoice_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": ["en", "ar"],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Invoice Pdf",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}/request-approval": {
+      "post": {
+        "description": "SOD-5: ask someone else to approve a large invoice one prepared oneself.",
+        "operationId": "contexts_billing_api_routes_request_approval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Request Approval",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}/send": {
+      "post": {
+        "description": "E-mail the client a link to the invoice.",
+        "operationId": "contexts_billing_api_routes_send_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Send Invoice",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}/void-draft": {
+      "post": {
+        "description": "Discard a draft. What it billed can be billed again.",
+        "operationId": "contexts_billing_api_routes_void_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Void Draft",
+        "tags": ["billing"]
       }
     },
     "/api/v1/leads": {
@@ -20970,6 +22650,49 @@
         },
         "summary": "Decision Pdf",
         "tags": ["commercial"]
+      }
+    },
+    "/api/v1/public/invoices/{token}": {
+      "get": {
+        "description": "The client's link from the e-mail. The token is the only credential.",
+        "operationId": "contexts_billing_api_routes_public_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": ["en", "ar"],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Public Invoice",
+        "tags": ["billing"]
       }
     },
     "/api/v1/role-templates": {

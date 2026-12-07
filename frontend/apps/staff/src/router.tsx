@@ -148,6 +148,21 @@ const agreement = createRoute({
   path: '/agreements/$agreementId',
   component: lazyRouteComponent(() => import('./pages/commercial/agreements'), 'AgreementPage'),
 });
+const invoices = createRoute({
+  getParentRoute: () => app,
+  path: '/invoices',
+  component: lazyRouteComponent(() => import('./pages/billing/index'), 'InvoicesPage'),
+});
+const invoice = createRoute({
+  getParentRoute: () => app,
+  path: '/invoices/$invoiceId',
+  component: lazyRouteComponent(() => import('./pages/billing/invoice'), 'InvoicePage'),
+});
+const invoiceRun = createRoute({
+  getParentRoute: () => app,
+  path: '/invoice-runs/$runId',
+  component: lazyRouteComponent(() => import('./pages/billing/run'), 'InvoiceRunPage'),
+});
 const commercialSettings = createRoute({
   getParentRoute: () => app,
   path: '/settings/commercial',
@@ -287,6 +302,9 @@ const routeTree = root.addChildren([
     proposal,
     agreements,
     agreement,
+    invoices,
+    invoice,
+    invoiceRun,
     projects,
     project,
     tasks,

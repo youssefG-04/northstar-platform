@@ -34,6 +34,7 @@ from kernel.tenancy import tenant_context
 PASSWORD = "Nile-sunrise-2027!"  # noqa: S105 - fixed development-only credential for the e2e database
 TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # noqa: S105 - development-only
 HR_TOTP_SECRET = "NBZCA3LBNZQWOZLSEBSTEZJAN5XGY6JB"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta HR)
+FINANCE_TOTP_SECRET = "MFXGI33ON5XGKIDJNZ2WOZLTEBSTEZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta finance)
 ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta Studio admin)
 
 
@@ -498,6 +499,79 @@ def seed_delta_time(organization_id: Any, owner: Membership, pm: Membership, rep
         tasks.set_status(actor, task.id, "in_progress", lock=task.version)
 
 
+def _agreement(
+    actor: Any, client_id: uuid.UUID, name: str, kind: str, terms: dict[str, Any], total_minor: int
+) -> uuid.UUID:
+    """An approved agreement from a won deal (approval needs a second person, so it is set here)."""
+    from contexts.commercial.application import agreements
+    from contexts.commercial.models import Agreement, AgreementVersion
+    from kernel import clock
+
+    deal = crm_opportunities.create_opportunity(
+        actor, {"name": name, "currency": "EGP", "value_minor": total_minor}, company_id=client_id
+    )
+    made = agreements.from_opportunity(actor, deal.id, kind=kind, confirm_won=True)
+    agreements.update_draft(actor, made.id, terms, lock=made.lock)
+    Agreement.objects.filter(id=made.id).update(status="active")
+    AgreementVersion.objects.filter(agreement_id=made.id).update(status="approved", approved_at=clock.now())
+    return made.id
+
+
+def _terms(vat: Any, name: str, price_minor: int, **terms: Any) -> dict[str, Any]:
+    line = {"description_en": name, "unit": "hour", "quantity": "10", "unit_price_minor": price_minor,
+            "tax_code_id": str(vat)}  # fmt: skip
+    return {"lines": [line], **terms}
+
+
+def seed_billing(organization_id: Any, owner: Membership, editor: Membership, client_id: Any) -> None:
+    """Nile Creative (baselines): the November invoice run for Nile Foods. The retainer is issued, the first instalment
+    of a film is still a draft, and time on an hourly agreement waits for approval."""
+    from datetime import UTC, date, datetime
+
+    from contexts.billing.application import invoices, runs
+    from contexts.delivery.application import projects, tasks
+    from contexts.finance.application import setup as finance
+    from contexts.resourcing.application import time
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 9, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        vat, entity = finance.list_tax_codes()[0].id, finance.active_entity(None).id
+        _agreement(actor, client_id, "Social media retainer", "retainer", _terms(
+            vat, "Design hours", 40_000, start_date="2026-11-01", retainer_fee_minor=4_500_000,
+        ), 4_500_000)  # fmt: skip
+        film = [{"due_date": day, "description": text, "amount_minor": 5_700_000}
+                for day, text in (("2026-11-30", "On signature"), ("2027-01-31", "On delivery"))]  # fmt: skip
+        _agreement(actor, client_id, "Factory film", "fixed", _terms(vat, "Film", 1_000_000, billing=film), 11_400_000)
+        hourly = _agreement(actor, client_id, "Website care", "tm", _terms(vat, "Care hours", 60_000), 600_000)
+        project = projects.create_project(actor, {
+            "name": "Website care", "company_id": str(client_id), "agreement_id": str(hourly), "billable": True,
+            "start_date": "2026-11-15",
+        })  # fmt: skip
+        projects.add_member(actor, project.id, editor.id, "Support")
+        task = tasks.create_task(actor, {
+            "project_id": str(project.id), "title": "Update product pages", "assignee_id": str(editor.id),
+        })  # fmt: skip
+        time.log_time(actor, task_id=task.id, day=date(2026, 11, 18), minutes=150, billable=True)
+        run = runs.start(actor, legal_entity_id=entity, through=date(2026, 11, 30), kinds=[], company_ids=[])
+        retainer = next(i for i in run.proposals if i.agreement_name == "Social media retainer")
+        invoices.issue(actor, retainer.id, day=date(2026, 11, 19), lock=retainer.version)
+
+
+def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
+    """Delta Studio: an agreement of a new client with an instalment due today (the invoicing journey)."""
+    from contexts.finance.application import setup as finance
+    from kernel import clock
+
+    with tenant_context(organization_id):
+        actor = load_actor(owner, mfa_enabled=True)
+        client = companies.create_company(actor, {"name_en": "Cedar Bank", "name_ar": "بنك الأرز"})
+        today = clock.now().date().isoformat()
+        billing = [{"due_date": today, "description": "Launch instalment", "amount_minor": 1_140_000}]
+        terms = _terms(finance.list_tax_codes()[0].id, "Launch", 100_000, billing=billing)
+        _agreement(actor, client.id, "Cedar launch", "fixed", terms, 1_140_000)
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e database (development only)."
 
@@ -560,9 +634,14 @@ class Command(BaseCommand):
         seed_delivery(nile.id, nile_owner, colleagues, crm["Nile Foods"])
         seed_time(nile.id, colleagues[9])
         seed_schedule(nile.id, nile_owner, colleagues[9], colleagues[8])
+        seed_billing(nile.id, nile_owner, colleagues[7], crm["Nile Foods"])
         seed_delta_delivery(delta.id, delta_owner)
         delta_pm = member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects
         seed_delta_time(delta.id, delta_owner, delta_pm, delta_rep)
+        seed_delta_billing(delta.id, delta_owner)
+        delta_finance = identity("finance@e2e.test")
+        TOTP.activate(delta_finance, FINANCE_TOTP_SECRET)
+        member(delta.id, delta_finance, "finance_manager")  # runs and issues invoices in tests
         with tenant_context(delta.id):  # Delta HR is the rep's line manager: the first step of the rep's leave chain
             from contexts.people.application.profiles import ensure_profiles
             from contexts.people.models import EmployeeProfile
@@ -578,6 +657,7 @@ class Command(BaseCommand):
             "admin": {"email": "admin@e2e.test", "totp_secret": ADMIN_TOTP_SECRET},
             "hr": {"email": "hr@e2e.test", "totp_secret": HR_TOTP_SECRET},
             "pm": {"email": "pm@e2e.test"},
+            "finance": {"email": "finance@e2e.test", "totp_secret": FINANCE_TOTP_SECRET},
             "people": {"delta_rep": str(delta_rep.id), "nile_designer": str(colleagues[9].id)},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
             "companies": {"nile_foods": crm["Nile Foods"]},

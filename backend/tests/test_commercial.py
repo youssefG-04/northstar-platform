@@ -377,7 +377,7 @@ def test_change_order_creates_a_new_version_after_client_approval_and_keeps_hist
     assert v1["total_minor"] == before["versions"][0]["total_minor"]
     assert v2["lines"][0]["quantity"] == "12.500"  # 10 + 2.5 hours
     assert v2["billing"][-1] == {"due_date": "2027-03-01", "description": f"{co['number']}: {co['title']}",
-                                 "amount_minor": 375_000}  # fmt: skip
+                                 "amount_minor": 427_500}  # with its 14% VAT, as every item  # fmt: skip
     twice = send(owner, "POST", f"/api/v1/change-orders/{co['id']}/apply", lock=co["lock"] + 1)
     assert problem_code(twice) == "state.invalid_transition"
 

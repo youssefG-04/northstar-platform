@@ -562,6 +562,8 @@ def reopen(actor: Actor, timesheet_id: uuid.UUID, *, reason: str, lock: int | No
             sheet.status = transition(sheet.status, "reopen")
         except RuleError:
             raise Problem("state.invalid_transition", "Only an approved week can be reopened.") from None
+        if TimeEntry.objects.filter(timesheet=sheet, billed_ref__isnull=False).exists():
+            raise invalid(("reason", "time_invoiced"))  # invoiced time keeps the hours the client was billed for
         sheet.reopen_reason, sheet.decided_at, sheet.decided_by_id, sheet.submitted_at = cleaned, None, None, None
         sheet.version += 1
         sheet.save()

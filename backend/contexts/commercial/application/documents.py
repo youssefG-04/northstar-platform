@@ -6,6 +6,7 @@ from typing import Any
 
 from django.template.loader import render_to_string
 
+from contexts.finance.application.fx import minor_digits
 from contexts.iam.policy import Actor
 from kernel.pdf import render
 
@@ -15,7 +16,6 @@ from .agreements import get_change_order
 from .proposals import get_proposal
 
 ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
-MINOR_DIGITS = {"BHD": 3, "IQD": 3, "JOD": 3, "KWD": 3, "LYD": 3, "OMR": 3, "TND": 3, "JPY": 0, "KRW": 0}
 LABELS = {
     "en": {"proposal": "Proposal", "change_order": "Change order", "version": "version", "client": "Client",
            "date": "Date", "valid": "Valid until", "service": "Service", "qty": "Quantity", "price": "Unit price",
@@ -40,7 +40,7 @@ def _pick(lang: str, en: str, ar: str) -> str:
 
 
 def money(minor: int, currency: str, lang: str) -> str:
-    digits = MINOR_DIGITS.get(currency, 2)
+    digits = minor_digits(currency)
     text = f"{Decimal(minor).scaleb(-digits):,.{digits}f}"
     if lang == "ar":
         text = text.replace(",", "٬").replace(".", "٫").translate(ARABIC_DIGITS)
@@ -57,7 +57,7 @@ def percent(bp: int, lang: str) -> str:
     return text.replace(".", "٫").translate(ARABIC_DIGITS) if lang == "ar" else text
 
 
-def _date(value: Any, lang: str) -> str:
+def day(value: Any, lang: str) -> str:
     text = value.isoformat() if value else ""
     return text.translate(ARABIC_DIGITS) if lang == "ar" else text
 
@@ -68,14 +68,19 @@ def _entity(entity: Any, lang: str) -> tuple[str, str, str]:
 
 
 def _render(kind: str, lang: str, context: dict[str, Any]) -> bytes:
+    return render_document(LABELS[lang][kind], lang, context)
+
+
+def render_document(heading: str, lang: str, context: dict[str, Any]) -> bytes:
+    """The organization's document layout, also used for invoices."""
     t = LABELS[lang]
     html = render_to_string("commercial/document.html", {
-        "lang": lang, "dir": "rtl" if lang == "ar" else "ltr", "heading": t[kind], "version_label": t["version"],
+        "lang": lang, "dir": "rtl" if lang == "ar" else "ltr", "heading": heading, "version_label": t["version"],
         "client_label": t["client"], "date_label": t["date"], "valid_label": t["valid"], "col_service": t["service"],
         "col_qty": t["qty"], "col_price": t["price"], "col_discount": t["discount"], "col_tax": t["tax"],
         "col_total": t["total"], "subtotal_label": t["subtotal"], "discount_label": t["discount"],
         "tax_line_label": t["tax_line"], "total_label": t["grand"], "page_label": t["page"],
-        "tax_label": t["tax_registration"], **context,
+        "tax_label": t["tax_registration"], "discounted": any(li["discount"] for li in context["lines"]), **context,
     })  # fmt: skip
     return render(html)
 
@@ -92,7 +97,7 @@ def proposal_pdf(p: Proposal) -> bytes:
         "number": f"{p.number}", "version": number(p.version, lang), "entity_name": name, "entity_address": address,
         "tax_registration": registration,
         "client": _pick(lang, p.company.name_en, p.company.name_ar),
-        "issue_date": _date(p.issue_date, lang), "valid_until": _date(p.valid_until, lang), "title": p.title,
+        "issue_date": day(p.issue_date, lang), "valid_until": day(p.valid_until, lang), "title": p.title,
         "lines": [{
             "description": _pick(lang, li.description_en, li.description_ar),
             "quantity": number(li.quantity, lang), "unit": UNIT_LABELS[lang].get(li.unit, ""),
@@ -128,7 +133,7 @@ def change_order_pdf(co: ChangeOrder, lang: str) -> bytes:
         "number": co.number, "version": number(co.base_version + 1, lang), "entity_name": name,
         "entity_address": address, "tax_registration": registration,
         "client": (company.name_ar or company.name_en) if lang == "ar" else (company.name_en or company.name_ar),
-        "issue_date": _date(co.created_at.date(), lang), "valid_until": None, "title": co.title, "lines": rows,
+        "issue_date": day(co.created_at.date(), lang), "valid_until": None, "title": co.title, "lines": rows,
         "subtotal": money(co.delta_total_minor, agreement.currency, lang), "discount": "", "taxes": [],
         "total": money(co.delta_total_minor, agreement.currency, lang), "payment_terms": "", "terms": co.reason,
     })  # fmt: skip

@@ -26,17 +26,17 @@ td { border-bottom: 1px solid #e2e2dc; padding: 1.5mm; vertical-align: top; }
 </head>
 <body>
 <header>
-  <div><h1>{{ heading }}</h1><div class="muted"><span class="code">{{ number }}</span> · {{ version_label }} {{ version }}</div></div>
+  <div><h1>{{ heading }}</h1><div class="muted"><span class="code">{{ number }}</span>{% if version %} · {{ version_label }} {{ version }}{% endif %}</div></div>
   <div style="text-align: end"><strong>{{ entity_name }}</strong><br><span class="muted">{{ entity_address }}</span>{% if tax_registration %}<br><span class="muted">{{ tax_label }}: <span class="code">{{ tax_registration }}</span></span>{% endif %}</div>
 </header>
-<p><strong>{{ client_label }}:</strong> <bdi>{{ client }}</bdi><br>
+<p><strong>{{ client_label }}:</strong> <bdi>{{ client }}</bdi>{% if client_tax_id %} · {{ tax_label }}: <span class="code">{{ client_tax_id }}</span>{% endif %}<br>
 <strong>{{ date_label }}:</strong> {{ issue_date }}{% if valid_until %} — <strong>{{ valid_label }}:</strong> {{ valid_until }}{% endif %}</p>
 <p><strong><bdi>{{ title }}</bdi></strong></p>
 <table>
-  <thead><tr><th>{{ col_service }}</th><th class="num">{{ col_qty }}</th><th class="num">{{ col_price }}</th><th class="num">{{ col_discount }}</th><th class="num">{{ col_tax }}</th><th class="num">{{ col_total }}</th></tr></thead>
+  <thead><tr><th>{{ col_service }}</th><th class="num">{{ col_qty }}</th><th class="num">{{ col_price }}</th>{% if discounted %}<th class="num">{{ col_discount }}</th>{% endif %}<th class="num">{{ col_tax }}</th><th class="num">{{ col_total }}</th></tr></thead>
   <tbody>
   {% for line in lines %}
-    <tr><td><bdi>{{ line.description }}</bdi></td><td class="num">{{ line.quantity }} {{ line.unit }}</td><td class="num">{{ line.price }}</td><td class="num">{{ line.discount }}</td><td class="num">{{ line.tax }}</td><td class="num">{{ line.total }}</td></tr>
+    <tr><td><bdi>{{ line.description }}</bdi></td><td class="num">{{ line.quantity }} {{ line.unit }}</td><td class="num">{{ line.price }}</td>{% if discounted %}<td class="num">{{ line.discount }}</td>{% endif %}<td class="num">{{ line.tax }}</td><td class="num">{{ line.total }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

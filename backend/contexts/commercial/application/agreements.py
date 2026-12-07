@@ -735,6 +735,19 @@ def record_change_decision(co: ChangeOrder, *, accepted: bool, name: str) -> Non
     audit.record(f"commercial.change_order.{co.status}", "change_order", co.id, {"by": co.decided_by_name})
 
 
+def _reduce(items: list[BillingItem], amount: int) -> list[BillingItem]:
+    """A smaller fixed fee shortens its schedule from the end. What was already invoiced is corrected by a credit
+    note first."""
+    for item in reversed(items):
+        if item.billed_ref is None:
+            cut = min(amount, item.amount_minor)
+            item.amount_minor -= cut
+            amount -= cut
+    if amount:
+        raise invalid(("lines", "already_invoiced"))
+    return [i for i in items if i.amount_minor or i.billed_ref]
+
+
 def apply_change_order(actor: Actor, change_order_id: uuid.UUID, *, lock: int | None) -> AgreementView:
     """Applying creates a new agreement version from the current one plus the change (SOD-5); history is kept."""
     co = _co_locked(actor, change_order_id, lock=lock)
@@ -791,12 +804,15 @@ def apply_change_order(actor: Actor, change_order_id: uuid.UUID, *, lock: int | 
         doc.total_minor,
     )
     new.save()
-    items = [BillingItem(version=new, due_date=b.due_date, description=b.description, amount_minor=b.amount_minor)
-             for b in base.billing.all()]  # fmt: skip
-    if co.delta_total_minor > 0 and a.kind in ("fixed", "retainer"):
+    items = [BillingItem(version=new, due_date=b.due_date, description=b.description, amount_minor=b.amount_minor,
+                         billed_ref=b.billed_ref) for b in base.billing.order_by("due_date", "id")]  # fmt: skip
+    # Billing items include tax, so a change is billed as what it does to the agreement's total.
+    extra = new.total_minor - base.total_minor
+    if extra > 0 and a.kind in ("fixed", "retainer"):
         items.append(BillingItem(version=new, due_date=co.billing_date or clock.now().date(),
-                                 description=f"{co.number}: {co.title}"[:300],
-                                 amount_minor=co.delta_total_minor))  # fmt: skip
+                                 description=f"{co.number}: {co.title}"[:300], amount_minor=extra))  # fmt: skip
+    elif extra < 0 and a.kind == "fixed":
+        items = _reduce(items, -extra)
     BillingItem.objects.bulk_create(items)
     base.status = "superseded"
     base.save(update_fields=["status"])

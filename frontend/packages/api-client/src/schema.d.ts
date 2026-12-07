@@ -1297,6 +1297,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/fx-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Fx Rates */
+        get: operations["contexts_finance_api_routes_list_fx_rates"];
+        put?: never;
+        /**
+         * Add Fx Rate
+         * @description Rates are added, never changed: a correction is a new rate for the same day.
+         */
+        post: operations["contexts_finance_api_routes_add_fx_rate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/legal-entities": {
         parameters: {
             query?: never;
@@ -1412,6 +1433,204 @@ export interface paths {
         put?: never;
         /** Accept Invitation */
         post: operations["contexts_iam_api_accept_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoice-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["contexts_billing_api_routes_list_runs"];
+        put?: never;
+        /**
+         * Start Run
+         * @description Draft an invoice for every agreement with something due and not billed yet (FR-FIN-02).
+         */
+        post: operations["contexts_billing_api_routes_start_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoice-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["contexts_billing_api_routes_get_run"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invoices */
+        get: operations["contexts_billing_api_routes_list_invoices"];
+        put?: never;
+        /**
+         * Create Invoice
+         * @description An empty draft for an approved agreement, to bill something by hand.
+         */
+        post: operations["contexts_billing_api_routes_create_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["contexts_billing_api_routes_get_settings"];
+        /**
+         * Put Settings
+         * @description SOD-5: from which amount an invoice needs a second person (in the company's currency; none: never).
+         */
+        put: operations["contexts_billing_api_routes_put_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Invoice */
+        get: operations["contexts_billing_api_routes_get_invoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Invoice
+         * @description Set a draft's lines and terms. Issued invoices never change (L-13).
+         */
+        patch: operations["contexts_billing_api_routes_update_invoice"];
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Invoice
+         * @description Number and freeze the invoice (L-13, N-5). Repeating the request with the same Idempotency-Key is safe.
+         */
+        post: operations["contexts_billing_api_routes_issue_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoice Pdf */
+        get: operations["contexts_billing_api_routes_invoice_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/request-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Approval
+         * @description SOD-5: ask someone else to approve a large invoice one prepared oneself.
+         */
+        post: operations["contexts_billing_api_routes_request_approval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Invoice
+         * @description E-mail the client a link to the invoice.
+         */
+        post: operations["contexts_billing_api_routes_send_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/void-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void Draft
+         * @description Discard a draft. What it billed can be billed again.
+         */
+        post: operations["contexts_billing_api_routes_void_draft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2815,6 +3034,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/invoices/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Invoice
+         * @description The client's link from the e-mail. The token is the only credential.
+         */
+        get: operations["contexts_billing_api_routes_public_invoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/role-templates": {
         parameters: {
             query?: never;
@@ -3669,6 +3908,11 @@ export interface components {
              * Format: date
              */
             due_date: string;
+        };
+        /** BillingSettingsSchema */
+        BillingSettingsSchema: {
+            /** Approval Threshold Minor */
+            approval_threshold_minor?: number | null;
         };
         /** BindIn */
         BindIn: {
@@ -5100,6 +5344,43 @@ export interface components {
              */
             status?: "done" | "cancelled";
         };
+        /** FxRateIn */
+        FxRateIn: {
+            /** Base Currency */
+            base_currency: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Rate */
+            rate: number | string;
+            /** Source */
+            source: string;
+        };
+        /** FxRateOut */
+        FxRateOut: {
+            /** Base Currency */
+            base_currency: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rate */
+            rate: string;
+            /** Source */
+            source: string;
+        };
         /** GrantOut */
         GrantOut: {
             /** Request Id */
@@ -5245,6 +5526,261 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** InvoiceIn */
+        InvoiceIn: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+        };
+        /** InvoiceIssueIn */
+        InvoiceIssueIn: {
+            /** Today */
+            today?: string | null;
+        };
+        /** InvoiceLineIn */
+        InvoiceLineIn: {
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar?: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en?: string;
+            /** Id */
+            id?: string | null;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity?: number | string;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /** Tax Code Id */
+            tax_code_id?: string | null;
+            /**
+             * Unit
+             * @default item
+             * @enum {string}
+             */
+            unit?: "hour" | "day" | "deliverable" | "month" | "item";
+            /**
+             * Unit Price Minor
+             * @default 0
+             */
+            unit_price_minor?: number;
+        };
+        /** InvoiceLineOut */
+        InvoiceLineOut: {
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "schedule" | "retainer" | "overage" | "time" | "manual";
+            /** Net Minor */
+            net_minor: number;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Project Name */
+            project_name: string;
+            /** Quantity */
+            quantity: string;
+            /** Reason */
+            reason: string;
+            /** Tax Bp */
+            tax_bp: number;
+            /** Tax Code Id */
+            tax_code_id: string | null;
+            /** Tax Included */
+            tax_included: boolean;
+            /** Tax Minor */
+            tax_minor: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Unit */
+            unit: string;
+            /** Unit Price Minor */
+            unit_price_minor: number;
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Agreement Name */
+            agreement_name: string;
+            /** Agreement Number */
+            agreement_number: string;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Approved By Name */
+            approved_by_name: string;
+            /** Base Currency */
+            base_currency: string;
+            /** Base Total Minor */
+            base_total_minor: number | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Issue */
+            can_issue: boolean;
+            /** Can Request Approval */
+            can_request_approval: boolean;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Edited By Name */
+            edited_by_name: string;
+            /** Entity Name Ar */
+            entity_name_ar: string;
+            /** Entity Name En */
+            entity_name_en: string;
+            /** Fx Date */
+            fx_date: string | null;
+            /** Fx Rate */
+            fx_rate: string | null;
+            /** Fx Source */
+            fx_source: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issue Date */
+            issue_date: string | null;
+            /** Issued By Name */
+            issued_by_name: string;
+            /** Issues */
+            issues: ("no_lines" | "missing_tax_code" | "no_fx_rate")[];
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineOut"][];
+            /** Needs Second Person */
+            needs_second_person: boolean;
+            /** Net Minor */
+            net_minor: number;
+            /** Number */
+            number: string;
+            /** Payment Terms Days */
+            payment_terms_days: number;
+            /** Run Id */
+            run_id: string | null;
+            /** Sent To */
+            sent_to: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "issued" | "void";
+            /** Tax Minor */
+            tax_minor: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Version */
+            version: number;
+        };
+        /** InvoicePatch */
+        InvoicePatch: {
+            /** Lines */
+            lines?: components["schemas"]["InvoiceLineIn"][] | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+        };
+        /** InvoiceRowOut */
+        InvoiceRowOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Agreement Name */
+            agreement_name: string;
+            /** Agreement Number */
+            agreement_number: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /** Due Date */
+            due_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issue Date */
+            issue_date: string | null;
+            /** Issues */
+            issues: ("no_lines" | "missing_tax_code" | "no_fx_rate")[];
+            /** Needs Second Person */
+            needs_second_person: boolean;
+            /** Number */
+            number: string;
+            /** Run Id */
+            run_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "issued" | "void";
+            /** Total Minor */
+            total_minor: number;
+            /** Version */
+            version: number;
+        };
+        /** InvoiceSendIn */
+        InvoiceSendIn: {
+            /** Email */
+            email: string;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "ar";
         };
         /** JobRoleIn */
         JobRoleIn: {
@@ -6993,6 +7529,107 @@ export interface components {
             field: string;
             /** Row */
             row: number;
+        };
+        /** RunExceptionOut */
+        RunExceptionOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Agreement Name */
+            agreement_name: string;
+            /** Agreement Number */
+            agreement_number: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "unapproved_time" | "time_without_rate" | "currency_mismatch" | "overage_without_terms" | "closed_agreement";
+            /** Company Name Ar */
+            company_name_ar: string;
+            /** Company Name En */
+            company_name_en: string;
+            /** Currency */
+            currency: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** RunIn */
+        RunIn: {
+            /** Company Ids */
+            company_ids?: string[];
+            /** Kinds */
+            kinds?: ("fixed" | "tm" | "retainer")[];
+            /** Legal Entity Id */
+            legal_entity_id?: string | null;
+            /**
+             * Through
+             * Format: date
+             */
+            through: string;
+        };
+        /** RunOut */
+        RunOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Drafts */
+            drafts: number;
+            /** Exceptions */
+            exceptions: components["schemas"]["RunExceptionOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invoices */
+            invoices: number;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Proposals */
+            proposals: components["schemas"]["InvoiceRowOut"][];
+            /**
+             * Through
+             * Format: date
+             */
+            through: string;
+        };
+        /** RunRowOut */
+        RunRowOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Drafts */
+            drafts: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invoices */
+            invoices: number;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /**
+             * Through
+             * Format: date
+             */
+            through: string;
         };
         /** ScheduleRoleOut */
         ScheduleRoleOut: {
@@ -10446,6 +11083,52 @@ export interface operations {
             };
         };
     };
+    contexts_finance_api_routes_list_fx_rates: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRateOut"][];
+                };
+            };
+        };
+    };
+    contexts_finance_api_routes_add_fx_rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRateIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRateOut"];
+                };
+            };
+        };
+    };
     contexts_finance_api_routes_list_entities: {
         parameters: {
             query?: never;
@@ -10652,6 +11335,342 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationBrief"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_list_runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRowOut"][];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_start_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_get_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_list_invoices: {
+        parameters: {
+            query?: {
+                "filter[status]"?: "" | "draft" | "issued" | "void";
+                "filter[company]"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRowOut"][];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_create_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSettingsSchema"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_put_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingSettingsSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSettingsSchema"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_get_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_update_invoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoicePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_issue_invoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIssueIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_invoice_pdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ar";
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_request_approval: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_send_invoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceSendIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_void_draft: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
                 };
             };
         };
@@ -13029,6 +14048,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description PDF document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_public_invoice: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ar";
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
