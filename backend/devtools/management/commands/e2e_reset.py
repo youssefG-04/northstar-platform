@@ -35,6 +35,7 @@ PASSWORD = "Nile-sunrise-2027!"  # noqa: S105 - fixed development-only credentia
 TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # noqa: S105 - development-only
 HR_TOTP_SECRET = "NBZCA3LBNZQWOZLSEBSTEZJAN5XGY6JB"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta HR)
 FINANCE_TOTP_SECRET = "MFXGI33ON5XGKIDJNZ2WOZLTEBSTEZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta finance)
+LOTUS_TOTP_SECRET = "KRSXG5DTN5WGSZDJORSWY3DPEB2G6ZLM"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Lotus Agency owner)
 ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta Studio admin)
 
 
@@ -242,13 +243,16 @@ def seed_leave(organization_id: Any, requester: Membership) -> None:
                                     "end_date": "2026-12-07", "units": "2", "reason": "Family visit"})  # fmt: skip
 
 
+ARABIC_ENTITY_NAMES = {"Nile": "نايل كرييتف ش.ذ.م.م", "Delta": "دلتا ستوديو", "Lotus": "لوتس للإبداع ش.ذ.م.م"}
+
+
 def seed_finance_and_catalogue(actor: Any, prefix: str) -> dict[str, uuid.UUID]:
     """A legal entity with 14% VAT, two services with effort templates, and an EGP rate card."""
     from contexts.commercial.application import catalogue
     from contexts.finance.application import setup as finance
 
     entity = finance.save_entity(actor, None, {
-        "name_en": f"{prefix} Creative LLC", "name_ar": "نايل كرييتف ش.ذ.م.م" if prefix == "Nile" else "دلتا ستوديو",
+        "name_en": f"{prefix} Creative LLC", "name_ar": ARABIC_ENTITY_NAMES[prefix],
         "country": "EG", "base_currency": "EGP", "prefix": prefix[:2].upper(), "tax_registration": "123-456-789",
         "address": "12 Nile Corniche, Cairo",
     })  # fmt: skip
@@ -628,6 +632,116 @@ def seed_expenses(organization_id: Any, owner: Membership, editor: Membership) -
                 approvals.decide_subject(approver, expenses.REQUEST_TYPE, view.id, decision=decision, comment=comment)
 
 
+def client_user(organization_id: Any, email: str, name: str, company_id: Any) -> Membership:
+    """What accepting a portal invitation leaves: a client membership that belongs to one company (SOD-8). Dated on
+    the seed day, so screenshots that show when they joined stay valid."""
+    from datetime import UTC, datetime
+
+    from contexts.iam.models import Invitation
+    from contexts.portal.models import PortalUser
+    from kernel import clock
+
+    person = identity(email)
+    Identity.objects.filter(id=person.id).update(name=name)
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        owner = Membership.objects.filter(roles__template__key="owner").earliest("id")
+        membership = Membership.objects.create(identity=person, type=Membership.Type.CLIENT)
+        MembershipRole.objects.create(membership=membership, template=RoleTemplate.objects.get(key="client_user"))
+        invitation = Invitation.objects.create(
+            email=email, member_type="client", role_keys=["client_user"], invited_by=owner,
+            token_hash=uuid.uuid4().hex, expires_at=clock.now(), accepted_at=clock.now(), membership=membership,
+        )  # fmt: skip
+        PortalUser(company_id=company_id, invitation=invitation).save(force_insert=True)
+    return membership
+
+
+def seed_portal(organization_id: Any, owner: Membership) -> dict[str, str]:
+    """Lotus Agency, an agency of its own so the portal changes nobody else's screenshots. Its client Sun Hotels
+    (baselines, never changed) waits on a post and a proposal, and has invoices paid and overdue; Oasis Water (the
+    journey changes it) waits on a post. The agency has its own accent."""
+    from datetime import UTC, date, datetime
+
+    from contexts.billing.application import invoices, payments
+    from contexts.billing.models import Invoice
+    from contexts.commercial.models import Proposal
+    from contexts.delivery.application import client_reviews, deliverables, projects
+    from contexts.delivery.models import Deliverable, DeliverableVersion
+    from contexts.portal.infrastructure.models import PortalBrand
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
+        actor = load_actor(owner, mfa_enabled=True)
+        ids = seed_finance_and_catalogue(actor, "Lotus")
+        _, post = _delivery_setup(actor)
+        PortalBrand(accent="#0f766e").save(force_insert=True)
+
+        def client(en: str, ar: str) -> uuid.UUID:
+            return companies.create_company(actor, {"name_en": en, "name_ar": ar, "lifecycle": "client"}).id
+
+        sun, oasis = client("Sun Hotels", "فنادق الشمس"), client("Oasis Water", "مياه الواحة")
+
+        def waiting(company_id: uuid.UUID, project: str, title: str, caption: str, message: str) -> uuid.UUID:
+            made = projects.create_project(actor, {"name": project, "company_id": str(company_id),
+                                                   "start_date": "2026-11-15"})  # fmt: skip
+            item = deliverables.create_deliverable(actor, made.id, {
+                "deliverable_type_id": str(post.id), "title": title,
+                "values": {"caption": caption, "platform": "Instagram"},
+            })  # fmt: skip
+            # approved inside the agency (the internal review is the approvals inbox's, covered elsewhere)
+            Deliverable.objects.filter(id=item.id).update(status="approved")
+            DeliverableVersion.objects.filter(deliverable_id=item.id).update(
+                link=f"https://assets.lotus.example/{item.id.hex[:8]}", note=caption, submitted_at=clock.now(),
+                decision="approved", decided_at=clock.now(),
+            )  # fmt: skip
+            client_reviews.request_review(actor, item.id, {"number": 1, "message": message})
+            return item.id
+
+        waiting(
+            sun,
+            "Winter season",
+            "Winter offers post",
+            "Warm rooms, cold sea.",
+            "Here is the winter post. Does the caption work for you?",
+        )
+        oasis_post = waiting(
+            oasis, "Summer launch", "Summer bottle post", "Cold water, all summer.", "The summer post, as discussed."
+        )
+        client_reviews.comment(actor, oasis_post, "We kept the blue from your brand book.", client_visible=True)
+        client_reviews.comment(actor, oasis_post, "Check the rights on the stock photo before release.")
+
+        deal = crm_opportunities.create_opportunity(
+            actor, {"name": "Spring campaign", "currency": "EGP", "value_minor": 4_000_000}, company_id=sun
+        )
+        _sent_proposal(actor, deal.id, [
+            {"service_id": str(ids["design"]), "quantity": "8", "tax_code_id": str(ids["vat"])},
+            {"service_id": str(ids["video"]), "quantity": "1", "tax_code_id": str(ids["vat"]),
+             "description_ar": "فيلم قصير للربيع"},
+        ], "Spring campaign")  # fmt: skip
+        Proposal.objects.filter(opportunity_id=deal.id).update(sent_at=clock.now())
+
+        retainer = _agreement(actor, sun, "Social retainer", "fixed", _terms(ids["vat"], "Social media", 300_000),
+                              3_000_000)  # fmt: skip
+        sent = []
+        for month, paid in ((3, True), (4, False)):  # both long due: their state does not change with time
+            with clock.use_clock(clock.FrozenClock(datetime(2026, month, 2, 9, tzinfo=UTC))):
+                bill = invoices.create(actor, retainer)
+                line = {"description_en": f"Social media, {('March', 'April')[month - 3]} 2026",
+                        "description_ar": f"إدارة التواصل الاجتماعي، {('مارس', 'أبريل')[month - 3]} ٢٠٢٦",
+                        "reason": "Monthly retainer", "quantity": "1", "unit_price_minor": 1_500_000,
+                        "tax_code_id": ids["vat"]}  # fmt: skip
+                bill = invoices.update(actor, bill.id, {"lines": [line]}, lock=bill.version)
+                bill = invoices.issue(actor, bill.id, day=None, lock=bill.version)
+                sent.append(bill.id)
+            if paid:
+                payments.record(actor, {
+                    "company_id": bill.company_id, "currency": "EGP", "amount_minor": bill.total_minor,
+                    "received_on": date(2026, month, 20), "method": "transfer", "reference": f"CIB-{month}0417",
+                    "allocations": [{"invoice_id": bill.id, "amount_minor": bill.total_minor}],
+                })  # fmt: skip
+        Invoice.objects.filter(id__in=sent).update(sent_at=clock.now())
+    return {"sun_hotels": str(sun), "oasis_water": str(oasis), "oasis_post": str(oasis_post)}
+
+
 def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
     """Delta Studio: an agreement of a new client with an instalment due today (the invoicing journey). Its invoices are
     registered with the tax authority."""
@@ -726,6 +840,13 @@ class Command(BaseCommand):
             ensure_profiles()
             EmployeeProfile.objects.filter(membership_id=delta_rep.id).update(manager_id=hr_member.id)
 
+        lotus_owner = identity("lotus@e2e.test")
+        TOTP.activate(lotus_owner, LOTUS_TOTP_SECRET)
+        lotus, lotus_admin = bootstrap_organization("Lotus Agency", lotus_owner)
+        portal = seed_portal(lotus.id, lotus_admin)
+        client_user(lotus.id, "client@e2e.test", "Salma Hassan", portal["sun_hotels"])
+        client_user(lotus.id, "oasis@e2e.test", "Karim Fathy", portal["oasis_water"])
+
         seed = {
             "password": PASSWORD,
             "owner": {"email": "owner@e2e.test", "totp_secret": TOTP_SECRET, "recovery_codes": recovery},
@@ -739,6 +860,9 @@ class Command(BaseCommand):
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
             "companies": {"nile_foods": crm["Nile Foods"]},
             "commercial": {**commercial, **delta_commercial},
+            "lotus": {"email": "lotus@e2e.test", "totp_secret": LOTUS_TOTP_SECRET, "organization": str(lotus.id)},
+            "clients": {"sun": "client@e2e.test", "oasis": "oasis@e2e.test"},
+            "portal": portal,
         }
         out = Path(options["out"])
         out.parent.mkdir(parents=True, exist_ok=True)

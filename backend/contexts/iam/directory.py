@@ -24,6 +24,11 @@ def members(ids: Iterable[uuid.UUID | None]) -> dict[uuid.UUID, MemberRef]:
     return {mid: MemberRef(mid, name or email, email) for mid, name, email in rows}
 
 
+def clients(ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+    """The given memberships that are client users."""
+    return set(Membership.objects.filter(id__in=set(ids), type=Membership.Type.CLIENT).values_list("id", flat=True))
+
+
 def active_staff(ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
     """The given memberships that are active staff (the only members who can own company records)."""
     wanted = set(ids)

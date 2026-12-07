@@ -481,3 +481,8 @@ def company_names(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
     """Names for contexts that show a company beside their own records."""
     rows = Company.objects.filter(id__in=set(ids)).values_list("id", "name_en", "name_ar")
     return {key: (en, ar) for key, en, ar in rows}
+
+
+def in_scope(actor: Actor, permission: str, company_id: uuid.UUID) -> bool:
+    """Whether another context's permission (the client portal's) reaches this company."""
+    return Company.objects.filter(scope_filter(actor, permission, Company), id=company_id).exists()

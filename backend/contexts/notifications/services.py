@@ -31,6 +31,7 @@ def notify(
     if email:
         for member in members:
             language = member.identity.locale if member.identity.locale in ("en", "ar") else "en"
-            context = {**params, "link": f"{settings.NS_FRONTEND_URL}{link}" if link else settings.NS_FRONTEND_URL}
+            app = settings.NS_PORTAL_URL if member.type == Membership.Type.CLIENT else settings.NS_FRONTEND_URL
+            context = {**params, "link": f"{app}{link}"}
             send_templated([member.identity.email], kind.replace(".", "_"), context, language)  # type: ignore[arg-type]
     return len(created)

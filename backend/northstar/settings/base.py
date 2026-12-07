@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "contexts.resourcing",
     "contexts.expenses",
     "contexts.billing",
+    "contexts.portal",
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -68,6 +69,7 @@ NS_TENANT_RESOLVER = "contexts.iam.session.session_tenant_resolver"
 NS_TENANT_PATH_PREFIXES = ("/api/",)
 NS_APP_DB_ROLE = env("NS_APP_DB_ROLE", "ns_app")
 NS_FRONTEND_URL = env("NS_FRONTEND_URL", "http://localhost:5173")
+NS_PORTAL_URL = env("NS_PORTAL_URL", "http://localhost:5174")  # the client portal, its own site
 
 # Identity (ADR-0013; SECURITY_ARCHITECTURE §4) ------------------------------------------------------------------
 AUTH_USER_MODEL = "iam.Identity"

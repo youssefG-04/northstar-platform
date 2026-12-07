@@ -346,7 +346,8 @@ def invite(actor: Actor, email: str, role_keys: list[str], member_type: str) -> 
         expires_at=clock.now() + timedelta(days=INVITATION_DAYS),
     )
     token = base64.urlsafe_b64encode(actor.organization_id.bytes + secret).rstrip(b"=").decode()
-    link = f"{settings.NS_FRONTEND_URL}/invitations/accept?token={token}"
+    app = settings.NS_PORTAL_URL if member_type == Membership.Type.CLIENT else settings.NS_FRONTEND_URL
+    link = f"{app}/invitations/accept?token={token}"
     organization = Organization.objects.get(id=actor.organization_id)
     # The invitee's language is unknown: one message in both languages (kernel.emails), delivered by the worker.
     transaction.on_commit(
@@ -356,6 +357,44 @@ def invite(actor: Actor, email: str, role_keys: list[str], member_type: str) -> 
     )
     audit.record("invitation.created", "invitation", invitation.id, {"roles": role_keys}, actor_id=actor.identity_id)
     return invitation, token
+
+
+def claim_invitation(token: str, *, name: str, password: str) -> Identity:
+    """A client user's first visit (S1.9): the e-mailed link proves the address, so they only choose a name and a
+    password. Someone who already has a login signs in and accepts instead (no oracle on who has one: both answers
+    come only after the token is checked)."""
+    from allauth.account.models import EmailAddress
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    try:
+        raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        organization_id, secret = as_organization_id(uuid.UUID(bytes=raw[:16])), raw[16:]
+    except (ValueError, TypeError):
+        raise Problem("not_found") from None
+    with tenant_context(organization_id):
+        invitation = Invitation.objects.filter(token_hash=_token_hash(secret)).first()
+        if invitation is None or invitation.accepted_at is not None or invitation.expires_at < clock.now():
+            raise Problem("not_found")
+        if invitation.member_type != Membership.Type.CLIENT:
+            raise Problem("not_found")  # staff sign up and verify their address in the staff app
+        email = invitation.email
+    if Identity.objects.filter(email__iexact=email).exists():
+        raise Problem("conflict.duplicate", "You already have a login: sign in to accept.",
+                      errors=[{"field": "email", "code": "sign_in_instead"}])  # fmt: skip
+    if not name.strip():
+        raise Problem("validation.invalid", errors=[{"field": "name", "code": "required"}])
+    identity = Identity(email=email, name=name.strip()[:200])
+    try:
+        validate_password(password, identity)
+    except ValidationError as exc:
+        codes = [{"field": "password", "code": e.code or "invalid"} for e in exc.error_list]
+        raise Problem("validation.invalid", errors=codes) from None
+    identity.set_password(password)
+    identity.save()
+    EmailAddress.objects.create(user=identity, email=email, verified=True, primary=True)
+    accept_invitation(identity, token)
+    return identity
 
 
 def accept_invitation(identity: Identity, token: str) -> Membership:

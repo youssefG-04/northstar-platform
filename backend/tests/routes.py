@@ -19,6 +19,7 @@ PUBLIC: set[tuple[str, str]] = {
     ("GET", "/api/v1/public/decisions/{token}/pdf"),
     ("POST", "/api/v1/public/decisions/{token}"),
     ("GET", "/api/v1/public/invoices/{token}"),  # the client's invoice link (tests/test_billing.py)
+    ("POST", "/api/v1/invitations/claim"),  # a client user's first visit: the token (tests/test_portal.py)
 }
 
 
@@ -29,6 +30,7 @@ class Case:
     cross_tenant_status: int | None = None  # what B's Owner must get when pointing at A's data
     control: bool = True  # the same call on B's own data succeeds for B's Owner
     headers: Callable[[World], dict[str, str]] = lambda w: {}  # request headers, e.g. {"If-Match": '"1"'}
+    caller: str = "owner"  # whose control call succeeds; "client_user" for the portal
 
 
 def _member(w: World) -> dict[str, str]:
@@ -132,6 +134,18 @@ def _expense(w: World) -> dict[str, str]:
 def _expense_body(w: World) -> dict[str, Any]:
     return {"category": "travel", "description": "Taxi", "spent_on": "2026-01-05", "currency": "EGP",
             "amount_minor": 500, "project_id": str(w.project_id)}  # fmt: skip
+
+
+def _portal_user(w: World) -> dict[str, str]:
+    return {"company_id": str(w.client_id), "user_id": str(w.portal_user_id)}
+
+
+def _review(w: World) -> dict[str, str]:
+    return {"item_id": str(w.client_review_id)}
+
+
+def _portal(**options: Any) -> Case:
+    return Case(**{"caller": "client_user", **options})
 
 
 def _einvoice(w: World) -> dict[str, str]:
@@ -874,6 +888,48 @@ ROUTES: dict[tuple[str, str], Case] = {
         lambda w: {"type_id": str(w.deliverable_type_id)},
         body=lambda w: {"name_en": "Social post"},
         cross_tenant_status=404,
+    ),
+    # S1.9: the client's approval of deliverables, and the portal
+    ("GET", "/api/v1/deliverables/{deliverable_id}/client"): Case(_deliverable, cross_tenant_status=404),
+    ("POST", "/api/v1/deliverables/{deliverable_id}/client-reviews"): Case(
+        lambda w: {"deliverable_id": str(w.ready_deliverable_id)}, body=lambda w: {"number": 1}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/deliverables/{deliverable_id}/client-reviews/withdraw"): Case(
+        lambda w: {"deliverable_id": str(w.shared_deliverable_id)}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/deliverables/{deliverable_id}/comments"): Case(
+        _deliverable, body=lambda w: {"body": "Check the logo"}, cross_tenant_status=404
+    ),
+    ("PUT", "/api/v1/me/locale"): Case(body=lambda w: {"locale": "ar"}),
+    ("GET", "/api/v1/portal-brand"): Case(),
+    ("PUT", "/api/v1/portal-brand"): Case(body=lambda w: {"accent": "#336699"}),
+    ("GET", "/api/v1/companies/{company_id}/portal-users"): Case(_company, cross_tenant_status=404),
+    ("POST", "/api/v1/companies/{company_id}/portal-users"): Case(
+        _company, body=lambda w: {"email": f"{uuid.uuid4().hex}@example.test"}, cross_tenant_status=404
+    ),
+    ("DELETE", "/api/v1/companies/{company_id}/portal-users/{user_id}"): Case(_portal_user, cross_tenant_status=404),
+    ("GET", "/api/v1/portal/home"): _portal(),
+    ("GET", "/api/v1/portal/logo"): _portal(),
+    ("GET", "/api/v1/portal/approvals"): _portal(),
+    ("GET", "/api/v1/portal/approvals/{kind}/{item_id}"): _portal(
+        params=lambda w: {"kind": "deliverable", **_review(w)}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/portal/approvals/{kind}/{item_id}/decide"): _portal(
+        params=lambda w: {"kind": "deliverable", **_review(w)},
+        body=lambda w: {"version": 1, "approve": True},
+        cross_tenant_status=404,
+    ),
+    ("POST", "/api/v1/portal/approvals/deliverable/{item_id}/comments"): _portal(
+        params=_review, body=lambda w: {"comment": "Looks good"}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/portal/approvals/deliverable/{item_id}/file"): _portal(params=_review, cross_tenant_status=404),
+    ("GET", "/api/v1/portal/documents/{kind}/{item_id}/pdf"): _portal(
+        params=lambda w: {"kind": "proposal", "item_id": str(w.sent_proposal_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/portal/invoices"): _portal(),
+    ("GET", "/api/v1/portal/statements"): _portal(),
+    ("GET", "/api/v1/portal/invoices/{invoice_id}/pdf"): _portal(
+        params=lambda w: {"invoice_id": str(w.issued_invoice_id)}, cross_tenant_status=404
     ),
     ("GET", "/api/v1/deliverables"): Case(),
     ("POST", "/api/v1/projects/{project_id}/deliverables"): Case(

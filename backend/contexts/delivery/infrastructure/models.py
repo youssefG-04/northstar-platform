@@ -12,6 +12,7 @@ from kernel.models import TenantModel
 
 from ..domain.rules import (
     CAMPAIGN_STATUSES,
+    CLIENT_REVIEW_STATUSES,
     DELIVERABLE_STATUSES,
     PRIORITIES,
     PROJECT_STATUSES,
@@ -256,6 +257,43 @@ class DeliverableVersion(TenantModel):
                 name="delivery_no_self_review",
             ),
         ]
+
+
+class ClientReview(TenantModel):
+    """One version of a deliverable, sent to the client to approve (FR-DEL-04). It never moves to another version: a
+    changed asset needs a new request (N-4)."""
+
+    deliverable = TenantForeignKey(Deliverable, on_delete=models.CASCADE, related_name="client_reviews")
+    number = models.PositiveIntegerField()  # the version
+    message = models.TextField(blank=True, default="")
+    due_on = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=_choices(CLIENT_REVIEW_STATUSES), default="open")
+    requested_by = TenantForeignKey("iam.Membership", related_name="+")
+    requested_at = models.DateTimeField(default=clock.now)
+    decided_by = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(condition=models.Q(status__in=CLIENT_REVIEW_STATUSES), name="delivery_review_state"),
+            models.UniqueConstraint(
+                fields=["organization", "deliverable", "number"],
+                condition=~models.Q(status="withdrawn"),
+                name="delivery_one_client_review",
+            ),
+        ]
+
+
+class DeliverableComment(TenantModel):
+    """A remark on a version. Internal unless its author says the client may read it (N-19)."""
+
+    deliverable = TenantForeignKey(Deliverable, on_delete=models.CASCADE, related_name="comments")
+    number = models.PositiveIntegerField()  # the version
+    author = TenantForeignKey("iam.Membership", related_name="+")
+    body = models.TextField()
+    client_visible = models.BooleanField(default=False, db_default=False)
+    created_at = models.DateTimeField(default=clock.now)
 
 
 class Campaign(TenantModel):

@@ -1,0 +1,5 @@
+The client asked for changes to {{ title }}. Open it to read their comment.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

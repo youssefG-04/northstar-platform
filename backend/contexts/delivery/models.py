@@ -3,7 +3,9 @@
 from .infrastructure.models import (
     BudgetLine,
     Campaign,
+    ClientReview,
     Deliverable,
+    DeliverableComment,
     DeliverableType,
     DeliverableVersion,
     Milestone,
@@ -20,7 +22,9 @@ from .infrastructure.models import (
 __all__ = [
     "BudgetLine",
     "Campaign",
+    "ClientReview",
     "Deliverable",
+    "DeliverableComment",
     "DeliverableType",
     "DeliverableVersion",
     "Milestone",

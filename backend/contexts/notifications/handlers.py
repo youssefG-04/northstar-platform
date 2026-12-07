@@ -89,3 +89,20 @@ def approval_decided(event: Event) -> None:
     notify([event.payload["requester"]], "approvals.decided",
            {"summary": event.payload["summary"], "status_en": en, "status_ar": ar},
            event_id=event.id, link=str(event.payload.get("link") or "/approvals"))  # fmt: skip
+
+
+# client portal (S1.9) ------------------------------------------------------------------------------------------------
+
+
+@subscribe("delivery.client_decided")
+def client_decided(event: Event) -> None:
+    """The person who asked the client, and the one who made the work."""
+    kind = "delivery.client_approved" if event.payload["status"] == "approved" else "delivery.client_changes"
+    notify(event.payload["recipients"], kind, {"title": event.payload["title"]},
+           event_id=event.id, link=f"/deliverables/{event.payload['deliverable_id']}")  # fmt: skip
+
+
+@subscribe("delivery.client_commented")
+def client_commented(event: Event) -> None:
+    notify(event.payload["recipients"], "delivery.client_commented", {"title": event.payload["title"]},
+           event_id=event.id, link=f"/deliverables/{event.payload['deliverable_id']}")  # fmt: skip

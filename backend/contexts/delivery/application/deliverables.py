@@ -5,7 +5,7 @@
 - Each submission is a version, with a file (uploaded in the "delivery.deliverables" file context) or a link.
 - D-6: someone other than the contributor reviews the exact version, with a comment either way (approvals engine;
   a database check also refuses a self-review). Changes requested open the next version.
-- Client approval in the portal comes with S1.9 and decides an exact version too.
+- An approved version can go to the client, who decides that exact version in the portal (client_reviews.py).
 """
 
 import uuid
@@ -151,7 +151,7 @@ class DeliverableView:
     can_review: bool
 
 
-def _readable(actor: Actor) -> Any:
+def readable(actor: Actor) -> Any:
     return Deliverable.objects.filter(scope_filter(actor, PROJECTS_READ, Deliverable)) | Deliverable.objects.filter(
         contributor_id=actor.membership_id
     )
@@ -192,7 +192,7 @@ def _view(actor: Actor, d: Deliverable) -> DeliverableView:
 
 
 def list_deliverables(actor: Actor, *, project_id: uuid.UUID | None = None, status: str = "") -> list[DeliverableView]:
-    rows = _readable(actor).select_related("project", "deliverable_type")
+    rows = readable(actor).select_related("project", "deliverable_type")
     if project_id:
         rows = rows.filter(project_id=project_id)
     if status:
@@ -201,7 +201,7 @@ def list_deliverables(actor: Actor, *, project_id: uuid.UUID | None = None, stat
 
 
 def get_deliverable(actor: Actor, deliverable_id: uuid.UUID) -> DeliverableView:
-    d = _readable(actor).select_related("project", "deliverable_type").filter(id=deliverable_id).first()
+    d = readable(actor).select_related("project", "deliverable_type").filter(id=deliverable_id).first()
     if d is None:
         raise Problem("not_found")
     return _view(actor, d)
@@ -245,7 +245,7 @@ def create_deliverable(actor: Actor, project_id: uuid.UUID, data: Mapping[str, A
 
 
 def _locked(actor: Actor, deliverable_id: uuid.UUID, lock: int | None) -> Deliverable:
-    d = (_readable(actor).select_for_update(of=("self",)).select_related("project", "deliverable_type")
+    d = (readable(actor).select_for_update(of=("self",)).select_related("project", "deliverable_type")
          .filter(id=deliverable_id).first())  # fmt: skip
     if d is None:
         raise Problem("not_found")
@@ -322,17 +322,24 @@ def on_review_decided(actor: Actor, deliverable_id: uuid.UUID, decision: str, co
     version.save()  # the database refuses a reviewer who submitted this version
     if decision == "approve":
         d.status = "approved"
+        d.lock += 1
+        d.save()
     else:
-        d.status, d.current_version = "changes_requested", d.current_version + 1
-        DeliverableVersion(deliverable=d, number=d.current_version).save(force_insert=True)
-        _reopen_task(d.task_id)
-    d.lock += 1
-    d.save()
+        open_next_version(d)
     audit.record(f"delivery.deliverable.{version.decision}", "deliverable", d.id,
                  {"version": version.number, "comment": comment}, actor_id=actor.identity_id)  # fmt: skip
     if decision == "approve":
         outbox.emit("delivery.deliverable_approved_internally", {"deliverable_id": str(d.id),
                                                                   "version": version.number})  # fmt: skip
+
+
+def open_next_version(d: Deliverable) -> None:
+    """Changes were requested, by the reviewer or the client: the work goes on in a new version."""
+    d.status, d.current_version = "changes_requested", d.current_version + 1
+    DeliverableVersion(deliverable=d, number=d.current_version).save(force_insert=True)
+    _reopen_task(d.task_id)
+    d.lock += 1
+    d.save()
 
 
 def _reopen_task(task_id: uuid.UUID | None) -> None:
@@ -370,7 +377,7 @@ def _can_read(actor: Actor, file: Any) -> bool:
     if file.uploaded_by_id == actor.membership_id:
         return True
     ids = DeliverableVersion.objects.filter(file_id=file.id).values("deliverable_id")
-    return bool(_readable(actor).filter(id__in=ids).exists())
+    return bool(readable(actor).filter(id__in=ids).exists())
 
 
 register(FILE_CONTEXT, ContextPolicy(can_upload=_can_upload, can_read=_can_read))

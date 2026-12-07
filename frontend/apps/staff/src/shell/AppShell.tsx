@@ -36,6 +36,7 @@ interface NavItem {
     | '/settings/people'
     | '/settings/calendar'
     | '/settings/approvals'
+    | '/settings/portal'
     | '/settings/delivery'
     | '/settings/members'
     | '/calendar'
@@ -90,6 +91,7 @@ const NAV: NavItem[] = [
     permission: ['delivery.projects:manage', 'org.settings:manage'],
   },
   { to: '/settings/approvals', label: 'shell.nav.chains', icon: 'settings', permission: 'org.settings:manage' },
+  { to: '/settings/portal', label: 'shell.nav.portal', icon: 'globe', permission: 'org.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 

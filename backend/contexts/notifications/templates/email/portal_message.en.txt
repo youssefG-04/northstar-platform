@@ -1,0 +1,5 @@
+There is a new message for you about {{ title }}.
+
+Open: {{ link }}
+
+You received this because your agency shares its work with you on Northstar.

@@ -5,7 +5,7 @@ data. Whatever the route and role:
   1. the response contains none of tenant A's identifiers or member emails;
   2. tenant A's data is unchanged;
   3. no existence oracle: the answer is the same as for random identifiers;
-  4. for B's Owner, routes that address one of A's records answer 404;
+  4. for B's Owner (a client user, in the portal), routes that address one of A's records answer 404;
 and, as a control, the same call by B's Owner on B's own data succeeds (so a 404 is isolation, not a broken route).
 """
 
@@ -105,13 +105,13 @@ def test_cross_tenant_access_is_impossible_for_every_role(worlds: tuple[World, W
         leaked = sorted(s for s in secrets if s in text)
         assert leaked == [], f"{role}: {method} {path} leaked tenant A data: {leaked}"
         assert tenant_digest(a.organization_id) == before, f"{role}: {method} {path} changed tenant A data"
-        if role == "owner" and case.cross_tenant_status is not None:
+        if role == case.caller and case.cross_tenant_status is not None:
             assert response.status_code == case.cross_tenant_status, (role, response.content)
         probe = call(client, method, path, randomized(params, secrets), randomized(body, secrets), case.headers(a))
         same = (probe.status_code, problem_code(probe)) == (response.status_code, problem_code(response))
         if params or (body and randomized(body, secrets) != body):
             assert same, f"{role}: {method} {path} answers differently for A's ids and random ids (existence oracle)"
     if case.control:
-        client, _ = sign_in_as(b, "owner")
+        client, _ = sign_in_as(b, case.caller)
         control = call(client, method, path, case.params(b), case.body(b) if case.body else None, case.headers(b))
         assert control.status_code < 400, (method, path, control.content)

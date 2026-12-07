@@ -68,3 +68,7 @@ enforced:
   - N-10
   # S1.8 Egyptian e-invoicing (backend/tests/test_einvoices.py).
   - N-8
+  # S1.9 Client portal (backend/tests/test_portal.py).
+  - SOD-8
+  - N-4
+  - N-19

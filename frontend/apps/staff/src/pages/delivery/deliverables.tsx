@@ -12,6 +12,7 @@ import { useState, type FormEvent } from 'react';
 
 import { problemMessage } from '../../app/forms';
 import { fieldErrors } from '../commercial/shared';
+import { ClientSection } from './client';
 import { DeliverableStatus, ifMatch, RecordState, type Deliverable, type Project } from './shared';
 
 type FieldSpec = Schemas['FieldSpecSchema'];
@@ -441,6 +442,7 @@ export function DeliverablePage() {
               ))}
             </ol>
           </section>
+          <ClientSection deliverable={d} />
         </div>
       ) : null}
     </RecordState>

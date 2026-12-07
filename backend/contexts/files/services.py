@@ -5,6 +5,7 @@ Download: policy check -> signed URL valid at most 5 minutes, always as an attac
 
 import hashlib
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -136,11 +137,27 @@ def readable(actor: Actor, file_id: uuid.UUID) -> File:
 
 
 def download_url(actor: Actor, file_id: uuid.UUID) -> str:
-    file = readable(actor, file_id)
+    return _url(actor, readable(actor, file_id))
+
+
+def published_url(actor: Actor, file_id: uuid.UUID, *, quiet: bool = False) -> str:
+    """For a record its owner published to the actor (the client portal): the caller has checked that. `quiet` is for
+    decoration such as a logo, which nobody audits."""
+    return _url(actor, File.objects.get(id=file_id), quiet=quiet)
+
+
+def _url(actor: Actor, file: File, *, quiet: bool = False) -> str:
     if file.status != File.Status.AVAILABLE:
         raise Problem("state.invalid_transition", "This file is not available.")
     served_type = file.detected_type if file.detected_type in TRUSTED_RENDER_TYPES else "application/octet-stream"
-    audit.record("file.downloaded", "file", file.id, {}, actor_id=actor.identity_id)
+    if not quiet:
+        audit.record("file.downloaded", "file", file.id, {}, actor_id=actor.identity_id)
     return storage.presigned_download(
         file.storage_key, file.original_name, served_type, settings.NS_FILE_DOWNLOAD_SECONDS
     )
+
+
+def described(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+    """Names and types of files."""
+    rows = File.objects.filter(id__in=list(ids)).values_list("id", "original_name", "detected_type")
+    return {i: (name, kind) for i, name, kind in rows}

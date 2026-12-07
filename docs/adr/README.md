@@ -41,5 +41,6 @@
 | [0037](ADR-0037-payments-and-credit-notes.md) | Payments and credit notes: what is owed is calculated, never above an invoice's balance (L-14, N-9), and a credited invoice can be billed again |
 | [0038](ADR-0038-expenses.md) | Expenses: own context, approved by someone else with the receipt (SOD-1), billed to the client once at the amount spent (N-10) |
 | [0039](ADR-0039-e-invoicing.md) | Egyptian e-invoicing: our document, a provider's signature, or registration by hand; rejected is never final (N-8) |
+| [0040](ADR-0040-client-portal.md) | Client portal: its own site and allowlisted API, one client company per user, only what was sent, decisions bound to a version (SOD-8, N-4, N-19) |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

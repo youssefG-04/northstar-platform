@@ -221,10 +221,11 @@ POLICY_ATTR = "__ns_policy__"
 
 @dataclass(frozen=True)
 class EndpointPolicy:
-    kind: str  # "permission" | "member" | "identity" | "public"
+    kind: str  # "permission" | "member" | "client" | "identity" | "public"
     permission: str | None = None
     step_up: bool = False
     alternatives: tuple[str, ...] = ()  # any one of permission + alternatives admits the caller
+    clients: bool = False  # "member": client users too
 
     @property
     def permissions(self) -> tuple[str, ...]:
@@ -262,18 +263,42 @@ def permission(perm: str, *alternatives: str, step_up: bool = False) -> Callable
     return decorator
 
 
-def member(*, step_up: bool = False) -> Callable[[F], F]:
-    """Any bound, active membership; the service applies the remaining rules (for example SOD-9 on leaving)."""
+def member(*, step_up: bool = False, clients: bool = False) -> Callable[[F], F]:
+    """Any bound, active membership; the service applies the remaining rules (for example SOD-9 on leaving). Client
+    users use the portal instead (SOD-8), unless `clients` lets them in."""
 
     def decorator(func: F) -> F:
         @functools.wraps(func)
         def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> Any:
-            current_actor(request)
+            actor = current_actor(request)
+            if actor.member_type == "client" and not clients:
+                raise Problem("policy.forbidden")
             if step_up:
                 require_step_up(request)
             return func(request, *args, **kwargs)
 
-        return _mark(wrapper, EndpointPolicy("member", None, step_up))
+        return _mark(wrapper, EndpointPolicy("member", None, step_up, clients=clients))
+
+    return decorator
+
+
+def client(capability: str) -> Callable[[F], F]:
+    """The client portal (SOD-8): only a client membership whose role opens `capability` in the portal."""
+    from .catalogue import CAPABILITIES
+
+    if capability not in CAPABILITIES:
+        raise ValueError(f"unknown capability {capability!r}")
+    perm = f"{capability}:portal"
+
+    def decorator(func: F) -> F:
+        @functools.wraps(func)
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> Any:
+            actor = current_actor(request)
+            if actor.member_type != "client" or not actor.scopes(perm):
+                raise Problem("policy.forbidden")
+            return func(request, *args, **kwargs)
+
+        return _mark(wrapper, EndpointPolicy("client", perm))
 
     return decorator
 

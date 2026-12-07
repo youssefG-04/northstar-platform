@@ -23,6 +23,7 @@ PROJECTS_MANAGE = "delivery.projects:manage"
 TASKS_READ = "delivery.tasks:read"
 TASKS_ASSIGN = "delivery.tasks:assign"
 TASKS_WORK = "delivery.tasks:work"
+CLIENT_APPROVALS = "portal.approvals:manage"
 
 
 def my_projects(actor: Actor) -> Q:

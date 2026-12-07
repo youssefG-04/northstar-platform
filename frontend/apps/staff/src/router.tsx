@@ -249,6 +249,11 @@ const approvalSettings = createRoute({
   path: '/settings/approvals',
   component: lazyRouteComponent(() => import('./pages/settings/approvals'), 'ApprovalSettingsPage'),
 });
+const portalSettings = createRoute({
+  getParentRoute: () => app,
+  path: '/settings/portal',
+  component: lazyRouteComponent(() => import('./pages/settings/portal'), 'PortalSettingsPage'),
+});
 const projects = createRoute({
   getParentRoute: () => app,
   path: '/projects',
@@ -334,6 +339,7 @@ const routeTree = root.addChildren([
     expensesPage,
     schedulePage,
     approvalSettings,
+    portalSettings,
     salesSettings,
     structureSettings,
     peopleSettings,

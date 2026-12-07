@@ -1,11 +1,22 @@
 /**
  * Signs each test person in once through the real API (password, and a TOTP code where the role needs one), binds their
  * organization and saves the session. The Owner reads Nile Creative, which is behind the visual baselines; everyone else
- * works in Delta Studio, where tests change data.
+ * works in Delta Studio, where tests change data. Lotus Agency is the client portal's (its own agency, so the portal
+ * changes no other screenshots).
  */
 import { request, type FullConfig } from '@playwright/test';
 
-import { ADMIN_STATE, FINANCE_STATE, HR_STATE, OWNER_STATE, PM_STATE, SALES_STATE, seed } from './seed';
+import {
+  ADMIN_STATE,
+  CLIENT_STATE,
+  FINANCE_STATE,
+  HR_STATE,
+  LOTUS_STATE,
+  OWNER_STATE,
+  PM_STATE,
+  SALES_STATE,
+  seed,
+} from './seed';
 import { totp } from './totp';
 
 interface Person {
@@ -45,4 +56,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   await signIn(data.hr, delta, HR_STATE);
   await signIn(data.pm, delta, PM_STATE);
   await signIn(data.finance, delta, FINANCE_STATE);
+  // Lotus Agency and its client's portal user (the portal shares the site's cookies: same host, another port)
+  await signIn(data.lotus, data.lotus.organization, LOTUS_STATE);
+  await signIn({ email: data.clients.sun }, data.lotus.organization, CLIENT_STATE);
 }

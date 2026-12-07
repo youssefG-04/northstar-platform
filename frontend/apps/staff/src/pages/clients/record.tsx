@@ -27,6 +27,7 @@ import { problemMessage } from '../../app/forms';
 import { OpportunityDialog } from '../pipeline/board';
 import { ActivitiesPanel, CustomFieldValues, nameIn, OpportunityLink, OUTCOME_TONE } from '../pipeline/shared';
 import { CompanyDialog, ContactDialog } from './forms';
+import { PortalUsers } from './portal';
 import { displayName, LifecycleBadge, type Company, type Contact } from './shared';
 
 const route = getRouteApi('/app/clients/$companyId');
@@ -287,6 +288,7 @@ export function ClientPage() {
       <div className="flex flex-col gap-6">
         <Details company={data} />
         <Contacts company={data} />
+        {can('portal.approvals:manage') && !data.merged_into_id ? <PortalUsers company={data} /> : null}
         {can('crm.pipeline:read') ? <Opportunities company={data} /> : null}
         {can('crm.pipeline:read') ? (
           <ActivitiesPanel links={{ company_id: data.id }} canAdd={data.can_edit && !data.archived} />

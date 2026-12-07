@@ -22,6 +22,7 @@ TRANSITIONS: dict[str, tuple[str, ...]] = {
 PRIORITIES = ("low", "medium", "high", "urgent")
 PROJECT_STATUSES = ("planning", "active", "on_hold", "closed", "cancelled")
 DELIVERABLE_STATUSES = ("draft", "in_review", "changes_requested", "approved")
+CLIENT_REVIEW_STATUSES = ("open", "approved", "changes_requested", "withdrawn")
 FIELD_KINDS = ("text", "long_text", "date", "number", "url", "choice")
 SEVERITIES = ("low", "medium", "high")
 CAMPAIGN_STATUSES = ("planned", "active", "paused", "ended")

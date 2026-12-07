@@ -429,6 +429,44 @@ source_modules = [
 ]
 forbidden_modules = ["contexts.billing"]
 
+# S1.9: the client portal, the most downstream context.
+[[tool.importlinter.contracts]]
+name = "Portal layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.portal.api", "contexts.portal.application", "contexts.portal.infrastructure", "contexts.portal.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Portal API calls the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.portal.api"]
+forbidden_modules = ["contexts.portal.infrastructure", "contexts.portal.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The portal reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.portal"]
+forbidden_modules = [
+    "contexts.billing.infrastructure", "contexts.billing.models", "contexts.billing.api", "contexts.crm.infrastructure",
+    "contexts.crm.models", "contexts.crm.api", "contexts.commercial.infrastructure", "contexts.commercial.models",
+    "contexts.commercial.api", "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api",
+    "contexts.files.models", "contexts.files.api", "contexts.iam.models", "contexts.iam.services", "contexts.iam.api",
+    "contexts.iam.session", "contexts.notifications.models",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No other context depends on the portal"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.notifications",
+]
+forbidden_modules = ["contexts.portal"]
+
 [[tool.importlinter.contracts]]
 name = "Production code never imports test code"
 type = "forbidden"

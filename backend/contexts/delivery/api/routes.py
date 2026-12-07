@@ -15,8 +15,8 @@ from ninja.responses import Status
 
 from contexts.iam import policy
 
-from ..application import calendar, campaigns, deliverables, projects, tasks
-from ..policies import PROJECTS_MANAGE, PROJECTS_READ, TASKS_ASSIGN, TASKS_READ, TASKS_WORK
+from ..application import calendar, campaigns, client_reviews, deliverables, projects, tasks
+from ..policies import CLIENT_APPROVALS, PROJECTS_MANAGE, PROJECTS_READ, TASKS_ASSIGN, TASKS_READ, TASKS_WORK
 
 router = Router(tags=["delivery"])
 IfMatch = HeaderEx[str | None, P(alias="If-Match")]
@@ -327,6 +327,46 @@ class DeliverableOut(Schema):
     versions: list[DeliverableVersionOut]
     can_edit: bool
     can_review: bool
+
+
+class ClientReviewOut(Schema):
+    id: uuid.UUID
+    number: int
+    message: str
+    due_on: date | None
+    status: Literal["open", "approved", "changes_requested", "withdrawn"]
+    requested_by_name: str
+    requested_at: datetime
+    decided_by_name: str
+    decided_at: datetime | None
+
+
+class DeliverableCommentOut(Schema):
+    id: uuid.UUID
+    number: int
+    author_name: str
+    from_client: bool
+    body: str
+    client_visible: bool
+    created_at: datetime
+
+
+class ClientSideOut(Schema):
+    reviews: list[ClientReviewOut]
+    comments: list[DeliverableCommentOut]
+    can_request: bool
+    can_withdraw: bool
+
+
+class ClientReviewIn(Schema):
+    number: int = Field(ge=1)  # the version to send
+    message: str = Field("", max_length=5000)
+    due_on: date | None = None
+
+
+class DeliverableCommentIn(Schema):
+    body: str = Field(max_length=5000)
+    client_visible: bool = False  # N-19: internal unless the author says otherwise
 
 
 class DeliverableIn(Schema):
@@ -680,6 +720,39 @@ def submit_deliverable(
     view = deliverables.submit_version(policy.current_actor(request), deliverable_id, _iso(payload.model_dump()),
                                        lock=_lock(if_match))  # fmt: skip
     return _out(DeliverableOut, view, response, "lock")
+
+
+@router.get("/deliverables/{deliverable_id}/client", response=ClientSideOut)
+@policy.permission(PROJECTS_READ, TASKS_READ)
+def deliverable_client_side(request: HttpRequest, deliverable_id: uuid.UUID) -> ClientSideOut:
+    """The client's decisions on this deliverable, and the comments on it."""
+    return _out(ClientSideOut, client_reviews.client_side(policy.current_actor(request), deliverable_id))
+
+
+@router.post("/deliverables/{deliverable_id}/client-reviews", response={201: ClientSideOut})
+@policy.permission(CLIENT_APPROVALS)
+def request_client_review(
+    request: HttpRequest, deliverable_id: uuid.UUID, payload: ClientReviewIn
+) -> Status[ClientSideOut]:
+    """Send a version approved internally to the client's portal (N-4: the decision stays with that version)."""
+    view = client_reviews.request_review(policy.current_actor(request), deliverable_id, payload.model_dump())
+    return Status(201, _out(ClientSideOut, view))
+
+
+@router.post("/deliverables/{deliverable_id}/client-reviews/withdraw", response=ClientSideOut)
+@policy.permission(CLIENT_APPROVALS)
+def withdraw_client_review(request: HttpRequest, deliverable_id: uuid.UUID) -> ClientSideOut:
+    return _out(ClientSideOut, client_reviews.withdraw(policy.current_actor(request), deliverable_id))
+
+
+@router.post("/deliverables/{deliverable_id}/comments", response={201: ClientSideOut})
+@policy.permission(TASKS_WORK, PROJECTS_MANAGE, CLIENT_APPROVALS)
+def comment_on_deliverable(
+    request: HttpRequest, deliverable_id: uuid.UUID, payload: DeliverableCommentIn
+) -> Status[ClientSideOut]:
+    view = client_reviews.comment(policy.current_actor(request), deliverable_id, payload.body,
+                                  client_visible=payload.client_visible)  # fmt: skip
+    return Status(201, _out(ClientSideOut, view))
 
 
 # campaigns ---------------------------------------------------------------------------------------------------

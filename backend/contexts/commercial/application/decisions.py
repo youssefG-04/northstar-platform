@@ -1,6 +1,7 @@
 """The client side of a decision link (no user session). Every call runs inside the token's tenant; an unknown,
 used or expired token is always 'not found', so the answer never reveals which of those it was."""
 
+import uuid
 from dataclasses import dataclass
 from datetime import date
 
@@ -59,8 +60,7 @@ def language_of(target: Proposal | ChangeOrder) -> str:
     return proposal.language if proposal is not None else "en"
 
 
-def _describe(row: AcceptanceToken) -> DecisionView:
-    target = _target(row)
+def describe(target: Proposal | ChangeOrder) -> DecisionView:
     lang = language_of(target)
     if isinstance(target, Proposal):
         entity, company = target.legal_entity, target.company
@@ -90,16 +90,39 @@ def _describe(row: AcceptanceToken) -> DecisionView:
 
 def view(token: str) -> DecisionView:
     with acceptance.in_tenant(token):
-        return _describe(acceptance.open_token(token))
+        return describe(_target(acceptance.open_token(token)))
 
 
 def pdf(token: str, lang: str | None) -> tuple[str, bytes]:
     with acceptance.in_tenant(token):
         row = acceptance.open_token(token)
-        target = _target(row)
-        if isinstance(target, Proposal):
-            return target.number, documents.proposal_pdf(target)
-        return target.number, documents.change_order_pdf(target, lang if lang in ("en", "ar") else language_of(target))
+        return document(_target(row), lang)
+
+
+def document(target: Proposal | ChangeOrder, lang: str | None) -> tuple[str, bytes]:
+    if isinstance(target, Proposal):
+        return target.number, documents.proposal_pdf(target)
+    return target.number, documents.change_order_pdf(target, lang if lang in ("en", "ar") else language_of(target))
+
+
+def locked(model: type[Proposal] | type[ChangeOrder], target_id: uuid.UUID) -> Proposal | ChangeOrder:
+    if model is Proposal:
+        return (
+            Proposal.objects.select_for_update(of=("self",)).select_related("company", "legal_entity").get(id=target_id)
+        )
+    return (
+        ChangeOrder.objects.select_for_update(of=("self",))
+        .select_related("agreement__company", "agreement__legal_entity", "agreement__proposal")
+        .get(id=target_id)
+    )
+
+
+def record(target: Proposal | ChangeOrder, *, accept: bool, name: str, comment: str) -> Proposal | ChangeOrder:
+    if isinstance(target, Proposal):
+        record_decision(target, accepted=accept, name=name, comment=comment)
+    else:
+        record_change_decision(target, accepted=accept, name=name)
+    return target
 
 
 def decide(token: str, *, accept: bool, name: str, comment: str, ip: str, user_agent: str) -> DecisionView:
@@ -110,21 +133,11 @@ def decide(token: str, *, accept: bool, name: str, comment: str, ip: str, user_a
         raise invalid(("comment", "required"))
     with acceptance.in_tenant(token):
         row = acceptance.open_token(token)
-        target = _target(row)
-        if isinstance(target, Proposal):
-            target = Proposal.objects.select_for_update().select_related("company", "legal_entity").get(id=target.id)
-            record_decision(target, accepted=accept, name=name, comment=comment)
-        else:
-            target = (
-                ChangeOrder.objects.select_for_update(of=("self",))
-                .select_related("agreement__company", "agreement__legal_entity")
-                .get(id=target.id)
-            )
-            record_change_decision(target, accepted=accept, name=name)
+        target = record(locked(type(_target(row)), row.target_id), accept=accept, name=name, comment=comment)
         row.used_at, row.decision = clock.now(), "accepted" if accept else "declined"
         row.signer_name, row.comment = name.strip()[:200], comment.strip()[:5000]
         row.ip, row.user_agent = ip[:64], user_agent[:300]
         row.save()
         audit.record("commercial.decision_link.used", row.target_type, row.target_id,
                      {"decision": row.decision, "signer": row.signer_name, "ip": row.ip})  # fmt: skip
-        return _describe(row)
+        return describe(target)

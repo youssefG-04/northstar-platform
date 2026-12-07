@@ -869,6 +869,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/portal-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Portal Users */
+        get: operations["contexts_portal_api_staff_list_portal_users"];
+        put?: never;
+        /**
+         * Invite Portal User
+         * @description SOD-8: they will see only this client.
+         */
+        post: operations["contexts_portal_api_staff_invite_portal_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/portal-users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Portal User
+         * @description Ends their access at once.
+         */
+        delete: operations["contexts_portal_api_staff_remove_portal_user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/restore": {
         parameters: {
             query?: never;
@@ -1183,6 +1224,80 @@ export interface paths {
         head?: never;
         /** Update Deliverable */
         patch: operations["contexts_delivery_api_routes_update_deliverable"];
+        trace?: never;
+    };
+    "/api/v1/deliverables/{deliverable_id}/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deliverable Client Side
+         * @description The client's decisions on this deliverable, and the comments on it.
+         */
+        get: operations["contexts_delivery_api_routes_deliverable_client_side"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables/{deliverable_id}/client-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Client Review
+         * @description Send a version approved internally to the client's portal (N-4: the decision stays with that version).
+         */
+        post: operations["contexts_delivery_api_routes_request_client_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables/{deliverable_id}/client-reviews/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Client Review */
+        post: operations["contexts_delivery_api_routes_withdraw_client_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliverables/{deliverable_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comment On Deliverable */
+        post: operations["contexts_delivery_api_routes_comment_on_deliverable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/deliverables/{deliverable_id}/submit": {
@@ -1644,6 +1759,27 @@ export interface paths {
         put?: never;
         /** Accept Invitation */
         post: operations["contexts_iam_api_accept_invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim Invitation
+         * @description A client user's first visit: the e-mailed invitation proves their address; they choose a name and a password
+         *     and are signed in.
+         */
+        post: operations["contexts_iam_api_claim_invitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2203,6 +2339,26 @@ export interface paths {
          */
         get: operations["contexts_iam_api_me"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Locale
+         * @description The language of one's messages (and of the client portal).
+         */
+        put: operations["contexts_iam_api_set_locale"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2895,6 +3051,220 @@ export interface paths {
         };
         /** Pipeline Board */
         get: operations["contexts_crm_api_sales_routes_pipeline_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal-brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brand */
+        get: operations["contexts_portal_api_staff_get_brand"];
+        /**
+         * Put Brand
+         * @description The accent is adjusted until it is readable in both themes.
+         */
+        put: operations["contexts_portal_api_staff_put_brand"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Approvals
+         * @description What waits for the client's decision, or what they decided before.
+         */
+        get: operations["contexts_portal_api_client_list_approvals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/approvals/deliverable/{item_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Comment */
+        post: operations["contexts_portal_api_client_add_comment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/approvals/deliverable/{item_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approval File */
+        get: operations["contexts_portal_api_client_approval_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/approvals/{kind}/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Approval */
+        get: operations["contexts_portal_api_client_get_approval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/approvals/{kind}/{item_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description N-4: the decision names the version the client looked at. Anything but approval needs a comment.
+         */
+        post: operations["contexts_portal_api_client_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/documents/{kind}/{item_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Pdf */
+        get: operations["contexts_portal_api_client_document_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Home */
+        get: operations["contexts_portal_api_client_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invoices */
+        get: operations["contexts_portal_api_client_list_invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoice Pdf */
+        get: operations["contexts_portal_api_client_invoice_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Logo */
+        get: operations["contexts_portal_api_client_logo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Statements */
+        get: operations["contexts_portal_api_client_list_statements"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4919,10 +5289,72 @@ export interface components {
              */
             language?: "en" | "ar";
         };
+        /** ClaimIn */
+        ClaimIn: {
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
+        };
         /** ClassIn */
         ClassIn: {
             /** Data Class */
             data_class: string;
+        };
+        /** ClientReviewIn */
+        ClientReviewIn: {
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Message
+             * @default
+             */
+            message?: string;
+            /** Number */
+            number: number;
+        };
+        /** ClientReviewOut */
+        ClientReviewOut: {
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By Name */
+            decided_by_name: string;
+            /** Due On */
+            due_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string;
+            /** Number */
+            number: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Requested By Name */
+            requested_by_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "approved" | "changes_requested" | "withdrawn";
+        };
+        /** ClientSideOut */
+        ClientSideOut: {
+            /** Can Request */
+            can_request: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /** Comments */
+            comments: components["schemas"]["DeliverableCommentOut"][];
+            /** Reviews */
+            reviews: components["schemas"]["ClientReviewOut"][];
         };
         /** ClientTaxDetails */
         ClientTaxDetails: {
@@ -5474,6 +5906,39 @@ export interface components {
              * Format: uuid
              */
             membership_id: string;
+        };
+        /** DeliverableCommentIn */
+        DeliverableCommentIn: {
+            /** Body */
+            body: string;
+            /**
+             * Client Visible
+             * @default false
+             */
+            client_visible?: boolean;
+        };
+        /** DeliverableCommentOut */
+        DeliverableCommentOut: {
+            /** Author Name */
+            author_name: string;
+            /** Body */
+            body: string;
+            /** Client Visible */
+            client_visible: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** From Client */
+            from_client: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
         };
         /** DeliverableIn */
         DeliverableIn: {
@@ -7005,6 +7470,14 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["LineIn"][];
         };
+        /** LocaleIn */
+        LocaleIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+        };
         /** MeOut */
         MeOut: {
             /** Capabilities */
@@ -7627,6 +8100,253 @@ export interface components {
              * @enum {string}
              */
             records?: "follow" | "keep";
+        };
+        /** PortalApproval */
+        PortalApproval: {
+            /** Comments */
+            comments: components["schemas"]["PortalComment"][];
+            /** Decided By Name */
+            decided_by_name: string;
+            /** File Name */
+            file_name: string;
+            /** File Type */
+            file_type: string;
+            /** From Name */
+            from_name: string;
+            item: components["schemas"]["PortalItem"];
+            /** Lines */
+            lines: components["schemas"]["PortalLine"][];
+            /** Link */
+            link: string;
+            /** Message */
+            message: string;
+            /** Project Name */
+            project_name: string;
+        };
+        /** PortalBrandIn */
+        PortalBrandIn: {
+            /**
+             * Accent
+             * @default
+             */
+            accent?: string;
+            /** Logo Id */
+            logo_id?: string | null;
+        };
+        /** PortalBrandOut */
+        PortalBrandOut: {
+            /** Accent */
+            accent: string;
+            /** Accent Dark */
+            accent_dark: string;
+            /** Accent Light */
+            accent_light: string;
+            /** Logo Id */
+            logo_id: string | null;
+        };
+        /** PortalComment */
+        PortalComment: {
+            /** Author Name */
+            author_name: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** From Client */
+            from_client: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** PortalCommentIn */
+        PortalCommentIn: {
+            /** Comment */
+            comment: string;
+        };
+        /** PortalDecision */
+        PortalDecision: {
+            /** Approve */
+            approve: boolean;
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /** Version */
+            version: number;
+        };
+        /** PortalHome */
+        PortalHome: {
+            /** Accent Dark */
+            accent_dark: string;
+            /** Accent Light */
+            accent_light: string;
+            /** Agency Name */
+            agency_name: string;
+            /** Client Name Ar */
+            client_name_ar: string;
+            /** Client Name En */
+            client_name_en: string;
+            /** Has Logo */
+            has_logo: boolean;
+            /** Owed */
+            owed: components["schemas"]["PortalOwed"][];
+            /** Waiting */
+            waiting: components["schemas"]["PortalItem"][];
+        };
+        /** PortalInviteIn */
+        PortalInviteIn: {
+            /** Email */
+            email: string;
+        };
+        /** PortalInvoice */
+        PortalInvoice: {
+            /** Credited Minor */
+            credited_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Number */
+            number: string;
+            /** Owed Minor */
+            owed_minor: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Seller Name Ar */
+            seller_name_ar: string;
+            /** Seller Name En */
+            seller_name_en: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paid" | "due" | "overdue";
+            /** Total Minor */
+            total_minor: number;
+        };
+        /** PortalItem */
+        PortalItem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Currency */
+            currency: string;
+            /** Due On */
+            due_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deliverable" | "proposal" | "change_order";
+            /** Number */
+            number: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "approved" | "changes_requested" | "declined";
+            /** Title */
+            title: string;
+            /** Total Minor */
+            total_minor: number | null;
+            /** Version */
+            version: number;
+        };
+        /** PortalLine */
+        PortalLine: {
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: string;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /** PortalOwed */
+        PortalOwed: {
+            /** Currency */
+            currency: string;
+            /** Overdue Minor */
+            overdue_minor: number;
+            /** Owed Minor */
+            owed_minor: number;
+        };
+        /** PortalStatement */
+        PortalStatement: {
+            /** Currency */
+            currency: string;
+            /** Lines */
+            lines: components["schemas"]["PortalStatementLine"][];
+            /** Overdue Minor */
+            overdue_minor: number;
+            /** Owed Minor */
+            owed_minor: number;
+        };
+        /** PortalStatementLine */
+        PortalStatementLine: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Balance Minor */
+            balance_minor: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "payment" | "credit_note";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Reference */
+            reference: string;
+        };
+        /** PortalUserOut */
+        PortalUserOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "invited" | "expired";
         };
         /** PositionIn */
         PositionIn: {
@@ -11198,6 +11918,77 @@ export interface operations {
             };
         };
     };
+    contexts_portal_api_staff_list_portal_users: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalUserOut"][];
+                };
+            };
+        };
+    };
+    contexts_portal_api_staff_invite_portal_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalUserOut"][];
+                };
+            };
+        };
+    };
+    contexts_portal_api_staff_remove_portal_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalUserOut"][];
+                };
+            };
+        };
+    };
     contexts_crm_api_sales_routes_restore_company: {
         parameters: {
             query?: never;
@@ -11798,6 +12589,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliverableOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_deliverable_client_side: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSideOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_request_client_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSideOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_withdraw_client_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSideOut"];
+                };
+            };
+        };
+    };
+    contexts_delivery_api_routes_comment_on_deliverable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliverable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverableCommentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSideOut"];
                 };
             };
         };
@@ -12509,6 +13396,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TokenIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationBrief"];
+                };
+            };
+        };
+    };
+    contexts_iam_api_claim_invitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimIn"];
             };
         };
         responses: {
@@ -13434,6 +14345,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    contexts_iam_api_set_locale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocaleIn"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -14633,6 +15568,309 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_staff_get_brand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalBrandOut"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_staff_put_brand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalBrandIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalBrandOut"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_list_approvals: {
+        parameters: {
+            query?: {
+                waiting?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalItem"][];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_add_comment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalCommentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalApproval"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_approval_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A link to the file, valid for minutes */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_portal_api_client_get_approval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "deliverable" | "proposal" | "change_order";
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalApproval"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "deliverable" | "proposal" | "change_order";
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalApproval"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_document_pdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ar";
+            };
+            header?: never;
+            path: {
+                kind: "proposal" | "change_order";
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalHome"];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_list_invoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoice"][];
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_invoice_pdf: {
+        parameters: {
+            query?: {
+                lang?: "en" | "ar";
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    contexts_portal_api_client_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A link to the file, valid for minutes */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_portal_api_client_list_statements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalStatement"][];
                 };
             };
         };

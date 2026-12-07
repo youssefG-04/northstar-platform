@@ -1,6 +1,6 @@
 /**
  * End-to-end harness (TEST_STRATEGY §2; FRONTEND_ARCHITECTURE §13). Starts Django on a dedicated e2e database
- * (recreated and seeded on every run) and the production build of the staff app, then runs the suites in
+ * (recreated and seeded on every run) and the production builds of the staff app and the client portal, then runs the suites in
  * desktop and mobile viewports. Visual baselines are per platform; missing ones are written, never silently passed
  * over existing ones.
  */
@@ -15,6 +15,7 @@ const RENDERING = REMOTE ? 'linux' : process.platform;
 const PNPM = process.env.PNPM ?? 'corepack pnpm';
 const API_PORT = 8002;
 const WEB_PORT = 4173;
+const PORTAL_PORT = 4174; // the client portal, its own site (S1.9)
 
 export default defineConfig({
   testDir: './tests',
@@ -55,6 +56,14 @@ export default defineConfig({
       cwd: '..',
       env: { NS_API_ORIGIN: `http://127.0.0.1:${API_PORT}` },
       url: `http://localhost:${WEB_PORT}`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      command: `${PNPM} --filter @northstar/portal build && ${PNPM} --filter @northstar/portal preview --port ${PORTAL_PORT} --strictPort`,
+      cwd: '..',
+      env: { NS_API_ORIGIN: `http://127.0.0.1:${API_PORT}` },
+      url: `http://localhost:${PORTAL_PORT}`,
       reuseExistingServer: false,
       timeout: 180_000,
     },

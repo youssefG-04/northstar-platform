@@ -21,6 +21,8 @@ from contexts.iam.policy import public
 from contexts.notifications.api import router as notifications_router
 from contexts.org.api import router as org_router
 from contexts.people.api import router as people_router
+from contexts.portal.api import client_router as portal_client_router
+from contexts.portal.api import router as portal_router
 from contexts.resourcing.api import router as resourcing_router
 from kernel.problems import Problem, problem_response
 
@@ -86,3 +88,5 @@ api.add_router("/", resourcing_router)
 api.add_router("/", expenses_router)
 api.add_router("/", billing_router)
 api.add_router("/", billing_public_router)
+api.add_router("/", portal_router)
+api.add_router("/portal", portal_client_router)

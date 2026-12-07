@@ -5,7 +5,7 @@ from typing import Literal
 
 from django.db.models import Prefetch, QuerySet
 from django.http import HttpRequest
-from ninja import Router, Schema, Status
+from ninja import Field, Router, Schema, Status
 
 from kernel.pagination import DEFAULT_LIMIT, InvalidCursor, keyset_page
 from kernel.problems import Problem
@@ -53,6 +53,10 @@ class MembershipBrief(Schema):
 class OrganizationBrief(Schema):
     id: uuid.UUID
     name: str
+
+
+class LocaleIn(Schema):
+    locale: Literal["en", "ar"]
 
 
 class MeOut(Schema):
@@ -179,6 +183,16 @@ def me(request: HttpRequest) -> MeOut:
     return _me(request)
 
 
+@router.put("/me/locale", response=MeOut)
+@policy.identity()
+def set_locale(request: HttpRequest, payload: LocaleIn) -> MeOut:
+    """The language of one's messages (and of the client portal)."""
+    identity = _identity(request)
+    identity.locale = payload.locale
+    identity.save(update_fields=["locale"])
+    return _me(request)
+
+
 @router.get("/organizations", response=list[OrganizationChoice])
 @policy.identity()
 def my_organizations(request: HttpRequest) -> list[OrganizationChoice]:
@@ -221,7 +235,7 @@ def bind_organization(request: HttpRequest, payload: BindIn) -> OrganizationBrie
 
 
 @router.post("/session/leave-organization", response={204: None})
-@policy.member()
+@policy.member(clients=True)
 def leave_organization(request: HttpRequest) -> Status[None]:
     services.leave(policy.current_actor(request))
     session.unbind(request)
@@ -354,6 +368,32 @@ def accept_invitation(request: HttpRequest, payload: TokenIn) -> OrganizationBri
         organization = Organization.objects.get(id=membership.organization_id)
     session.bind(request, membership.id, membership.organization_id, version)
     return OrganizationBrief(id=organization.id, name=organization.name)
+
+
+class ClaimIn(Schema):
+    token: str
+    name: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+@router.post("/invitations/claim", response=OrganizationBrief, auth=None)
+@policy.public()
+def claim_invitation(request: HttpRequest, payload: ClaimIn) -> OrganizationBrief:
+    """A client user's first visit: the e-mailed invitation proves their address; they choose a name and a password
+    and are signed in."""
+    from django.contrib.auth import login
+    from django.middleware.csrf import CsrfViewMiddleware
+
+    if CsrfViewMiddleware(lambda r: None).process_view(request, None, (), {}) is not None:  # type: ignore[arg-type]
+        raise Problem("auth.csrf_failed")
+    identity = services.claim_invitation(payload.token, name=payload.name, password=payload.password)
+    login(request, identity, backend="allauth.account.auth_backends.AuthenticationBackend")
+    organization = OrganizationBrief.model_validate({"id": request.session[session.ORGANIZATION], "name": ""})
+    with tenant_context(organization.id):
+        from contexts.tenancy.models import Organization
+
+        organization.name = Organization.objects.get(id=organization.id).name
+    return organization
 
 
 # privileged grants and ownership (SOD-2, SOD-9) -----------------------------------------------------------------

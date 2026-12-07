@@ -1,0 +1,5 @@
+{{ title }} is ready for you to approve, or to ask for changes.
+
+Open: {{ link }}
+
+You received this because your agency shares its work with you on Northstar.

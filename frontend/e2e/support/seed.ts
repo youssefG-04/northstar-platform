@@ -9,6 +9,10 @@ export const ADMIN_STATE = join(AUTH_DIR, 'admin.json');
 export const HR_STATE = join(AUTH_DIR, 'hr.json');
 export const PM_STATE = join(AUTH_DIR, 'pm.json');
 export const FINANCE_STATE = join(AUTH_DIR, 'finance.json');
+export const LOTUS_STATE = join(AUTH_DIR, 'lotus.json'); // the owner of Lotus Agency, whose clients use the portal
+export const CLIENT_STATE = join(AUTH_DIR, 'client.json'); // Sun Hotels' portal user (baselines)
+export const PORTAL_PORT = 4174;
+export const PORTAL = `http://localhost:${PORTAL_PORT}`;
 
 export interface Seed {
   password: string;
@@ -23,6 +27,9 @@ export interface Seed {
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };
   commercial: { view_token: string; accept_token: string; draft_opportunity: string };
+  lotus: { email: string; totp_secret: string; organization: string };
+  clients: { sun: string; oasis: string };
+  portal: { sun_hotels: string; oasis_water: string; oasis_post: string };
 }
 
 export function seed(): Seed {

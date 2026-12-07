@@ -124,4 +124,10 @@ def test_ST_AUTHZ_01_role_matrix_per_operation(worlds: tuple[World, World], meth
             else:
                 assert (response.status_code, code) == (403, "policy.forbidden"), (role, method, path, response.content)
         else:
-            assert code != "policy.forbidden", (role, method, path)
+            client_role = ROLES[role].member_type == "client"
+            if (policy.kind == "client" and not client_role) or (
+                policy.kind == "member" and client_role and not policy.clients
+            ):  # SOD-8: client users have the portal, and only they do
+                assert (response.status_code, code) == (403, "policy.forbidden"), (role, method, path, response.content)
+            else:
+                assert code != "policy.forbidden", (role, method, path)

@@ -45,8 +45,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.7a Invoice runs and invoices (L-13, N-5..N-7, SOD-5) | pushed | `2262fcd` | [S1.7a](slices/S1.7a.md) |
 | S1.7b Payments, credit notes, overdue (L-14, N-9) | pushed | `c5bf5d2` | [S1.7b](slices/S1.7b.md) |
 | S1.7c Expenses (N-10) | pushed | `5e308c0` | [S1.7c](slices/S1.7c.md) |
-| S1.8 Egypt e-invoicing | pushed; the provider's adapter and sandbox test wait for a provider contract (X2) | (this commit) | [S1.8](slices/S1.8.md) |
-| S1.9 Client portal v1 | planned | — | — |
+| S1.8 Egypt e-invoicing | pushed; the provider's adapter and sandbox test wait for a provider contract (X2) | `b7b9cff` | [S1.8](slices/S1.8.md) |
+| S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | (this commit) | [S1.9](slices/S1.9.md) |
 | S1.10 Analytics and dashboards | planned | — | — |
 | S1.11 AI v1 and automations | planned | — | — |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
@@ -77,9 +77,19 @@ The persistent record of where the build stands, so work can resume exactly afte
 
 `make ci` passed on 7 Dec 2026: 949 backend tests, 45 import contracts, 249 browser tests on macOS and 249 on Linux (15 skipped on each), semgrep 0 findings. Documents are registered by hand until an accredited provider is contracted (X2).
 
-## S1.7 working notes
+## S1.9 result
 
-- S1.9 is built and tested in a working copy; it is brought over, checked with `make ci` and pushed next.
+`make ci` passed on 7 Dec 2026: 1,006 backend tests, 49 import contracts, 298 browser tests on macOS and 298 on Linux (16 skipped on each), semgrep 0 findings, 56 of 56 business rules covered. The staff app's first download is 207.6 KB (budget 250 KB) and the portal's 135.2 KB (budget 150 KB), with no staff-only text in the portal. The agency's accent is adjusted against the portal's surfaces as well as white and black, which fixed contrast failures in the dark theme.
+
+Known small issues, for hardening: on a phone in Arabic the portal header wraps the agency name and shortens the client's name; in the Arabic statement the minus sign shows to the left of the digits.
+
+## Working method from S1.10 (approved 7 Dec 2026)
+
+The acceleration plan was approved with five exceptions (see the roadmap scope below). From here on:
+
+- Work happens in this repository on a branch per slice (no separate working copy). Up to two slices run in parallel in separate worktrees and are merged to `main` one at a time, each through the full `make ci`.
+- While building, a fast loop runs the affected tests, lint and types; the full gate still runs before every push to `main`.
+- R1 keeps all 8 role dashboards, AI agents that carry out actions (with preview, confirmation and audit), AI receipt reading, the role-template editor and the legacy import, and screenshots on both macOS and Linux. Self-service subscriptions and online payment of subscriptions move to R2; plans are set by hand for pilots. Pipeline forecast snapshots move to R2; closing a tenant is done by hand in R1 (export stays).
 
 ## How to resume
 

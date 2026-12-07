@@ -39,6 +39,8 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "portal_portaluser",
+    "portal_portalbrand",
     "billing_einvoice",
     "billing_einvoiceprofile",
     "billing_clienttaxaddress",
@@ -58,6 +60,8 @@ TENANT_TABLES_DELETE_ORDER = (
     "resourcing_timeentry",
     "resourcing_timesheet",
     "delivery_campaign",
+    "delivery_deliverablecomment",
+    "delivery_clientreview",
     "delivery_deliverableversion",
     "delivery_deliverable",
     "delivery_deliverabletype",
@@ -251,6 +255,13 @@ class World:
     payment_id: uuid.UUID
     # S1.7c: the Owner's draft expense of 120.00 on the client project, to be paid back by the client
     expense_id: uuid.UUID
+    # S1.9 portal: two deliverables approved internally, the first waiting for the client with a file and a comment;
+    # a sent proposal; the issued invoice was sent; and someone invited at the client
+    shared_deliverable_id: uuid.UUID
+    ready_deliverable_id: uuid.UUID
+    client_review_id: uuid.UUID
+    sent_proposal_id: uuid.UUID
+    portal_user_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -325,6 +336,7 @@ def build_world(name: str) -> World:
         delivery |= _booking(actor, delivery["project_id"], member_id)
         delivery |= _billing(actor, commercial)
         delivery |= _expense(actor, delivery["project_id"])
+        delivery |= _portal(actor, delivery, commercial["client_id"], file.id)
     assert pending.request_id is not None
     return World(
         org,
@@ -496,6 +508,53 @@ def _expense(actor: Any, project_id: uuid.UUID) -> dict[str, Any]:
     return {"expense_id": expenses.create(actor, spent).id}
 
 
+def _portal(actor: Any, made: dict[str, Any], client_id: uuid.UUID, file_id: uuid.UUID) -> dict[str, Any]:
+    from contexts.billing.models import Invoice
+    from contexts.commercial.application import proposals
+    from contexts.commercial.models import Proposal
+    from contexts.delivery.application import client_reviews, deliverables
+    from contexts.delivery.models import Deliverable, DeliverableVersion
+    from contexts.portal.application import access
+    from contexts.portal.infrastructure.models import PortalBrand
+    from kernel import clock
+
+    ids = [
+        deliverables.create_deliverable(
+            actor, made["project_id"], {"deliverable_type_id": str(made["deliverable_type_id"]), "title": title},
+        ).id for title in ("Reel", "Story")
+    ]  # fmt: skip
+    Deliverable.objects.filter(id__in=ids).update(status="approved")
+    DeliverableVersion.objects.filter(deliverable_id__in=ids).update(file_id=file_id)
+    side = client_reviews.request_review(actor, ids[0], {"number": 1, "message": "Please check the colours"})
+    client_reviews.comment(actor, ids[0], "Visible to the client", client_visible=True)
+    client_reviews.comment(actor, ids[0], "Margin is thin on this one")
+    deal = crm_opportunities.create_opportunity(
+        actor, {"name": "Next campaign", "currency": "EGP", "value_minor": 100_000}, company_id=client_id
+    )
+    proposal = proposals.create_proposal(actor, deal.id)
+    Proposal.objects.filter(id=proposal.id).update(status="sent", sent_at=clock.now())
+    Invoice.objects.filter(id=made["issued_invoice_id"]).update(sent_at=clock.now())
+    PortalBrand(logo_id=file_id, accent="#ff8800").save(force_insert=True)
+    users = access.invite(actor, client_id, f"client-{uuid.uuid4().hex[:8]}@example.test")
+    return {"shared_deliverable_id": ids[0], "ready_deliverable_id": ids[1], "client_review_id": side.reviews[0].id,
+            "sent_proposal_id": proposal.id, "portal_user_id": users[0].id}  # fmt: skip
+
+
+def join_client(organization_id: uuid.UUID, company_id: uuid.UUID, membership_id: uuid.UUID) -> None:
+    """What accepting a portal invitation leaves: the membership belongs to that client."""
+    from contexts.iam.models import Invitation
+    from contexts.portal.models import PortalUser
+    from kernel import clock
+
+    with tenant_context(organization_id):
+        owner = Membership.objects.filter(roles__template__key="owner").earliest("id")
+        invitation = Invitation.objects.create(
+            email=f"{membership_id}@example.test", member_type="client", role_keys=["client_user"], invited_by=owner,
+            token_hash=uuid.uuid4().hex, expires_at=clock.now(), accepted_at=clock.now(), membership_id=membership_id,
+        )  # fmt: skip
+        PortalUser(company_id=company_id, invitation=invitation).save(force_insert=True)
+
+
 def _booking(actor: Any, project_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:
     from datetime import timedelta
 
@@ -595,6 +654,8 @@ def sign_in_as(world: World, role: str, *, mfa: bool = True, authenticated_ago: 
         identity, membership_id = world.owner, world.owner_membership_id
     else:
         identity, membership_id = add_member(world.organization_id, role, mfa=mfa)
+        if role == "client_user":
+            join_client(world.organization_id, world.client_id, membership_id)
     client = sign_in(Client(), identity, membership_id, world.organization_id, authenticated_ago=authenticated_ago)
     return client, membership_id
 

@@ -2839,6 +2839,27 @@
         "title": "ChangeSendIn",
         "type": "object"
       },
+      "ClaimIn": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 200,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": ["token", "name", "password"],
+        "title": "ClaimIn",
+        "type": "object"
+      },
       "ClassIn": {
         "properties": {
           "data_class": {
@@ -2848,6 +2869,137 @@
         },
         "required": ["data_class"],
         "title": "ClassIn",
+        "type": "object"
+      },
+      "ClientReviewIn": {
+        "properties": {
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "message": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Message",
+            "type": "string"
+          },
+          "number": {
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": ["number"],
+        "title": "ClientReviewIn",
+        "type": "object"
+      },
+      "ClientReviewOut": {
+        "properties": {
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_name": {
+            "title": "Decided By Name",
+            "type": "string"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by_name": {
+            "title": "Requested By Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["open", "approved", "changes_requested", "withdrawn"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "message",
+          "due_on",
+          "status",
+          "requested_by_name",
+          "requested_at",
+          "decided_by_name",
+          "decided_at"
+        ],
+        "title": "ClientReviewOut",
+        "type": "object"
+      },
+      "ClientSideOut": {
+        "properties": {
+          "can_request": {
+            "title": "Can Request",
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/DeliverableCommentOut"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/ClientReviewOut"
+            },
+            "title": "Reviews",
+            "type": "array"
+          }
+        },
+        "required": ["reviews", "comments", "can_request", "can_withdraw"],
+        "title": "ClientSideOut",
         "type": "object"
       },
       "ClientTaxDetails": {
@@ -4079,6 +4231,60 @@
         },
         "required": ["membership_id", "ends_at"],
         "title": "DelegationIn",
+        "type": "object"
+      },
+      "DeliverableCommentIn": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "title": "Body",
+            "type": "string"
+          },
+          "client_visible": {
+            "default": false,
+            "title": "Client Visible",
+            "type": "boolean"
+          }
+        },
+        "required": ["body"],
+        "title": "DeliverableCommentIn",
+        "type": "object"
+      },
+      "DeliverableCommentOut": {
+        "properties": {
+          "author_name": {
+            "title": "Author Name",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "client_visible": {
+            "title": "Client Visible",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "from_client": {
+            "title": "From Client",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": ["id", "number", "author_name", "from_client", "body", "client_visible", "created_at"],
+        "title": "DeliverableCommentOut",
         "type": "object"
       },
       "DeliverableIn": {
@@ -7626,6 +7832,18 @@
         "title": "LinesIn",
         "type": "object"
       },
+      "LocaleIn": {
+        "properties": {
+          "locale": {
+            "enum": ["en", "ar"],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": ["locale"],
+        "title": "LocaleIn",
+        "type": "object"
+      },
       "MeOut": {
         "properties": {
           "capabilities": {
@@ -8979,6 +9197,513 @@
         },
         "required": ["membership_id"],
         "title": "PlaceIn",
+        "type": "object"
+      },
+      "PortalApproval": {
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/PortalComment"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "decided_by_name": {
+            "title": "Decided By Name",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "file_type": {
+            "title": "File Type",
+            "type": "string"
+          },
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "item": {
+            "$ref": "#/components/schemas/PortalItem"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PortalLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "message",
+          "from_name",
+          "decided_by_name",
+          "project_name",
+          "link",
+          "file_name",
+          "file_type",
+          "comments",
+          "lines"
+        ],
+        "title": "PortalApproval",
+        "type": "object"
+      },
+      "PortalBrandIn": {
+        "properties": {
+          "accent": {
+            "default": "",
+            "maxLength": 7,
+            "title": "Accent",
+            "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Id"
+          }
+        },
+        "title": "PortalBrandIn",
+        "type": "object"
+      },
+      "PortalBrandOut": {
+        "properties": {
+          "accent": {
+            "title": "Accent",
+            "type": "string"
+          },
+          "accent_dark": {
+            "title": "Accent Dark",
+            "type": "string"
+          },
+          "accent_light": {
+            "title": "Accent Light",
+            "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Id"
+          }
+        },
+        "required": ["logo_id", "accent", "accent_light", "accent_dark"],
+        "title": "PortalBrandOut",
+        "type": "object"
+      },
+      "PortalComment": {
+        "properties": {
+          "author_name": {
+            "title": "Author Name",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "from_client": {
+            "title": "From Client",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": ["id", "author_name", "from_client", "body", "created_at"],
+        "title": "PortalComment",
+        "type": "object"
+      },
+      "PortalCommentIn": {
+        "properties": {
+          "comment": {
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          }
+        },
+        "required": ["comment"],
+        "title": "PortalCommentIn",
+        "type": "object"
+      },
+      "PortalDecision": {
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Comment",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": ["version", "approve"],
+        "title": "PortalDecision",
+        "type": "object"
+      },
+      "PortalHome": {
+        "properties": {
+          "accent_dark": {
+            "title": "Accent Dark",
+            "type": "string"
+          },
+          "accent_light": {
+            "title": "Accent Light",
+            "type": "string"
+          },
+          "agency_name": {
+            "title": "Agency Name",
+            "type": "string"
+          },
+          "client_name_ar": {
+            "title": "Client Name Ar",
+            "type": "string"
+          },
+          "client_name_en": {
+            "title": "Client Name En",
+            "type": "string"
+          },
+          "has_logo": {
+            "title": "Has Logo",
+            "type": "boolean"
+          },
+          "owed": {
+            "items": {
+              "$ref": "#/components/schemas/PortalOwed"
+            },
+            "title": "Owed",
+            "type": "array"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/PortalItem"
+            },
+            "title": "Waiting",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agency_name",
+          "client_name_en",
+          "client_name_ar",
+          "has_logo",
+          "accent_light",
+          "accent_dark",
+          "waiting",
+          "owed"
+        ],
+        "title": "PortalHome",
+        "type": "object"
+      },
+      "PortalInviteIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": ["email"],
+        "title": "PortalInviteIn",
+        "type": "object"
+      },
+      "PortalInvoice": {
+        "properties": {
+          "credited_minor": {
+            "title": "Credited Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "format": "date",
+            "title": "Issue Date",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "owed_minor": {
+            "title": "Owed Minor",
+            "type": "integer"
+          },
+          "paid_minor": {
+            "title": "Paid Minor",
+            "type": "integer"
+          },
+          "seller_name_ar": {
+            "title": "Seller Name Ar",
+            "type": "string"
+          },
+          "seller_name_en": {
+            "title": "Seller Name En",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["paid", "due", "overdue"],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "seller_name_en",
+          "seller_name_ar",
+          "issue_date",
+          "due_date",
+          "currency",
+          "total_minor",
+          "paid_minor",
+          "credited_minor",
+          "owed_minor",
+          "status"
+        ],
+        "title": "PortalInvoice",
+        "type": "object"
+      },
+      "PortalItem": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["deliverable", "proposal", "change_order"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["open", "approved", "changes_requested", "declined"],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Minor"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": ["kind", "id", "version", "title", "number", "status", "due_on", "currency", "total_minor", "at"],
+        "title": "PortalItem",
+        "type": "object"
+      },
+      "PortalLine": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": ["description", "quantity", "total_minor"],
+        "title": "PortalLine",
+        "type": "object"
+      },
+      "PortalOwed": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "overdue_minor": {
+            "title": "Overdue Minor",
+            "type": "integer"
+          },
+          "owed_minor": {
+            "title": "Owed Minor",
+            "type": "integer"
+          }
+        },
+        "required": ["currency", "owed_minor", "overdue_minor"],
+        "title": "PortalOwed",
+        "type": "object"
+      },
+      "PortalStatement": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStatementLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "overdue_minor": {
+            "title": "Overdue Minor",
+            "type": "integer"
+          },
+          "owed_minor": {
+            "title": "Owed Minor",
+            "type": "integer"
+          }
+        },
+        "required": ["currency", "owed_minor", "overdue_minor", "lines"],
+        "title": "PortalStatement",
+        "type": "object"
+      },
+      "PortalStatementLine": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "balance_minor": {
+            "title": "Balance Minor",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": ["invoice", "payment", "credit_note"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "on", "reference", "amount_minor", "balance_minor"],
+        "title": "PortalStatementLine",
+        "type": "object"
+      },
+      "PortalUserOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["active", "invited", "expired"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["id", "email", "name", "status", "created_at"],
+        "title": "PortalUserOut",
         "type": "object"
       },
       "PositionIn": {
@@ -16828,6 +17553,146 @@
         "tags": ["crm"]
       }
     },
+    "/api/v1/companies/{company_id}/portal-users": {
+      "get": {
+        "operationId": "contexts_portal_api_staff_list_portal_users",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalUserOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Portal Users",
+        "tags": ["portal"]
+      },
+      "post": {
+        "description": "SOD-8: they will see only this client.",
+        "operationId": "contexts_portal_api_staff_invite_portal_user",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalInviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalUserOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Invite Portal User",
+        "tags": ["portal"]
+      }
+    },
+    "/api/v1/companies/{company_id}/portal-users/{user_id}": {
+      "delete": {
+        "description": "Ends their access at once.",
+        "operationId": "contexts_portal_api_staff_remove_portal_user",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalUserOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Remove Portal User",
+        "tags": ["portal"]
+      }
+    },
     "/api/v1/companies/{company_id}/restore": {
       "post": {
         "operationId": "contexts_crm_api_sales_routes_restore_company",
@@ -17952,6 +18817,172 @@
           }
         ],
         "summary": "Update Deliverable",
+        "tags": ["delivery"]
+      }
+    },
+    "/api/v1/deliverables/{deliverable_id}/client": {
+      "get": {
+        "description": "The client's decisions on this deliverable, and the comments on it.",
+        "operationId": "contexts_delivery_api_routes_deliverable_client_side",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deliverable_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deliverable Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSideOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Deliverable Client Side",
+        "tags": ["delivery"]
+      }
+    },
+    "/api/v1/deliverables/{deliverable_id}/client-reviews": {
+      "post": {
+        "description": "Send a version approved internally to the client's portal (N-4: the decision stays with that version).",
+        "operationId": "contexts_delivery_api_routes_request_client_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deliverable_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deliverable Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSideOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Request Client Review",
+        "tags": ["delivery"]
+      }
+    },
+    "/api/v1/deliverables/{deliverable_id}/client-reviews/withdraw": {
+      "post": {
+        "operationId": "contexts_delivery_api_routes_withdraw_client_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deliverable_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deliverable Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSideOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Withdraw Client Review",
+        "tags": ["delivery"]
+      }
+    },
+    "/api/v1/deliverables/{deliverable_id}/comments": {
+      "post": {
+        "operationId": "contexts_delivery_api_routes_comment_on_deliverable",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deliverable_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Deliverable Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliverableCommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSideOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Comment On Deliverable",
         "tags": ["delivery"]
       }
     },
@@ -19209,6 +20240,37 @@
           }
         ],
         "summary": "Accept Invitation",
+        "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/invitations/claim": {
+      "post": {
+        "description": "A client user's first visit: the e-mailed invitation proves their address; they choose a name and a password\nand are signed in.",
+        "operationId": "contexts_iam_api_claim_invitation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationBrief"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Claim Invitation",
         "tags": ["identity and access"]
       }
     },
@@ -20962,6 +22024,42 @@
           }
         ],
         "summary": "Me",
+        "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/me/locale": {
+      "put": {
+        "description": "The language of one's messages (and of the client portal).",
+        "operationId": "contexts_iam_api_set_locale",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Set Locale",
         "tags": ["identity and access"]
       }
     },
@@ -23166,6 +24264,497 @@
         ],
         "summary": "Pipeline Board",
         "tags": ["crm"]
+      }
+    },
+    "/api/v1/portal-brand": {
+      "get": {
+        "operationId": "contexts_portal_api_staff_get_brand",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalBrandOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Brand",
+        "tags": ["portal"]
+      },
+      "put": {
+        "description": "The accent is adjusted until it is readable in both themes.",
+        "operationId": "contexts_portal_api_staff_put_brand",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalBrandIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalBrandOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Put Brand",
+        "tags": ["portal"]
+      }
+    },
+    "/api/v1/portal/approvals": {
+      "get": {
+        "description": "What waits for the client's decision, or what they decided before.",
+        "operationId": "contexts_portal_api_client_list_approvals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "waiting",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Waiting",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalItem"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Approvals",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/approvals/deliverable/{item_id}/comments": {
+      "post": {
+        "operationId": "contexts_portal_api_client_add_comment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalCommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalApproval"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Add Comment",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/approvals/deliverable/{item_id}/file": {
+      "get": {
+        "operationId": "contexts_portal_api_client_approval_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "302": {
+            "description": "A link to the file, valid for minutes"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Approval File",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/approvals/{kind}/{item_id}": {
+      "get": {
+        "operationId": "contexts_portal_api_client_get_approval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": ["deliverable", "proposal", "change_order"],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalApproval"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Approval",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/approvals/{kind}/{item_id}/decide": {
+      "post": {
+        "description": "N-4: the decision names the version the client looked at. Anything but approval needs a comment.",
+        "operationId": "contexts_portal_api_client_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": ["deliverable", "proposal", "change_order"],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalApproval"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Decide",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/documents/{kind}/{item_id}/pdf": {
+      "get": {
+        "operationId": "contexts_portal_api_client_document_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": ["proposal", "change_order"],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": ["en", "ar"],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Document Pdf",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/home": {
+      "get": {
+        "operationId": "contexts_portal_api_client_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalHome"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Home",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/invoices": {
+      "get": {
+        "operationId": "contexts_portal_api_client_list_invoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalInvoice"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Invoices",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/invoices/{invoice_id}/pdf": {
+      "get": {
+        "operationId": "contexts_portal_api_client_invoice_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": ["en", "ar"],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Invoice Pdf",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/logo": {
+      "get": {
+        "operationId": "contexts_portal_api_client_logo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "302": {
+            "description": "A link to the file, valid for minutes"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Logo",
+        "tags": ["client portal"]
+      }
+    },
+    "/api/v1/portal/statements": {
+      "get": {
+        "operationId": "contexts_portal_api_client_list_statements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalStatement"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Statements",
+        "tags": ["client portal"]
       }
     },
     "/api/v1/privileged-grants": {
