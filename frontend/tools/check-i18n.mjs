@@ -9,6 +9,10 @@ const en = load('en');
 const ar = load('ar');
 // Families built from server values, e.g. t(`members.type.${value}`) or t(`crm.error.${code}`).
 const DYNAMIC_PREFIXES = [
+  'einvoice.kind.',
+  'einvoice.status.',
+  // registration fields, t(`einvoice.${name}`)
+  ...['activity_code', 'item_code', 'branch', 'governorate', 'city', 'street', 'building'].map((f) => `einvoice.${f}`),
   'expenses.category.',
   'expenses.status.',
   'billing.owed.',

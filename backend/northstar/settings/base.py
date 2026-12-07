@@ -163,6 +163,9 @@ NS_FILE_ZIP_MAX_ENTRIES = 10_000
 
 # Background jobs (ADR-0007): Celery over SQS (ElasticMQ locally). JSON only; acks after the task finishes so a
 # crashed worker's task is redelivered (tasks are idempotent); one message prefetched at a time.
+# The accredited e-invoicing provider's adapter (ADR-0018). Empty: finance registers documents by hand.
+NS_EINVOICE_PROVIDER = env("NS_EINVOICE_PROVIDER", "")
+
 CELERY_BROKER_URL = env("NS_BROKER_URL", "sqs://local:local@127.0.0.1:9324")
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "region": env("NS_SQS_REGION", "elasticmq"),
@@ -174,7 +177,9 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {
 }
 CELERY_TASK_DEFAULT_QUEUE = "default"
 NS_QUEUES = ("default", "notify", "files")  # BACKEND_ARCHITECTURE §8 queues in use so far; `files` runs the scans
-CELERY_TASK_ROUTES = {"files.*": {"queue": "files"}, "notify.*": {"queue": "notify"}}  # by task-name prefix
+CELERY_TASK_ROUTES = {  # by task-name prefix
+    "files.*": {"queue": "files"}, "notify.*": {"queue": "notify"}, "einvoice.*": {"queue": "einvoice"},
+}  # fmt: skip
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_RESULT_BACKEND = None

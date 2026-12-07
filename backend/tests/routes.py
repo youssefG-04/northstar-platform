@@ -134,6 +134,14 @@ def _expense_body(w: World) -> dict[str, Any]:
             "amount_minor": 500, "project_id": str(w.project_id)}  # fmt: skip
 
 
+def _einvoice(w: World) -> dict[str, str]:
+    return {"einvoice_id": str(w.einvoice_id)}
+
+
+def _address(w: World) -> dict[str, str]:
+    return {"governorate": "Cairo", "city": "Maadi", "street": "Road 9", "building": "12"}
+
+
 def _version_1(w: World) -> dict[str, str]:
     return {"If-Match": '"1"'}
 
@@ -788,6 +796,25 @@ ROUTES: dict[tuple[str, str], Case] = {
     ),
     ("GET", "/api/v1/credit-notes/{credit_note_id}/pdf"): Case(
         lambda w: {"credit_note_id": str(w.credit_note_id)}, cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/finance/e-invoicing"): Case(),
+    ("PUT", "/api/v1/finance/e-invoicing/{legal_entity_id}"): Case(
+        lambda w: {"legal_entity_id": str(w.legal_entity_id)},
+        body=lambda w: {"activity_code": "7310", "item_code": "EG-1", **_address(w)},
+        cross_tenant_status=422,
+    ),
+    ("GET", "/api/v1/invoices/{invoice_id}/e-invoices"): Case(_invoice, cross_tenant_status=404),
+    ("PUT", "/api/v1/invoices/{invoice_id}/client-tax-details"): Case(
+        _invoice, body=lambda w: _address(w), cross_tenant_status=404
+    ),
+    ("GET", "/api/v1/e-invoices/{einvoice_id}/document"): Case(_einvoice, cross_tenant_status=404),
+    ("POST", "/api/v1/e-invoices/{einvoice_id}/answer"): Case(
+        _einvoice, body=lambda w: {"errors": "Unknown buyer"}, cross_tenant_status=404
+    ),
+    ("POST", "/api/v1/e-invoices/{einvoice_id}/retry"): Case(
+        _einvoice,
+        cross_tenant_status=404,
+        control=False,  # it was not rejected
     ),
     ("GET", "/api/v1/expenses"): Case(),
     ("GET", "/api/v1/expenses/options"): Case(),

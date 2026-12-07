@@ -9,6 +9,6 @@ class BillingConfig(AppConfig):
     verbose_name = "Billing"
 
     def ready(self) -> None:
-        from . import approvals_adapter, policies  # noqa: F401 - scope resolvers
+        from . import approvals_adapter, policies, tasks  # noqa: F401 - scope resolvers and event handlers
 
         approvals_adapter.register()

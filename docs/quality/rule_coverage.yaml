@@ -66,3 +66,5 @@ enforced:
   - N-9
   # S1.7c Expenses (backend/tests/test_expenses.py). SOD-1 is enforced here too.
   - N-10
+  # S1.8 Egyptian e-invoicing (backend/tests/test_einvoices.py).
+  - N-8

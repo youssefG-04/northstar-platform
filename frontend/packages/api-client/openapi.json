@@ -2850,6 +2850,45 @@
         "title": "ClassIn",
         "type": "object"
       },
+      "ClientTaxDetails": {
+        "properties": {
+          "building": {
+            "maxLength": 100,
+            "title": "Building",
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 100,
+            "title": "City",
+            "type": "string"
+          },
+          "country": {
+            "default": "EG",
+            "maxLength": 2,
+            "title": "Country",
+            "type": "string"
+          },
+          "governorate": {
+            "maxLength": 100,
+            "title": "Governorate",
+            "type": "string"
+          },
+          "kind": {
+            "default": "B",
+            "enum": ["B", "P", "F"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 200,
+            "title": "Street",
+            "type": "string"
+          }
+        },
+        "required": ["governorate", "city", "street", "building"],
+        "title": "ClientTaxDetails",
+        "type": "object"
+      },
       "ColleagueOut": {
         "properties": {
           "member": {
@@ -4494,6 +4533,193 @@
         "title": "DirectoryEntryOut",
         "type": "object"
       },
+      "EInvoiceAnswerIn": {
+        "description": "What the tax authority answered: its id for an accepted document, or why it was rejected.",
+        "properties": {
+          "authority_id": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Authority Id",
+            "type": "string"
+          },
+          "errors": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Errors",
+            "type": "string"
+          }
+        },
+        "title": "EInvoiceAnswerIn",
+        "type": "object"
+      },
+      "EInvoiceOut": {
+        "properties": {
+          "authority_id": {
+            "title": "Authority Id",
+            "type": "string"
+          },
+          "can_record": {
+            "title": "Can Record",
+            "type": "boolean"
+          },
+          "can_retry": {
+            "title": "Can Retry",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["waiting", "sent", "accepted", "rejected"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "authority_id",
+          "errors",
+          "created_at",
+          "decided_at",
+          "can_record",
+          "can_retry"
+        ],
+        "title": "EInvoiceOut",
+        "type": "object"
+      },
+      "EInvoiceProfileIn": {
+        "properties": {
+          "activity_code": {
+            "maxLength": 4,
+            "title": "Activity Code",
+            "type": "string"
+          },
+          "branch": {
+            "default": "0",
+            "maxLength": 20,
+            "title": "Branch",
+            "type": "string"
+          },
+          "building": {
+            "maxLength": 100,
+            "title": "Building",
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 100,
+            "title": "City",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "governorate": {
+            "maxLength": 100,
+            "title": "Governorate",
+            "type": "string"
+          },
+          "item_code": {
+            "maxLength": 60,
+            "title": "Item Code",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 200,
+            "title": "Street",
+            "type": "string"
+          }
+        },
+        "required": ["activity_code", "item_code", "governorate", "city", "street", "building"],
+        "title": "EInvoiceProfileIn",
+        "type": "object"
+      },
+      "EInvoiceProfileOut": {
+        "properties": {
+          "activity_code": {
+            "maxLength": 4,
+            "title": "Activity Code",
+            "type": "string"
+          },
+          "branch": {
+            "default": "0",
+            "maxLength": 20,
+            "title": "Branch",
+            "type": "string"
+          },
+          "building": {
+            "maxLength": 100,
+            "title": "Building",
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 100,
+            "title": "City",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "governorate": {
+            "maxLength": 100,
+            "title": "Governorate",
+            "type": "string"
+          },
+          "item_code": {
+            "maxLength": 60,
+            "title": "Item Code",
+            "type": "string"
+          },
+          "legal_entity_id": {
+            "format": "uuid",
+            "title": "Legal Entity Id",
+            "type": "string"
+          },
+          "street": {
+            "maxLength": 200,
+            "title": "Street",
+            "type": "string"
+          }
+        },
+        "required": ["activity_code", "item_code", "governorate", "city", "street", "building", "legal_entity_id"],
+        "title": "EInvoiceProfileOut",
+        "type": "object"
+      },
       "EffortSchema": {
         "properties": {
           "job_role_id": {
@@ -5709,6 +5935,11 @@
             "title": "Edited By Name",
             "type": "string"
           },
+          "einvoice": {
+            "enum": ["", "waiting", "sent", "accepted", "rejected"],
+            "title": "Einvoice",
+            "type": "string"
+          },
           "entity_name_ar": {
             "title": "Entity Name Ar",
             "type": "string"
@@ -5767,7 +5998,7 @@
           },
           "issues": {
             "items": {
-              "enum": ["no_lines", "missing_tax_code", "no_fx_rate"],
+              "enum": ["no_lines", "missing_tax_code", "no_fx_rate", "no_client_details"],
               "type": "string"
             },
             "title": "Issues",
@@ -5872,6 +6103,7 @@
           "days_late",
           "issues",
           "needs_second_person",
+          "einvoice",
           "version",
           "entity_name_en",
           "entity_name_ar",
@@ -5986,6 +6218,11 @@
             ],
             "title": "Due Date"
           },
+          "einvoice": {
+            "enum": ["", "waiting", "sent", "accepted", "rejected"],
+            "title": "Einvoice",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -6005,7 +6242,7 @@
           },
           "issues": {
             "items": {
-              "enum": ["no_lines", "missing_tax_code", "no_fx_rate"],
+              "enum": ["no_lines", "missing_tax_code", "no_fx_rate", "no_client_details"],
               "type": "string"
             },
             "title": "Issues",
@@ -6080,6 +6317,7 @@
           "days_late",
           "issues",
           "needs_second_person",
+          "einvoice",
           "version"
         ],
         "title": "InvoiceRowOut",
@@ -10608,6 +10846,34 @@
         },
         "required": ["id", "name"],
         "title": "RefOut",
+        "type": "object"
+      },
+      "RegistrationOut": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientTaxDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "client_tax_id": {
+            "title": "Client Tax Id",
+            "type": "string"
+          },
+          "submissions": {
+            "items": {
+              "$ref": "#/components/schemas/EInvoiceOut"
+            },
+            "title": "Submissions",
+            "type": "array"
+          }
+        },
+        "required": ["client_tax_id", "client", "submissions"],
+        "title": "RegistrationOut",
         "type": "object"
       },
       "ReviewIn": {
@@ -17857,6 +18123,129 @@
         "tags": ["delivery"]
       }
     },
+    "/api/v1/e-invoices/{einvoice_id}/answer": {
+      "post": {
+        "description": "Without a provider: record what the tax authority answered.",
+        "operationId": "contexts_billing_api_routes_answer_einvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "einvoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Einvoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EInvoiceAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Answer Einvoice",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/e-invoices/{einvoice_id}/document": {
+      "get": {
+        "description": "The document in the tax authority's format, without its signature.",
+        "operationId": "contexts_billing_api_routes_einvoice_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "einvoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Einvoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Einvoice Document",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/e-invoices/{einvoice_id}/retry": {
+      "post": {
+        "description": "N-8: submit a rejected document again.",
+        "operationId": "contexts_billing_api_routes_retry_einvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "einvoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Einvoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Retry Einvoice",
+        "tags": ["billing"]
+      }
+    },
     "/api/v1/expenses": {
       "get": {
         "description": "One's own expenses, or the submitted ones of other people within reach.",
@@ -18347,6 +18736,82 @@
         ],
         "summary": "Download File",
         "tags": ["files"]
+      }
+    },
+    "/api/v1/finance/e-invoicing": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_list_einvoicing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EInvoiceProfileOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Einvoicing",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/finance/e-invoicing/{legal_entity_id}": {
+      "put": {
+        "description": "While it is on, every invoice this company issues is registered with the Egyptian Tax Authority.",
+        "operationId": "contexts_billing_api_routes_put_einvoicing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "legal_entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Legal Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EInvoiceProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EInvoiceProfileOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Put Einvoicing",
+        "tags": ["billing"]
       }
     },
     "/api/v1/finance/fx-rates": {
@@ -19094,6 +19559,53 @@
         "tags": ["billing"]
       }
     },
+    "/api/v1/invoices/{invoice_id}/client-tax-details": {
+      "put": {
+        "description": "The client's address for e-invoices, on this and later documents.",
+        "operationId": "contexts_billing_api_routes_put_client_details",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientTaxDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Put Client Details",
+        "tags": ["billing"]
+      }
+    },
     "/api/v1/invoices/{invoice_id}/credit-notes": {
       "post": {
         "description": "N-9: take back part of an issued invoice, or all of it; never more than what is still owed.",
@@ -19154,6 +19666,42 @@
           }
         ],
         "summary": "Create Credit Note",
+        "tags": ["billing"]
+      }
+    },
+    "/api/v1/invoices/{invoice_id}/e-invoices": {
+      "get": {
+        "operationId": "contexts_billing_api_routes_get_registration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Registration",
         "tags": ["billing"]
       }
     },

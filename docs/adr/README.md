@@ -40,5 +40,6 @@
 | [0036](ADR-0036-invoicing.md) | Invoice runs and invoices: sources marked once billed, what each kind of work bills and when, frozen once issued (L-13), gap-free numbers (N-5), kept exchange rates (N-7), a second person for large invoices (SOD-5) |
 | [0037](ADR-0037-payments-and-credit-notes.md) | Payments and credit notes: what is owed is calculated, never above an invoice's balance (L-14, N-9), and a credited invoice can be billed again |
 | [0038](ADR-0038-expenses.md) | Expenses: own context, approved by someone else with the receipt (SOD-1), billed to the client once at the amount spent (N-10) |
+| [0039](ADR-0039-e-invoicing.md) | Egyptian e-invoicing: our document, a provider's signature, or registration by hand; rejected is never final (N-8) |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

@@ -39,7 +39,13 @@ export function useClientName() {
 export function InvoiceStatus({ invoice }: { invoice: InvoiceRow }) {
   const { t } = useI18n();
   const state = stateOf(invoice);
-  return <StatusBadge tone={TONES[state]} label={t(`billing.status.${state}`)} />;
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      <StatusBadge tone={TONES[state]} label={t(`billing.status.${state}`)} />
+      {invoice.einvoice === 'rejected' ? <StatusBadge tone="danger" label={t('einvoice.rejected')} /> : null}
+      {invoice.einvoice === 'waiting' ? <StatusBadge tone="warning" label={t('einvoice.unregistered')} /> : null}
+    </span>
+  );
 }
 
 /** Invoices and payments share one menu entry. */

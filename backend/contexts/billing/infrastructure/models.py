@@ -12,6 +12,7 @@ from kernel.models import TenantModel
 
 INVOICE_STATUSES = ("draft", "issued", "void")
 LINE_KINDS = ("schedule", "retainer", "overage", "time", "expense", "manual")
+EINVOICE_STATUSES = ("waiting", "sent", "accepted", "rejected")  # sent: the authority has it
 PAYMENT_METHODS = ("transfer", "cheque", "cash", "card", "wallet", "other")
 
 
@@ -248,4 +249,80 @@ class CreditDocument(TenantModel):
         constraints: ClassVar[list[Any]] = [
             *TenantModel.Meta.constraints,
             models.UniqueConstraint(fields=["organization", "credit_note", "language"], name="billing_credit_doc_once"),
+        ]
+
+
+# e-invoicing (S1.8) -----------------------------------------------------------------------------------------------
+
+
+class EInvoiceProfile(TenantModel):
+    """What the tax authority knows a legal entity by. Invoices issued while it is on are registered there."""
+
+    legal_entity = TenantForeignKey("finance.LegalEntity", related_name="+")
+    enabled = models.BooleanField(default=False)
+    activity_code = models.CharField(max_length=4)
+    item_code = models.CharField(max_length=60)  # the EGS code registered for its services
+    branch = models.CharField(max_length=20, default="0")
+    governorate = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+    street = models.CharField(max_length=200)
+    building = models.CharField(max_length=100)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "legal_entity"], name="billing_einvoice_profile_one"),
+        ]
+
+
+class ClientTaxAddress(TenantModel):
+    """A client's details that e-invoices need besides its name and tax number."""
+
+    company = TenantForeignKey("crm.Company", related_name="+")
+    kind = models.CharField(max_length=1, choices=_choices(("B", "P", "F")), default="B")
+    country = models.CharField(max_length=2, default="EG")
+    governorate = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+    street = models.CharField(max_length=200)
+    building = models.CharField(max_length=100)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(fields=["organization", "company"], name="billing_client_address_one"),
+        ]
+
+
+class EInvoice(TenantModel):
+    """One submission of an invoice, or of a credit note, to the tax authority. A rejected one stays rejected (N-8): a
+    corrected document is a new submission, and a document has one live submission at a time."""
+
+    invoice = TenantForeignKey(Invoice, related_name="einvoices")
+    credit_note = TenantForeignKey(CreditNote, null=True, blank=True, related_name="einvoices")
+    status = models.CharField(max_length=8, choices=_choices(EINVOICE_STATUSES), default="waiting")
+    document = models.JSONField(encoder=DjangoJSONEncoder)
+    reference = models.CharField(max_length=80, blank=True, default="")  # the provider's
+    authority_id = models.CharField(max_length=40, blank=True, default="")
+    errors = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(default=clock.now)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["organization", "invoice"],
+                condition=models.Q(credit_note__isnull=True) & ~models.Q(status="rejected"),
+                name="billing_einvoice_one_live",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "credit_note"],
+                condition=models.Q(credit_note__isnull=False) & ~models.Q(status="rejected"),
+                name="billing_ecredit_one_live",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status="accepted") & ~models.Q(authority_id="")
+                | ~models.Q(status="accepted") & models.Q(authority_id=""),
+                name="billing_einvoice_accepted_id",
+            ),
         ]

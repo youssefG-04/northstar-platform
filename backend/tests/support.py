@@ -39,6 +39,9 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "billing_einvoice",
+    "billing_einvoiceprofile",
+    "billing_clienttaxaddress",
     "billing_creditdocument",
     "billing_creditline",
     "billing_creditnote",
@@ -244,6 +247,7 @@ class World:
     issued_invoice_id: uuid.UUID
     issued_line_id: uuid.UUID
     credit_note_id: uuid.UUID
+    einvoice_id: uuid.UUID
     payment_id: uuid.UUID
     # S1.7c: the Owner's draft expense of 120.00 on the client project, to be paid back by the client
     expense_id: uuid.UUID
@@ -458,6 +462,7 @@ def _time(actor: Any, task_id: uuid.UUID) -> dict[str, Any]:
 
 def _billing(actor: Any, commercial: dict[str, Any]) -> dict[str, Any]:
     from contexts.billing.application import credits, invoices, payments, runs
+    from contexts.billing.models import EInvoice
     from kernel import clock
 
     run = runs.start(actor, legal_entity_id=commercial["legal_entity_id"], through=clock.now().date(), kinds=[],
@@ -475,7 +480,8 @@ def _billing(actor: Any, commercial: dict[str, Any]) -> dict[str, Any]:
         "method": "transfer", "reference": "TRX-1",
         "allocations": [{"invoice_id": other.id, "amount_minor": 5_000}],
     })  # fmt: skip
-    return {"invoice_run_id": run.id, "invoice_id": draft.id, "issued_invoice_id": other.id,
+    einvoice = EInvoice.objects.create(invoice_id=other.id, document={"internalID": issued.number})
+    return {"einvoice_id": einvoice.id, "invoice_run_id": run.id, "invoice_id": draft.id, "issued_invoice_id": other.id,
             "issued_line_id": issued.lines[0].id,
             "credit_note_id": issued.credit_notes[0].id, "payment_id": paid.id}  # fmt: skip
 
@@ -508,7 +514,15 @@ def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, An
     from contexts.finance.application import setup as finance
 
     entity = finance.save_entity(
-        actor, None, {"name_en": f"Nile Agency {marker}", "country": "EG", "base_currency": "EGP", "prefix": "NA"}
+        actor,
+        None,
+        {
+            "name_en": f"Nile Agency {marker}",
+            "country": "EG",
+            "base_currency": "EGP",
+            "prefix": "NA",
+            "tax_registration": "100-200-300",
+        },
     )
     vat = finance.save_tax_code(
         actor, None, {"legal_entity_id": str(entity.id), "code": "VAT", "name_en": "VAT 14%",

@@ -23,6 +23,7 @@ from kernel.tenancy import require_organization_id, tenant_context
 
 from ..infrastructure.models import CreditDocument, CreditNote, Invoice, InvoiceDocument
 from ..policies import ISSUE, READ
+from . import einvoices
 from .balances import settled
 from .invoices import InvoiceView, _locked, _parties, _touch, get_invoice, invalid
 
@@ -30,9 +31,11 @@ Language = Literal["en", "ar"]
 LINK_DAYS = 90
 LABELS = {
     "en": {"invoice": "Tax invoice", "draft": "Draft invoice", "due": "Due", "agreement": "Agreement",
+           "authority": "Registered with the Egyptian Tax Authority: {id}",
            "credit": "Credit note", "for": "For invoice", "credited": "Total credited",
            "rate": "Exchange rate: 1 {currency} = {rate} {base} ({source}, {date}). Total in {base}: {total}."},
     "ar": {"invoice": "فاتورة ضريبية", "draft": "مسودة فاتورة", "due": "تاريخ الاستحقاق", "agreement": "الاتفاقية",
+           "authority": "مسجلة لدى مصلحة الضرائب المصرية: {id}",
            "credit": "إشعار دائن", "for": "للفاتورة", "credited": "إجمالي المبلغ المخصوم",
            "rate": "سعر الصرف: 1 {currency} = {rate} {base} ({source}، {date}). الإجمالي بعملة {base}: {total}."},
 }  # fmt: skip
@@ -43,7 +46,7 @@ def _pick(lang: str, values: dict[str, str], name: str = "name") -> str:
     return values.get(first) or values.get(second) or ""
 
 
-def _produce(i: Invoice, lang: Language) -> bytes:
+def _produce(i: Invoice, lang: Language, authority_id: str = "") -> bytes:
     t, parties = LABELS[lang], i.parties or _parties(i)
     seller, buyer = parties["seller"], parties["buyer"]
     lines = list(i.lines.order_by("position", "id"))
@@ -68,7 +71,8 @@ def _produce(i: Invoice, lang: Language) -> bytes:
         } for li in lines],
         "subtotal": money(i.net_minor, i.currency, lang), "discount": "",
         "taxes": [{"rate": percent(r, lang), "amount": money(a, i.currency, lang)} for r, a in sorted(taxes.items())],
-        "total": money(i.total_minor, i.currency, lang), "payment_terms": note, "terms": "",
+        "total": money(i.total_minor, i.currency, lang), "payment_terms": note,
+        "terms": t["authority"].format(id=authority_id) if authority_id else "",
     })  # fmt: skip
 
 
@@ -77,9 +81,11 @@ def _pdf(invoice: Invoice, lang: Language) -> tuple[str, bytes]:
         return "draft", _produce(invoice, lang)
     kept = InvoiceDocument.objects.filter(invoice=invoice, language=lang).first()
     if kept is None:
-        kept, _ = InvoiceDocument.objects.get_or_create(
-            invoice=invoice, language=lang, defaults={"content": _produce(invoice, lang)}
-        )
+        registered = einvoices.accepted_id(invoice)
+        content = _produce(invoice, lang, registered or "")
+        if registered is None:  # kept once the tax authority has accepted it, with its number
+            return invoice.number, content
+        kept, _ = InvoiceDocument.objects.get_or_create(invoice=invoice, language=lang, defaults={"content": content})
     return invoice.number, bytes(kept.content)
 
 
@@ -90,7 +96,7 @@ def invoice_file(actor: Actor, invoice_id: uuid.UUID, lang: Language) -> tuple[s
     return _pdf(invoice, lang)
 
 
-def _produce_credit(note: CreditNote, lang: Language) -> bytes:
+def _produce_credit(note: CreditNote, lang: Language, authority_id: str) -> bytes:
     i, t = note.invoice, LABELS[lang]
     seller, buyer = i.parties["seller"], i.parties["buyer"]
     taxes: dict[int, int] = {}
@@ -110,7 +116,8 @@ def _produce_credit(note: CreditNote, lang: Language) -> bytes:
         "subtotal": money(note.net_minor, i.currency, lang), "discount": "",
         "taxes": [{"rate": percent(r, lang), "amount": money(a, i.currency, lang)} for r, a in sorted(taxes.items())],
         "total": money(note.total_minor, i.currency, lang), "total_label": t["credited"],
-        "payment_terms": note.reason, "terms": "",
+        "payment_terms": note.reason,
+        "terms": t["authority"].format(id=authority_id) if authority_id else "",
     })  # fmt: skip
 
 
@@ -120,9 +127,11 @@ def credit_file(actor: Actor, credit_note_id: uuid.UUID, lang: Language) -> tupl
         raise Problem("not_found")
     kept = CreditDocument.objects.filter(credit_note=note, language=lang).first()
     if kept is None:
-        kept, _ = CreditDocument.objects.get_or_create(
-            credit_note=note, language=lang, defaults={"content": _produce_credit(note, lang)}
-        )
+        registered = einvoices.accepted_id(note.invoice, note)
+        content = _produce_credit(note, lang, registered or "")
+        if registered is None:
+            return note.number, content
+        kept, _ = CreditDocument.objects.get_or_create(credit_note=note, language=lang, defaults={"content": content})
     return note.number, bytes(kept.content)
 
 
@@ -141,6 +150,9 @@ def send(
     invoice = _locked(actor, ISSUE, invoice_id, lock)
     if invoice.status != "issued":
         raise Problem("state.invalid_transition", "Issue the invoice before sending it.")
+    if einvoices.accepted_id(invoice) is None:
+        raise Problem("state.invalid_transition", "Send it once the tax authority has accepted it.",
+                      extra={"rule": "N-8"})  # fmt: skip
     owed = invoice.total_minor - settled([invoice.id])[invoice.id].total
     if reminder and not owed:
         raise Problem("state.invalid_transition", "Nothing is owed on this invoice.")

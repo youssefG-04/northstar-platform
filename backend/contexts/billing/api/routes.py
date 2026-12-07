@@ -18,7 +18,7 @@ from contexts.iam import policy
 from kernel.idempotency import IdempotencyConflict, run_idempotent
 from kernel.problems import Problem
 
-from ..application import credits, documents, invoices, payments, runs
+from ..application import credits, documents, einvoices, invoices, payments, runs
 from ..policies import CREDIT, DRAFT, ISSUE, PAYMENTS, PAYMENTS_READ, READ
 
 router = Router(tags=["billing"])
@@ -83,8 +83,9 @@ class InvoiceRowOut(Schema):
     issue_date: date | None
     due_date: date | None
     days_late: int
-    issues: list[Literal["no_lines", "missing_tax_code", "no_fx_rate"]]
+    issues: list[Literal["no_lines", "missing_tax_code", "no_fx_rate", "no_client_details"]]
     needs_second_person: bool
+    einvoice: Literal["", "waiting", "sent", "accepted", "rejected"]
     version: int
 
 
@@ -278,6 +279,55 @@ class BillingSettingsSchema(Schema):
     approval_threshold_minor: int | None = Field(None, ge=0, le=10**15)
 
 
+class EInvoiceProfileIn(Schema):
+    enabled: bool = True
+    activity_code: str = Field(..., max_length=4)
+    item_code: str = Field(..., max_length=60)
+    branch: str = Field("0", max_length=20)
+    governorate: str = Field(..., max_length=100)
+    city: str = Field(..., max_length=100)
+    street: str = Field(..., max_length=200)
+    building: str = Field(..., max_length=100)
+
+
+class EInvoiceProfileOut(EInvoiceProfileIn):
+    legal_entity_id: uuid.UUID
+
+
+class ClientTaxDetails(Schema):
+    kind: Literal["B", "P", "F"] = "B"  # a business in Egypt, a person in Egypt, or a foreigner
+    country: str = Field("EG", max_length=2)
+    governorate: str = Field(..., max_length=100)
+    city: str = Field(..., max_length=100)
+    street: str = Field(..., max_length=200)
+    building: str = Field(..., max_length=100)
+
+
+class EInvoiceOut(Schema):
+    id: uuid.UUID
+    number: str
+    status: Literal["waiting", "sent", "accepted", "rejected"]
+    authority_id: str
+    errors: list[str]
+    created_at: datetime
+    decided_at: datetime | None
+    can_record: bool
+    can_retry: bool
+
+
+class RegistrationOut(Schema):
+    client_tax_id: str  # kept on the client
+    client: ClientTaxDetails | None
+    submissions: list[EInvoiceOut]
+
+
+class EInvoiceAnswerIn(Schema):
+    """What the tax authority answered: its id for an accepted document, or why it was rejected."""
+
+    authority_id: str = Field("", max_length=40)
+    errors: str = Field("", max_length=1000)
+
+
 def _invoice_body(view: invoices.InvoiceView) -> dict[str, Any]:
     body = asdict(view)
     body["fx_rate"] = f"{view.fx_rate:f}" if view.fx_rate is not None else None
@@ -456,6 +506,65 @@ def create_credit_note(
 @policy.permission(READ)
 def credit_note_pdf(request: HttpRequest, credit_note_id: uuid.UUID, lang: Language = "en") -> HttpResponse:
     return _pdf(*documents.credit_file(policy.current_actor(request), credit_note_id, lang))
+
+
+# e-invoicing (N-8) ------------------------------------------------------------------------------------------------
+
+
+def _registration(view: einvoices.RegistrationView) -> RegistrationOut:
+    return RegistrationOut.model_validate(asdict(view))
+
+
+@router.get("/finance/e-invoicing", response=list[EInvoiceProfileOut])
+@policy.permission(SETTINGS, DRAFT)
+def list_einvoicing(request: HttpRequest) -> list[EInvoiceProfileOut]:
+    return [EInvoiceProfileOut.model_validate(asdict(p)) for p in einvoices.list_profiles()]
+
+
+@router.put("/finance/e-invoicing/{legal_entity_id}", response=EInvoiceProfileOut)
+@policy.permission(SETTINGS)
+def put_einvoicing(request: HttpRequest, legal_entity_id: uuid.UUID, payload: EInvoiceProfileIn) -> EInvoiceProfileOut:
+    """While it is on, every invoice this company issues is registered with the Egyptian Tax Authority."""
+    view = einvoices.save_profile(policy.current_actor(request), legal_entity_id, payload.model_dump())
+    return EInvoiceProfileOut.model_validate(asdict(view))
+
+
+@router.get("/invoices/{invoice_id}/e-invoices", response=RegistrationOut)
+@policy.permission(READ)
+def get_registration(request: HttpRequest, invoice_id: uuid.UUID) -> RegistrationOut:
+    return _registration(einvoices.registration(policy.current_actor(request), invoice_id))
+
+
+@router.put("/invoices/{invoice_id}/client-tax-details", response=RegistrationOut)
+@policy.permission(DRAFT)
+def put_client_details(request: HttpRequest, invoice_id: uuid.UUID, payload: ClientTaxDetails) -> RegistrationOut:
+    """The client's address for e-invoices, on this and later documents."""
+    actor = policy.current_actor(request)
+    return _registration(einvoices.save_client_address(actor, invoice_id, payload.model_dump()))
+
+
+@router.get("/e-invoices/{einvoice_id}/document", response=dict[str, Any])
+@policy.permission(READ)
+def einvoice_document(request: HttpRequest, response: HttpResponse, einvoice_id: uuid.UUID) -> dict[str, Any]:
+    """The document in the tax authority's format, without its signature."""
+    name, body = einvoices.document(policy.current_actor(request), einvoice_id)
+    response["Content-Disposition"] = f'attachment; filename="{re.sub(r"[^A-Za-z0-9._-]", "_", name)}.json"'
+    return body
+
+
+@router.post("/e-invoices/{einvoice_id}/answer", response=RegistrationOut)
+@policy.permission(ISSUE)
+def answer_einvoice(request: HttpRequest, einvoice_id: uuid.UUID, payload: EInvoiceAnswerIn) -> RegistrationOut:
+    """Without a provider: record what the tax authority answered."""
+    view = einvoices.record(policy.current_actor(request), einvoice_id, **payload.model_dump())
+    return _registration(view)
+
+
+@router.post("/e-invoices/{einvoice_id}/retry", response=RegistrationOut)
+@policy.permission(ISSUE)
+def retry_einvoice(request: HttpRequest, einvoice_id: uuid.UUID) -> RegistrationOut:
+    """N-8: submit a rejected document again."""
+    return _registration(einvoices.retry(policy.current_actor(request), einvoice_id))
 
 
 # payments ---------------------------------------------------------------------------------------------------------

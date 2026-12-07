@@ -1246,6 +1246,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/e-invoices/{einvoice_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Einvoice
+         * @description Without a provider: record what the tax authority answered.
+         */
+        post: operations["contexts_billing_api_routes_answer_einvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/e-invoices/{einvoice_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Einvoice Document
+         * @description The document in the tax authority's format, without its signature.
+         */
+        get: operations["contexts_billing_api_routes_einvoice_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/e-invoices/{einvoice_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Einvoice
+         * @description N-8: submit a rejected document again.
+         */
+        post: operations["contexts_billing_api_routes_retry_einvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -1404,6 +1464,43 @@ export interface paths {
         /** Download File */
         get: operations["contexts_files_api_download_file"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/e-invoicing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Einvoicing */
+        get: operations["contexts_billing_api_routes_list_einvoicing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/e-invoicing/{legal_entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Einvoicing
+         * @description While it is on, every invoice this company issues is registered with the Egyptian Tax Authority.
+         */
+        put: operations["contexts_billing_api_routes_put_einvoicing"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1654,6 +1751,26 @@ export interface paths {
         patch: operations["contexts_billing_api_routes_update_invoice"];
         trace?: never;
     };
+    "/api/v1/invoices/{invoice_id}/client-tax-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Client Details
+         * @description The client's address for e-invoices, on this and later documents.
+         */
+        put: operations["contexts_billing_api_routes_put_client_details"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices/{invoice_id}/credit-notes": {
         parameters: {
             query?: never;
@@ -1668,6 +1785,23 @@ export interface paths {
          * @description N-9: take back part of an issued invoice, or all of it; never more than what is still owed.
          */
         post: operations["contexts_billing_api_routes_create_credit_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{invoice_id}/e-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Registration */
+        get: operations["contexts_billing_api_routes_get_registration"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4790,6 +4924,28 @@ export interface components {
             /** Data Class */
             data_class: string;
         };
+        /** ClientTaxDetails */
+        ClientTaxDetails: {
+            /** Building */
+            building: string;
+            /** City */
+            city: string;
+            /**
+             * Country
+             * @default EG
+             */
+            country?: string;
+            /** Governorate */
+            governorate: string;
+            /**
+             * Kind
+             * @default B
+             * @enum {string}
+             */
+            kind?: "B" | "P" | "F";
+            /** Street */
+            street: string;
+        };
         /** ColleagueOut */
         ColleagueOut: {
             member: components["schemas"]["PersonOut"];
@@ -5488,6 +5644,107 @@ export interface components {
             seniority: components["schemas"]["PeopleRefOut"] | null;
             unit: components["schemas"]["PeopleRefOut"] | null;
         };
+        /**
+         * EInvoiceAnswerIn
+         * @description What the tax authority answered: its id for an accepted document, or why it was rejected.
+         */
+        EInvoiceAnswerIn: {
+            /**
+             * Authority Id
+             * @default
+             */
+            authority_id?: string;
+            /**
+             * Errors
+             * @default
+             */
+            errors?: string;
+        };
+        /** EInvoiceOut */
+        EInvoiceOut: {
+            /** Authority Id */
+            authority_id: string;
+            /** Can Record */
+            can_record: boolean;
+            /** Can Retry */
+            can_retry: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Errors */
+            errors: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "sent" | "accepted" | "rejected";
+        };
+        /** EInvoiceProfileIn */
+        EInvoiceProfileIn: {
+            /** Activity Code */
+            activity_code: string;
+            /**
+             * Branch
+             * @default 0
+             */
+            branch?: string;
+            /** Building */
+            building: string;
+            /** City */
+            city: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /** Governorate */
+            governorate: string;
+            /** Item Code */
+            item_code: string;
+            /** Street */
+            street: string;
+        };
+        /** EInvoiceProfileOut */
+        EInvoiceProfileOut: {
+            /** Activity Code */
+            activity_code: string;
+            /**
+             * Branch
+             * @default 0
+             */
+            branch?: string;
+            /** Building */
+            building: string;
+            /** City */
+            city: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /** Governorate */
+            governorate: string;
+            /** Item Code */
+            item_code: string;
+            /**
+             * Legal Entity Id
+             * Format: uuid
+             */
+            legal_entity_id: string;
+            /** Street */
+            street: string;
+        };
         /** EffortSchema */
         EffortSchema: {
             /**
@@ -6091,6 +6348,11 @@ export interface components {
             due_date: string | null;
             /** Edited By Name */
             edited_by_name: string;
+            /**
+             * Einvoice
+             * @enum {string}
+             */
+            einvoice: "" | "waiting" | "sent" | "accepted" | "rejected";
             /** Entity Name Ar */
             entity_name_ar: string;
             /** Entity Name En */
@@ -6111,7 +6373,7 @@ export interface components {
             /** Issued By Name */
             issued_by_name: string;
             /** Issues */
-            issues: ("no_lines" | "missing_tax_code" | "no_fx_rate")[];
+            issues: ("no_lines" | "missing_tax_code" | "no_fx_rate" | "no_client_details")[];
             /**
              * Legal Entity Id
              * Format: uuid
@@ -6185,6 +6447,11 @@ export interface components {
             /** Due Date */
             due_date: string | null;
             /**
+             * Einvoice
+             * @enum {string}
+             */
+            einvoice: "" | "waiting" | "sent" | "accepted" | "rejected";
+            /**
              * Id
              * Format: uuid
              */
@@ -6192,7 +6459,7 @@ export interface components {
             /** Issue Date */
             issue_date: string | null;
             /** Issues */
-            issues: ("no_lines" | "missing_tax_code" | "no_fx_rate")[];
+            issues: ("no_lines" | "missing_tax_code" | "no_fx_rate" | "no_client_details")[];
             /**
              * Legal Entity Id
              * Format: uuid
@@ -8017,6 +8284,14 @@ export interface components {
              */
             id: string;
             name: components["schemas"]["NameOut"];
+        };
+        /** RegistrationOut */
+        RegistrationOut: {
+            client: components["schemas"]["ClientTaxDetails"] | null;
+            /** Client Tax Id */
+            client_tax_id: string;
+            /** Submissions */
+            submissions: components["schemas"]["EInvoiceOut"][];
         };
         /** ReviewIn */
         ReviewIn: {
@@ -11599,6 +11874,78 @@ export interface operations {
             };
         };
     };
+    contexts_billing_api_routes_answer_einvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einvoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EInvoiceAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_einvoice_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einvoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_retry_einvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                einvoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationOut"];
+                };
+            };
+        };
+    };
     contexts_expenses_api_routes_list_expenses: {
         parameters: {
             query?: {
@@ -11871,6 +12218,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_billing_api_routes_list_einvoicing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceProfileOut"][];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_put_einvoicing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                legal_entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EInvoiceProfileIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceProfileOut"];
+                };
             };
         };
     };
@@ -12337,6 +12730,32 @@ export interface operations {
             };
         };
     };
+    contexts_billing_api_routes_put_client_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientTaxDetails"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationOut"];
+                };
+            };
+        };
+    };
     contexts_billing_api_routes_create_credit_note: {
         parameters: {
             query?: never;
@@ -12361,6 +12780,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    contexts_billing_api_routes_get_registration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationOut"];
                 };
             };
         };

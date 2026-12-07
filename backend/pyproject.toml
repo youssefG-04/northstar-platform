@@ -350,7 +350,7 @@ source_modules = [
 ]
 forbidden_modules = ["contexts.resourcing"]
 
-# S1.7a: billing (invoice runs and invoices), the most downstream context.
+# S1.7c: expenses, which billing reads.
 [[tool.importlinter.contracts]]
 name = "Expenses layers: api -> application -> infrastructure"
 type = "layers"
@@ -384,6 +384,7 @@ source_modules = [
 ]
 forbidden_modules = ["contexts.expenses"]
 
+# S1.7a: billing (invoice runs and invoices), the most downstream context.
 [[tool.importlinter.contracts]]
 name = "Billing layers: api -> application -> infrastructure -> domain"
 type = "layers"

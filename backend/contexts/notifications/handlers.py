@@ -76,6 +76,13 @@ def overbooked(event: Event) -> None:
            event_id=event.id, link=f"/schedule?from={event.payload['week']}")  # fmt: skip
 
 
+@subscribe("billing.einvoice_rejected")
+def einvoice_rejected(event: Event) -> None:
+    """N-8: whoever issued the document hears that the tax authority refused it."""
+    notify([event.payload["issued_by"]], "billing.einvoice_rejected", {"number": event.payload["number"]},
+           event_id=event.id, link=f"/invoices/{event.payload['invoice_id']}")  # fmt: skip
+
+
 @subscribe("approvals.decided")
 def approval_decided(event: Event) -> None:
     en, ar = OUTCOMES.get(str(event.payload.get("status")), ("Decided", "تم البت"))

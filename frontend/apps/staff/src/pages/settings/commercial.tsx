@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { problemMessage } from '../../app/forms';
+import { EInvoicingDialog } from '../billing/registration';
 import { serviceName, UNITS, fieldErrors, percent } from '../commercial/shared';
 import { toMajor, toMinor } from '../pipeline/shared';
 import { today } from '../time/task';
@@ -935,6 +936,9 @@ export function FinanceSettingsPage() {
   const codes = $api.useQuery('get', '/api/v1/finance/tax-codes', { params: { query: {} } });
   const [entity, setEntity] = useState<Entity | null | 'new'>(null);
   const [code, setCode] = useState<TaxCode | null | 'new'>(null);
+  const [registering, setRegistering] = useState<Entity | null>(null);
+  const profiles = $api.useQuery('get', '/api/v1/finance/e-invoicing');
+  const profile = (e: Entity) => profiles.data?.find((p) => p.legal_entity_id === e.id);
   const base = (entities.data ?? []).find((e) => e.is_default)?.base_currency ?? 'EGP';
   return (
     <>
@@ -959,12 +963,20 @@ export function FinanceSettingsPage() {
                   <span className="ms-2 text-sm text-ink-muted">
                     <bdi className="ns-code">{e.prefix}</bdi> · {e.country} · {e.base_currency}
                     {e.is_default ? ` · ${t('finance.default')}` : ''}
+                    {profile(e)?.enabled ? ` · ${t('einvoice.on')}` : ''}
                   </span>
                 </span>
-                <Button compact onClick={() => setEntity(e)}>
-                  <Icon name="edit" />
-                  {t('client.edit')}
-                </Button>
+                <span className="flex gap-2">
+                  {e.country === 'EG' && e.base_currency === 'EGP' && profiles.data ? (
+                    <Button compact onClick={() => setRegistering(e)}>
+                      {t('einvoice.title')}
+                    </Button>
+                  ) : null}
+                  <Button compact onClick={() => setEntity(e)}>
+                    <Icon name="edit" />
+                    {t('client.edit')}
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>
@@ -1005,6 +1017,9 @@ export function FinanceSettingsPage() {
         <InvoiceApprovalSection currency={base} />
       </div>
       {entity ? <EntityDialog entity={entity === 'new' ? null : entity} onClose={() => setEntity(null)} /> : null}
+      {registering ? (
+        <EInvoicingDialog entity={registering} profile={profile(registering)} onClose={() => setRegistering(null)} />
+      ) : null}
       {code ? (
         <TaxCodeDialog
           code={code === 'new' ? null : code}

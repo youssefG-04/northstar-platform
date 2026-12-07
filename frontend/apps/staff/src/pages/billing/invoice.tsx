@@ -14,6 +14,7 @@ import { toMajor, toMinor } from '../pipeline/shared';
 import { today } from '../time/task';
 import { CreditDialog } from './credit';
 import { RecordPayment } from './payments';
+import { Registration } from './registration';
 import { InvoiceStatus, Issues, PdfLink, useClientName, type Invoice } from './shared';
 
 const route = getRouteApi('/app/invoices/$invoiceId');
@@ -331,6 +332,7 @@ function Record({ invoice }: { invoice: Invoice }) {
       }),
     );
   const issuable = invoice.can_issue && invoice.issues.length === 0 && !invoice.needs_second_person;
+  const sendable = invoice.einvoice === '' || invoice.einvoice === 'accepted'; // N-8
   return (
     <>
       <Link to="/invoices" className="mb-2 inline-flex items-center gap-1 text-brand-text">
@@ -356,8 +358,10 @@ function Record({ invoice }: { invoice: Invoice }) {
         <div className="flex flex-wrap gap-2">
           <PdfLink id={invoice.id} lang="en" />
           <PdfLink id={invoice.id} lang="ar" />
-          {invoice.status === 'issued' ? <Button onClick={() => setDialog('send')}>{t('billing.send')}</Button> : null}
-          {invoice.status === 'issued' && invoice.owed_minor > 0 ? (
+          {invoice.status === 'issued' && sendable ? (
+            <Button onClick={() => setDialog('send')}>{t('billing.send')}</Button>
+          ) : null}
+          {invoice.status === 'issued' && sendable && invoice.owed_minor > 0 ? (
             <Button onClick={() => setDialog('remind')}>{t('billing.remind')}</Button>
           ) : null}
           {invoice.can_credit ? <Button onClick={() => setDialog('credit')}>{t('billing.credit.new')}</Button> : null}
@@ -403,6 +407,7 @@ function Record({ invoice }: { invoice: Invoice }) {
           {failure}
         </p>
       ) : null}
+      <Registration invoice={invoice} />
       <dl className="mb-6 grid gap-4 sm:grid-cols-4">
         <Fact label={t('billing.agreement')}>
           <Link

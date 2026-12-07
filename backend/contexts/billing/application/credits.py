@@ -20,6 +20,7 @@ from kernel.problems import Problem
 from ..domain.lines import Amounts, part_of
 from ..infrastructure.models import CreditLine, CreditNote
 from ..policies import CREDIT
+from . import einvoices
 from .balances import settled
 from .invoices import InvoiceView, _locked, _release, _touch, get_invoice, invalid, own_day
 
@@ -83,6 +84,7 @@ def credit(
     ) for k, p in parts.items()])  # fmt: skip
     if bill_again:
         _release(li.source_ref for li in invoice_lines.values())
+    einvoices.register_credits(invoice)
     _touch(invoice)
     audit.record("billing.credit_note.issued", "invoice", invoice.id,
                  {"number": note.number, "total_minor": total, "reason": note.reason, "bill_again": bill_again},

@@ -83,6 +83,22 @@ test.describe('billing: run, review, issue (Delta Studio)', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('EGP 11,514.00')).toBeVisible();
 
+    // E-invoicing is on: the tax authority needs the client's address first.
+    await expect(page.getByRole('button', { name: 'Issue invoice' })).toHaveCount(0);
+    await page.getByRole('button', { name: "Client's tax details" }).click();
+    const details = page.getByRole('dialog', { name: "Client's tax details" });
+    await details.getByRole('button', { name: 'Save' }).click();
+    await expect(details.getByText('Enter a value.')).toHaveCount(4);
+    for (const [label, value] of [
+      ['Governorate', 'Cairo'],
+      ['City or district', 'Nasr City'],
+      ['Street', 'Abbas El Akkad'],
+      ['Building', '4'],
+    ] as const)
+      await details.getByLabel(label).fill(value);
+    await expectAccessible(page);
+    await details.getByRole('button', { name: 'Save' }).click();
+
     await page.getByRole('button', { name: 'Issue invoice' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Issue now' }).click();
     await expect(page.getByText('Issued invoices cannot be edited.')).toBeVisible();
@@ -91,6 +107,20 @@ test.describe('billing: run, review, issue (Delta Studio)', () => {
     await expectAccessible(page);
 
     const invoice = page.url();
+
+    // It can be sent once the tax authority has accepted it (N-8).
+    await expect(page.getByRole('button', { name: 'Email to client' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Record answer' }).click();
+    const answer = page.getByRole('dialog', { name: /^Tax authority's answer/ });
+    await answer.getByRole('radio', { name: 'Rejected' }).click();
+    await answer.getByLabel('Reason given').fill('Unknown item code');
+    await expectAccessible(page);
+    await answer.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Submit again' }).click();
+    await page.getByRole('button', { name: 'Record answer' }).click();
+    await answer.getByLabel('Registration number (UUID)').fill('TZRKK8MFZCPSTW9XCYWBMKME12');
+    await answer.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: 'Email to client' })).toBeVisible();
 
     await run();
     await expect(page.getByRole('link', { name: /Cedar Bank/ })).toHaveCount(0);

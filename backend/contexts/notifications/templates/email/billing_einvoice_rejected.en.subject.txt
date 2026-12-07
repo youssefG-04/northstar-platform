@@ -1,0 +1,1 @@
+Rejected by the tax authority: {{ number }}

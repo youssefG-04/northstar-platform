@@ -523,13 +523,19 @@ def _terms(vat: Any, name: str, price_minor: int, **terms: Any) -> dict[str, Any
     return {"lines": [line], **terms}
 
 
+EINVOICING = {"enabled": True, "activity_code": "7310", "item_code": "EG-123456789-7310", "branch": "0",
+              "governorate": "Cairo", "city": "Maadi", "street": "Road 9", "building": "12"}  # fmt: skip
+
+
 def seed_billing(organization_id: Any, owner: Membership, editor: Membership, client_id: Any) -> None:
     """Nile Creative (baselines): the November invoice run for Nile Foods. The retainer is issued, the first instalment
     of a film is still a draft, and time on an hourly agreement waits for approval. The retainer is paid; an invoice
-    from March is partly paid and partly credited. Neither changes state with time, so the baselines stay valid."""
+    from March is partly paid and partly credited. The tax authority accepted the first and refused the second.
+    Neither changes state with time, so the baselines stay valid."""
     from datetime import UTC, date, datetime
 
-    from contexts.billing.application import credits, invoices, payments, runs
+    from contexts.billing.application import credits, einvoices, invoices, payments, runs
+    from contexts.crm.models import Company
     from contexts.delivery.application import projects, tasks
     from contexts.finance.application import setup as finance
     from contexts.resourcing.application import time
@@ -558,7 +564,16 @@ def seed_billing(organization_id: Any, owner: Membership, editor: Membership, cl
         time.log_time(actor, task_id=task.id, day=date(2026, 11, 18), minutes=150, billable=True)
         run = runs.start(actor, legal_entity_id=entity, through=date(2026, 11, 30), kinds=[], company_ids=[])
         retainer = next(i for i in run.proposals if i.agreement_name == "Social media retainer")
+        einvoices.save_profile(actor, entity, EINVOICING)
+        Company.objects.filter(id=client_id).update(tax_id="204-918-337")
+        einvoices.save_client_address(actor, retainer.id, {**EINVOICING, "kind": "B", "country": "EG"})
+
+        def answer(invoice_id: Any, **values: str) -> None:
+            [waiting] = einvoices.registration(actor, invoice_id).submissions
+            einvoices.record(actor, waiting.id, **{"authority_id": "", "errors": "", **values})
+
         issued = invoices.issue(actor, retainer.id, day=date(2026, 11, 19), lock=retainer.version)
+        answer(issued.id, authority_id="TZRKK8MFZCPSTW9XCYWBMKME11")
         old = invoices.create(actor, film_id)
         line = {"description_en": "Location permits", "description_ar": "تصاريح التصوير", "reason": "Paid for them",
                 "quantity": "1", "unit_price_minor": 2_000_000, "tax_code_id": vat}  # fmt: skip
@@ -574,6 +589,7 @@ def seed_billing(organization_id: Any, owner: Membership, editor: Membership, cl
         pay(5_130_000, "NBE-20931", date(2026, 11, 19), issued, 5_130_000)
         with clock.use_clock(clock.FrozenClock(datetime(2026, 3, 2, 9, tzinfo=UTC))):
             old = invoices.issue(actor, old.id, day=None, lock=old.version)
+            answer(old.id, errors="The receiver's registration number is not active.")
             credit = {"line_id": old.lines[0].id, "amount_minor": 280_000}
             old = credits.credit(actor, old.id, reason="One permit was not needed", lines=[credit], bill_again=False,
                                  day=None, lock=old.version)  # fmt: skip
@@ -613,13 +629,18 @@ def seed_expenses(organization_id: Any, owner: Membership, editor: Membership) -
 
 
 def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
-    """Delta Studio: an agreement of a new client with an instalment due today (the invoicing journey)."""
+    """Delta Studio: an agreement of a new client with an instalment due today (the invoicing journey). Its invoices are
+    registered with the tax authority."""
+    from contexts.billing.application import einvoices
     from contexts.finance.application import setup as finance
     from kernel import clock
 
     with tenant_context(organization_id):
         actor = load_actor(owner, mfa_enabled=True)
-        client = companies.create_company(actor, {"name_en": "Cedar Bank", "name_ar": "بنك الأرز"})
+        client = companies.create_company(actor, {
+            "name_en": "Cedar Bank", "name_ar": "بنك الأرز", "tax_id": "311-204-778",
+        })  # fmt: skip
+        einvoices.save_profile(actor, finance.active_entity(None).id, EINVOICING)
         today = clock.now().date().isoformat()
         billing = [{"due_date": today, "description": "Launch instalment", "amount_minor": 1_140_000}]
         terms = _terms(finance.list_tax_codes()[0].id, "Launch", 100_000, billing=billing)

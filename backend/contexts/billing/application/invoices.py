@@ -8,7 +8,7 @@
 """
 
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -31,6 +31,7 @@ from kernel.problems import Problem
 from ..domain.lines import Amounts, LineError, before_tax, including_tax
 from ..infrastructure.models import Allocation, BillingSettings, CreditNote, Invoice, InvoiceLine
 from ..policies import CREDIT, DRAFT, ISSUE, PAYMENTS, PAYMENTS_READ, READ
+from . import einvoices
 from .balances import Settled, settled, with_owed
 
 REQUEST_TYPE = "invoice"
@@ -110,6 +111,7 @@ class InvoiceRow:
     days_late: int  # still owed after the due date
     issues: list[str]  # what stops a draft from being issued
     needs_second_person: bool
+    einvoice: str  # where it stands with the tax authority; empty when it needs no registration
     version: int
 
 
@@ -188,7 +190,7 @@ def _worth(invoice: Invoice, on: date, rates: dict[tuple[str, str], fx.FxView | 
     return _Worth(base, fx.convert(invoice.total_minor, *pair, found.rate), found.rate, found.source, found.date)
 
 
-def _issues(invoice: Invoice, lines: Sequence[InvoiceLine], worth: _Worth) -> list[str]:
+def _issues(invoice: Invoice, lines: Sequence[InvoiceLine], worth: _Worth, no_client_details: bool) -> list[str]:
     if invoice.status != "draft":
         return []
     out = []
@@ -198,6 +200,8 @@ def _issues(invoice: Invoice, lines: Sequence[InvoiceLine], worth: _Worth) -> li
         out.append("missing_tax_code")
     if worth.total_minor is None:
         out.append("no_fx_rate")
+    if no_client_details:
+        out.append("no_client_details")
     return out
 
 
@@ -214,8 +218,9 @@ def _second_person(actor: Actor, invoice: Invoice, worth: _Worth, limit: int | N
 
 
 def _row_values(
-    actor: Actor, i: Invoice, lines: Sequence[InvoiceLine], worth: _Worth, limit: int | None, paid: Settled
-) -> dict[str, Any]:
+    actor: Actor, i: Invoice, lines: Sequence[InvoiceLine], worth: _Worth, limit: int | None, paid: Settled,
+    not_ready: Collection[uuid.UUID], einvoice: str,
+) -> dict[str, Any]:  # fmt: skip
     owed = i.total_minor - paid.total if i.status == "issued" else 0
     late = (clock.now().date() - i.due_date).days if owed and i.due_date else 0
     return {
@@ -225,7 +230,8 @@ def _row_values(
         "company_name_en": i.company.name_en, "company_name_ar": i.company.name_ar, "agreement_id": i.agreement_id,
         "agreement_number": i.agreement.number, "agreement_name": i.agreement.name, "currency": i.currency,
         "total_minor": i.total_minor, "issue_date": i.issue_date, "due_date": i.due_date,
-        "issues": _issues(i, lines, worth), "needs_second_person": _second_person(actor, i, worth, limit),
+        "issues": _issues(i, lines, worth, i.id in not_ready),
+        "einvoice": einvoice, "needs_second_person": _second_person(actor, i, worth, limit),
         "version": i.version,
     }  # fmt: skip
 
@@ -244,8 +250,20 @@ def rows_of(actor: Actor, invoices: Iterable[Invoice]) -> list[InvoiceRow]:
     today, limit = clock.now().date(), threshold()
     rates: dict[tuple[str, str], fx.FxView | None] = {}
     paid = settled(i.id for i in found)
+    not_ready, registered = einvoices.not_ready(found), einvoices.status_of([i.id for i in found])
     return [
-        InvoiceRow(**_row_values(actor, i, lines.get(i.id, []), _worth(i, today, rates), limit, paid[i.id]))
+        InvoiceRow(
+            **_row_values(
+                actor,
+                i,
+                lines.get(i.id, []),
+                _worth(i, today, rates),
+                limit,
+                paid[i.id],
+                not_ready,
+                registered.get(i.id, ""),
+            )
+        )
         for i in found
     ]
 
@@ -274,7 +292,8 @@ def _view(actor: Actor, invoice: Invoice) -> InvoiceView:
     def name(membership_id: uuid.UUID | None) -> str:
         return people[membership_id].name if membership_id in people else ""
 
-    base = _row_values(actor, i, lines, worth, limit, settled([i.id])[i.id])
+    base = _row_values(actor, i, lines, worth, limit, settled([i.id])[i.id], einvoices.not_ready([i]),
+                       einvoices.status_of([i.id]).get(i.id, ""))  # fmt: skip
     owed = base["owed_minor"] > 0
     paid = Allocation.objects.filter(invoice=i).select_related("payment").order_by("payment__received_on", "id")
     pending = next((r.id for r in approvals.history(REQUEST_TYPE, i.id) if r.status == "pending"), None)
@@ -532,6 +551,8 @@ def issue(actor: Actor, invoice_id: uuid.UUID, *, day: date | None, lock: int | 
             errors.append((f"lines[{i}].tax_code_id", "required" if not line.tax_code_id else "invalid_tax_code"))
         else:
             price(line, tax_bp)
+    if einvoices.not_ready([invoice]):
+        errors.append(("company_id", "no_client_details"))
     if errors:
         raise invalid(*errors)
     sum_up(invoice, lines)
@@ -551,6 +572,7 @@ def issue(actor: Actor, invoice_id: uuid.UUID, *, day: date | None, lock: int | 
     invoice.status = "issued"
     invoice.number = finance.next_number(invoice.legal_entity_id, SERIES, issue_date)  # N-5: locked until commit
     _touch(invoice)
+    einvoices.register_invoice(invoice)
     audit.record("billing.invoice.issued", "invoice", invoice.id,
                  {"number": invoice.number, "total_minor": invoice.total_minor, "currency": invoice.currency},
                  actor_id=actor.identity_id)  # fmt: skip
