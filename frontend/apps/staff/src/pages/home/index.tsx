@@ -1,0 +1,568 @@
+/**
+ * Role homes (S1.10b, FR-ANA-05; SCREEN_SPECIFICATIONS S-03 owner, S-09 finance). One page for every home: the
+ * server says which homes this person may open and fills the one chosen. Figures are for whole months compared with
+ * the months before or a year earlier; figures of today say so. A figure is a value, "unavailable" with its reasons,
+ * or restricted, never an invented zero (N-17). Every tile and attention item leads to the records behind it.
+ */
+import { $api, type Schemas } from '@northstar/api-client';
+import { useI18n, type MessageKey } from '@northstar/i18n';
+import {
+  BarChart,
+  EmptyState,
+  ErrorState,
+  Icon,
+  KpiTile,
+  LoadingState,
+  SelectField,
+  type KpiState,
+} from '@northstar/ui';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useMemo, type ReactNode } from 'react';
+
+import { problemMessage } from '../../app/forms';
+import { useFigures, type MaybeFigure } from '../insights/figures';
+import { HomePage as NoHome } from '../work';
+
+type Home = Schemas['HomeOut'];
+type Tile = Schemas['HomeTileOut'];
+type RankLine = Schemas['HomeRankLineOut'];
+type CapacityRow = Schemas['HomeCapacityRowOut'];
+export type HomeView = NonNullable<Home['view']>;
+export const PERIODS = ['this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year'] as const;
+export type Period = (typeof PERIODS)[number];
+export const COMPARES = ['previous', 'year', 'none'] as const;
+export type Compare = (typeof COMPARES)[number];
+export interface HomeSearch {
+  view?: HomeView;
+  period?: Period;
+  compare?: Compare;
+}
+
+const TAB: Partial<Record<HomeView, MessageKey>> = { owner: 'home.tab.owner', finance: 'home.tab.finance' };
+const HEADING: Partial<Record<HomeView, MessageKey>> = {
+  owner: 'home.heading.owner',
+  finance: 'home.heading.finance',
+};
+const PERIOD_LABEL: Record<Period, MessageKey> = {
+  this_month: 'home.period.this_month',
+  last_month: 'home.period.last_month',
+  this_quarter: 'home.period.this_quarter',
+  last_quarter: 'home.period.last_quarter',
+  this_year: 'home.period.this_year',
+};
+const COMPARE_LABEL: Record<Compare, MessageKey> = {
+  previous: 'home.compare.previous',
+  year: 'home.compare.year',
+  none: 'home.compare.none',
+};
+const AGAINST: Record<'previous' | 'year', MessageKey> = {
+  previous: 'home.against.previous',
+  year: 'home.against.year',
+};
+const TILE_LABEL: Record<string, MessageKey> = {
+  revenue: 'home.tile.revenue',
+  margin: 'home.tile.margin',
+  cash_collected: 'home.tile.cash_collected',
+  overdue: 'home.tile.overdue',
+  receivables: 'home.tile.receivables',
+  utilization: 'home.tile.utilization',
+  pipeline: 'home.tile.pipeline',
+  timesheets_last_week: 'home.tile.timesheets_last_week',
+};
+const ATTENTION_LABEL: Record<string, MessageKey> = {
+  approvals: 'home.attention.approvals',
+  retainers_over: 'home.attention.retainers_over',
+  projects_over: 'home.attention.projects_over',
+  einvoices_rejected: 'home.attention.einvoices_rejected',
+  clients_overdue: 'home.attention.clients_overdue',
+  timesheets_waiting: 'home.attention.timesheets_waiting',
+  expenses_waiting: 'home.attention.expenses_waiting',
+};
+const AGEING_LABEL: MessageKey[] = [
+  'billing.owed.notDue',
+  'billing.owed.days30',
+  'billing.owed.days60',
+  'billing.owed.days90',
+  'billing.owed.older',
+];
+/** Figures where more is worse. */
+const WORSE_WHEN_UP = new Set(['overdue', 'receivables']);
+const CHART_LINES = 12;
+
+/** Where the records behind a tile or an attention item are. */
+function Destination({ item, children, label }: { item: string; children: ReactNode; label?: string }) {
+  const className = 'font-medium text-brand-text';
+  const props = { className, 'aria-label': label };
+  switch (item) {
+    case 'revenue':
+    case 'margin':
+      return (
+        <Link to="/insights" search={{ view: 'profitability' }} {...props}>
+          {children}
+        </Link>
+      );
+    case 'utilization':
+      return (
+        <Link to="/insights" search={{ view: 'utilization' }} {...props}>
+          {children}
+        </Link>
+      );
+    case 'retainers_over':
+    case 'projects_over':
+      return (
+        <Link to="/insights" search={{ view: 'burn' }} {...props}>
+          {children}
+        </Link>
+      );
+    case 'cash_collected':
+    case 'overdue':
+    case 'receivables':
+    case 'clients_overdue':
+      return (
+        <Link to="/payments" {...props}>
+          {children}
+        </Link>
+      );
+    case 'pipeline':
+      return (
+        <Link to="/pipeline" {...props}>
+          {children}
+        </Link>
+      );
+    case 'einvoices_rejected':
+      return (
+        <Link to="/invoices" {...props}>
+          {children}
+        </Link>
+      );
+    case 'expenses_waiting':
+      return (
+        <Link to="/expenses" {...props}>
+          {children}
+        </Link>
+      );
+    default: // approvals, timesheets
+      return (
+        <Link to="/approvals" {...props}>
+          {children}
+        </Link>
+      );
+  }
+}
+
+/** The months of a period, counted from today in the browser's time zone. */
+export function monthsOf(period: Period, today: Date): { from: string; to: string } {
+  const month = (offset: number) => {
+    const d = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const inQuarter = today.getMonth() % 3;
+  switch (period) {
+    case 'last_month':
+      return { from: month(-1), to: month(-1) };
+    case 'this_quarter':
+      return { from: month(-inQuarter), to: month(2 - inQuarter) };
+    case 'last_quarter':
+      return { from: month(-inQuarter - 3), to: month(-inQuarter - 1) };
+    case 'this_year':
+      return { from: month(-today.getMonth()), to: month(0) };
+    default:
+      return { from: month(0), to: month(0) };
+  }
+}
+
+function useTiles(compare: Compare) {
+  const { t, number } = useI18n();
+  const f = useFigures();
+  return useMemo(() => {
+    const restricted: KpiState = { kind: 'restricted', reason: t('home.restricted') };
+    const state = (tile: Tile): KpiState =>
+      tile.restricted ? restricted : tile.unit === 'percent' ? f.percent(tile.current) : f.money(tile.current);
+    const delta = (tile: Tile): { text: string; tone: 'good' | 'bad' | 'neutral' } | undefined => {
+      if (tile.restricted) return undefined;
+      if (tile.key === 'pipeline' && tile.detail) {
+        const total = f.money(tile.detail);
+        return {
+          text: total.kind === 'value' ? t('home.pipelineOf', { total: total.value }) : t('home.asOfToday'),
+          tone: 'neutral',
+        };
+      }
+      if (tile.as_of_today) return { text: t('home.asOfToday'), tone: 'neutral' };
+      if (tile.key === 'timesheets_last_week') return { text: t('home.lastWeek'), tone: 'neutral' };
+      if (compare === 'none' || !tile.previous || tile.current?.value == null) return undefined;
+      const against = t(AGAINST[compare]);
+      const before = tile.previous.value;
+      const now = tile.current.value;
+      if (before == null) return { text: t('home.delta.unavailable', { against }), tone: 'neutral' };
+      if (now === before) return { text: t('home.delta.same', { against }), tone: 'neutral' };
+      if (before === 0 && tile.unit === 'money')
+        return { text: t('home.delta.fromNone', { against }), tone: 'neutral' };
+      const change =
+        tile.unit === 'percent'
+          ? t('home.points', { value: number(Math.abs(now - before) / 100, { maximumFractionDigits: 1 }) })
+          : number(Math.abs(now - before) / Math.abs(before), { style: 'percent', maximumFractionDigits: 0 });
+      const up = now > before;
+      const good = up !== WORSE_WHEN_UP.has(tile.key);
+      return { text: t(up ? 'home.delta.up' : 'home.delta.down', { change, against }), tone: good ? 'good' : 'bad' };
+    };
+    return { state, delta };
+  }, [t, number, f, compare]);
+}
+
+function Tiles({ home, compare }: { home: Home; compare: Compare }) {
+  const { t } = useI18n();
+  const tiles = useTiles(compare);
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {home.tiles.map((tile) => {
+        const label = t(TILE_LABEL[tile.key] ?? 'home.drill');
+        return (
+          <KpiTile
+            key={tile.key}
+            label={label}
+            state={tiles.state(tile)}
+            delta={tiles.delta(tile)}
+            action={
+              tile.restricted ? undefined : (
+                <Destination item={tile.key} label={t('home.drillTo', { label })}>
+                  {t('home.drill')}
+                </Destination>
+              )
+            }
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function Attention({ home }: { home: Home }) {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="home-attention" className="rounded-lg border border-line bg-surface p-4">
+      <h2 id="home-attention" className="mb-3 text-heading-sm font-semibold">
+        {t('home.attention')}
+      </h2>
+      {home.attention.length ? (
+        <ul className="flex flex-col gap-2">
+          {home.attention.map((a) => (
+            <li key={a.key} className="flex items-start gap-2">
+              <Icon name="alert" size={16} className="mt-1 shrink-0 text-warning" />
+              <Destination item={a.key}>
+                {t(ATTENTION_LABEL[a.key] ?? 'home.attention', { count: a.count })}
+              </Destination>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-ink-secondary">{t('home.attention.none')}</p>
+      )}
+    </section>
+  );
+}
+
+function Ranking({ lines, compare }: { lines: RankLine[]; compare: Compare }) {
+  const { t, locale, number } = useI18n();
+  const f = useFigures();
+  const costVisible = lines.some((li) => li.margin_bp != null);
+  const name = (li: RankLine) =>
+    li.id ? (locale === 'ar' && li.name_ar ? li.name_ar : li.name) : t('insights.internal');
+  const change = (li: RankLine) => {
+    const now = li.margin_bp?.value;
+    const before = li.previous_margin_bp?.value;
+    if (compare === 'none' || now == null || before == null || now === before) return '—';
+    const points = t('home.points', { value: number(Math.abs(now - before) / 100, { maximumFractionDigits: 1 }) });
+    return `${now > before ? '↑' : '↓'} ${points}`;
+  };
+  // Lines whose figure is unavailable cannot be drawn: they are named below the chart, with why.
+  const drawn = lines.filter((li) => (costVisible ? li.margin_bp?.value != null : li.revenue.value != null));
+  const missing = lines.filter((li) => !drawn.includes(li));
+  const title = t(costVisible ? 'home.ranking' : 'home.ranking.byRevenue');
+  const data = drawn.slice(0, CHART_LINES).map((li) => ({
+    key: li.id ?? 'internal',
+    label: name(li),
+    value: costVisible ? (li.margin_bp?.value ?? 0) / 100 : (li.revenue.value ?? 0) / 100,
+    labelCell: li.id ? (
+      <Link to="/clients/$companyId" params={{ companyId: li.id }} className="font-medium text-brand-text">
+        <bdi>{name(li)}</bdi>
+      </Link>
+    ) : (
+      name(li)
+    ),
+    cells: costVisible ? { revenue: f.cell(li.revenue, 'money'), change: change(li) } : {},
+  }));
+  return (
+    <section aria-labelledby="home-ranking" className="flex flex-col gap-2">
+      <h2 id="home-ranking" className="sr-only">
+        {title}
+      </h2>
+      {!lines.length ? (
+        <p className="rounded-lg border border-line bg-surface p-4 text-ink-secondary">{t('home.ranking.empty')}</p>
+      ) : drawn.length ? (
+        <BarChart
+          title={drawn.length > CHART_LINES ? t('home.ranking.shown', { count: CHART_LINES }) : title}
+          data={data}
+          valueLabel={t(costVisible ? 'insights.marginPercent' : 'insights.revenue')}
+          categoryLabel={t('insights.client')}
+          format={(v) =>
+            costVisible
+              ? number(v / 100, { style: 'percent', maximumFractionDigits: 1 })
+              : number(v, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 })
+          }
+          {...(costVisible
+            ? {
+                axisFormat: (v: number) => number(v / 100, { style: 'percent', maximumFractionDigits: 0 }),
+                columns: [
+                  { key: 'revenue', header: t('insights.revenue'), numeric: true },
+                  { key: 'change', header: t('home.ranking.change'), numeric: true },
+                ],
+              }
+            : {})}
+        />
+      ) : (
+        <h3 className="text-heading-sm font-semibold">{title}</h3>
+      )}
+      {missing.length ? (
+        <p className="text-sm text-ink-secondary">
+          {t('home.ranking.noMargin', { reasons: f.reasons(missing.flatMap((li) => [li.revenue, li.margin_bp])) })}{' '}
+          {missing.map((li, i) => (
+            <span key={li.id ?? 'internal'}>
+              {i ? ' · ' : null}
+              {li.id ? (
+                <Link to="/clients/$companyId" params={{ companyId: li.id }} className="font-medium text-brand-text">
+                  <bdi>{name(li)}</bdi>
+                </Link>
+              ) : (
+                name(li)
+              )}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {costVisible ? <p className="text-sm text-ink-secondary">{t('home.ranking.hint')}</p> : null}
+      <Link to="/insights" search={{ view: 'profitability' }} className="text-sm font-medium text-brand-text">
+        {t('home.ranking.all')}
+      </Link>
+    </section>
+  );
+}
+
+function Capacity({ rows }: { rows: CapacityRow[] }) {
+  const { t, locale, date, number } = useI18n();
+  const weeks = rows[0]?.cells.map((c) => c.week_start) ?? [];
+  const share = (part: number, whole: number) => number(part / whole, { style: 'percent', maximumFractionDigits: 0 });
+  return (
+    <section
+      aria-labelledby="home-capacity"
+      className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+    >
+      <div>
+        <h2 id="home-capacity" className="text-heading-sm font-semibold">
+          {t('home.capacity')}
+        </h2>
+        <p className="max-w-prose text-sm text-ink-secondary">{t('home.capacity.hint')}</p>
+      </div>
+      {!rows.length ? (
+        <p className="text-ink-secondary">{t('home.capacity.empty')}</p>
+      ) : (
+        // A scrolling region is focusable and named, so keyboard users can scroll it (WCAG 2.1.1).
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('home.capacity')}>
+          <table className="w-full min-w-[36rem] border-collapse text-sm">
+            <caption className="sr-only">{t('home.capacity')}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="p-2 text-start font-medium text-ink-secondary">
+                  {t('home.capacity.team')}
+                </th>
+                {weeks.map((w) => (
+                  <th key={w} scope="col" className="p-2 text-start font-medium text-ink-secondary">
+                    {t('home.capacity.week', { date: date(w, { day: 'numeric', month: 'short' }) })}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id ?? 'none'} className="border-t border-line">
+                  <th scope="row" className="p-2 text-start font-medium">
+                    <bdi>
+                      {row.id ? (locale === 'ar' && row.name_ar ? row.name_ar : row.name) : t('home.capacity.noTeam')}
+                    </bdi>
+                    <span className="block text-xs font-normal text-ink-secondary">
+                      {t('home.capacity.people', { count: row.people })}
+                    </span>
+                  </th>
+                  {row.cells.map((c) => {
+                    const over = c.capacity_minutes > 0 && c.confirmed_minutes > c.capacity_minutes;
+                    const fill = c.capacity_minutes
+                      ? Math.min(100, (100 * c.confirmed_minutes) / c.capacity_minutes)
+                      : 0;
+                    return (
+                      <td key={c.week_start} className={`p-2 align-top ${over ? 'bg-danger-bg' : ''}`}>
+                        {c.capacity_minutes ? (
+                          <>
+                            <span className="ns-tabular block">
+                              {t('home.capacity.booked', { value: share(c.confirmed_minutes, c.capacity_minutes) })}
+                            </span>
+                            <span
+                              aria-hidden
+                              className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-subtle"
+                            >
+                              <span
+                                className={`block h-full ${over ? 'bg-danger-solid' : 'bg-success'}`}
+                                style={{ inlineSize: `${fill}%` }}
+                              />
+                            </span>
+                            {c.tentative_minutes ? (
+                              <span className="ns-tabular block text-xs text-ink-secondary">
+                                {t('home.capacity.tentative', {
+                                  value: share(c.tentative_minutes, c.capacity_minutes),
+                                })}
+                              </span>
+                            ) : null}
+                            {over ? (
+                              <span className="flex items-center gap-1 text-xs text-danger">
+                                <Icon name="alert" size={12} />
+                                {t('home.capacity.over')}
+                              </span>
+                            ) : null}
+                          </>
+                        ) : (
+                          <span className="text-ink-secondary">{t('home.capacity.noCapacity')}</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Ageing({ buckets }: { buckets: MaybeFigure[] }) {
+  const { t, number } = useI18n();
+  const f = useFigures();
+  const why = f.why(buckets);
+  const owed = buckets.some((b) => (b?.value ?? 0) > 0);
+  // The chart names itself (its caption); the heading is then for assistive technology only, never shown twice.
+  const charted = !why && owed;
+  return (
+    <section aria-labelledby="home-ageing" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <h2 id="home-ageing" className={charted ? 'sr-only' : 'text-heading-sm font-semibold'}>
+        {t('home.ageing')}
+      </h2>
+      {why ? (
+        <p className="text-ink-secondary">{why}</p>
+      ) : !owed ? (
+        <p className="text-ink-secondary">{t('billing.owed.empty')}</p>
+      ) : (
+        <BarChart
+          title={t('home.ageing')}
+          data={buckets.map((b, i) => ({
+            key: String(i),
+            label: t(AGEING_LABEL[i] ?? 'billing.owed.older'),
+            value: (b?.value ?? 0) / 100,
+          }))}
+          valueLabel={t('home.ageing.amount')}
+          format={(v) => number(v, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 })}
+        />
+      )}
+      <Link to="/payments" className="text-sm font-medium text-brand-text">
+        {t('billing.owed.title')}
+      </Link>
+    </section>
+  );
+}
+
+export function RoleHomePage() {
+  const { t, date } = useI18n();
+  const navigate = useNavigate();
+  const search: HomeSearch = useSearch({ strict: false });
+  const period = search.period ?? 'this_month';
+  const compare = search.compare ?? 'previous';
+  const months = useMemo(() => monthsOf(period, new Date()), [period]);
+  const query = $api.useQuery('get', '/api/v1/home', {
+    params: { query: { from: months.from, to: months.to, compare, ...(search.view ? { view: search.view } : {}) } },
+  });
+  const go = (next: HomeSearch) => void navigate({ to: '/', search: { ...search, ...next } });
+
+  if (query.isPending) return <LoadingState label={t('state.loading')} />;
+  if (query.isError)
+    return (
+      <ErrorState message={problemMessage(query.error, t('state.error.title'))} onRetry={() => void query.refetch()} />
+    );
+  const home = query.data;
+  if (!home.view) return <NoHome />;
+
+  const month = (iso: string) => date(iso, { month: 'long', year: 'numeric' });
+  const range = (start: string | null, end: string | null) =>
+    !start || !end
+      ? ''
+      : start.slice(0, 7) === end.slice(0, 7)
+        ? month(start)
+        : t('home.range', { start: month(start), end: month(end) });
+  const updated = home.refreshed_at ? date(home.refreshed_at, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-heading-lg font-semibold">{t(HEADING[home.view] ?? 'home.title')}</h1>
+      {home.views.length > 1 ? (
+        <nav aria-label={t('home.views')} className="-mt-2 flex flex-wrap gap-2 border-b border-line">
+          {home.views.map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-current={home.view === v ? 'page' : undefined}
+              onClick={() => go({ view: v })}
+              className={
+                home.view === v
+                  ? '-mb-px border-b-2 border-brand px-3 py-2 font-medium text-brand-text'
+                  : 'px-3 py-2 text-ink-secondary hover:text-ink'
+              }
+            >
+              {t(TAB[v] ?? 'home.title')}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      <div className="flex flex-wrap items-end gap-3">
+        <SelectField
+          id="home-period"
+          label={t('home.period')}
+          value={period}
+          onChange={(e) => go({ period: e.target.value as Period })}
+          options={PERIODS.map((p) => ({ value: p, label: t(PERIOD_LABEL[p]) }))}
+        />
+        <SelectField
+          id="home-compare"
+          label={t('home.compare')}
+          value={compare}
+          onChange={(e) => go({ compare: e.target.value as Compare })}
+          options={COMPARES.map((c) => ({ value: c, label: t(COMPARE_LABEL[c]) }))}
+        />
+      </div>
+      <p className="-mt-3 text-sm text-ink-secondary">
+        {home.compare_start
+          ? t('home.refreshed', {
+              range: range(home.start, home.end),
+              compared: range(home.compare_start, home.compare_end),
+              time: updated,
+            })
+          : t('home.refreshedAlone', { range: range(home.start, home.end), time: updated })}
+      </p>
+      <Tiles home={home} compare={compare} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+          {home.ranking ? <Ranking lines={home.ranking} compare={compare} /> : null}
+          {home.ageing ? <Ageing buckets={home.ageing} /> : null}
+        </div>
+        <Attention home={home} />
+      </div>
+      {home.capacity ? <Capacity rows={home.capacity} /> : null}
+      {!home.tiles.length ? <EmptyState title={t('home.empty.title')} body={t('home.empty.body')} /> : null}
+    </div>
+  );
+}

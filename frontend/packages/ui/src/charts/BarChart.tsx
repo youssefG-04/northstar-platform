@@ -4,23 +4,27 @@ import { Group } from '@visx/group';
 import { PatternLines } from '@visx/pattern';
 import { scaleBand, scaleLinear } from '@visx/scale';
 import { BarRounded } from '@visx/shape';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import { ChartFrame, Tooltip } from './ChartFrame';
-import { anchorFor, margins } from './layout';
+import { ChartFrame, Tooltip, type TableColumn } from './ChartFrame';
+import { anchorFor, LINE_HEIGHT, margins, wrapLabel } from './layout';
 import { horizontalDirection, horizontalRange, nextKey, valueAxisSide } from './direction';
 
 export interface BarDatum {
   key: string;
   label: string;
   value: number;
+  /** the label in the table view, e.g. a link to the record; `label` otherwise */
+  labelCell?: ReactNode;
+  /** the table view's extra columns for this bar, by column key */
+  cells?: Record<string, ReactNode>;
 }
 
 const AXIS_TEXT = { fill: 'var(--ns-color-chart-axis)', fontSize: 12, fontFamily: 'inherit' };
 
 /**
  * Single-series bar chart over categories (DESIGN_SYSTEM §8): 4px rounded data-ends anchored to the baseline, gaps
- * between bars, one value axis, recessive grid. Categories mirror in RTL (reading order carries meaning); values never
+ * between bars, one value axis, recessive grid. Values below zero grow down from a marked zero line (margins). Categories mirror in RTL (reading order carries meaning); values never
  * invert. Keyboard: Tab into the chart, arrows move through bars in data order (mirrored with the axis).
  */
 export function BarChart({
@@ -30,6 +34,9 @@ export function BarChart({
   format,
   height = 280,
   texture = false,
+  axisFormat,
+  columns = [],
+  categoryLabel,
 }: {
   title: string;
   data: BarDatum[];
@@ -37,39 +44,58 @@ export function BarChart({
   format: (value: number) => string;
   height?: number;
   texture?: boolean;
+  /** value-axis ticks; compact numbers by default */
+  axisFormat?: (value: number) => string;
+  /** extra columns in the table view, after the value (each bar gives its cells) */
+  columns?: TableColumn[];
+  /** the table view's header for the categories; "Category" by default */
+  categoryLabel?: string;
 }) {
   const { dir, t, number } = useI18n();
   // Axis ticks use compact numbers above 6 digits (DESIGN_SYSTEM §8); tooltips and the table show full values.
-  const compact = (v: number) => number(v, { notation: 'compact', maximumFractionDigits: 1 });
+  const compact = axisFormat ?? ((v: number) => number(v, { notation: 'compact', maximumFractionDigits: 1 }));
   const direction = horizontalDirection('category', dir);
   const patternId = useId().replace(/:/g, '');
   const [active, setActive] = useState<number | null>(null);
   const [focused, setFocused] = useState(0);
   const max = Math.max(0, ...data.map((d) => d.value));
+  const min = Math.min(0, ...data.map((d) => d.value));
+  const domain = [min, max || (min ? 0 : 1)];
 
   return (
     <ChartFrame
       title={title}
       table={{
         columns: [
-          { key: 'label', header: t('chart.category') },
+          { key: 'label', header: categoryLabel ?? t('chart.category') },
           { key: 'value', header: valueLabel, numeric: true },
+          ...columns,
         ],
-        rows: data.map((d) => ({ label: d.label, value: <bdi>{format(d.value)}</bdi> })),
+        rows: data.map((d) => ({
+          ...d.cells,
+          label: d.labelCell ?? d.label,
+          value: <bdi>{format(d.value)}</bdi>,
+        })),
       }}
     >
       {(width) => {
         const side = valueAxisSide(direction);
-        const probe = scaleLinear({ domain: [0, max || 1], nice: true });
+        const probe = scaleLinear({ domain, nice: true });
         const m = margins(side, probe.ticks(4).map(compact), [], side === 'left' ? 'right' : 'left');
         const innerW = Math.max(0, width - m.left - m.right);
+        // Category labels wrap to the width of their band, so neighbours never overlap on a narrow screen.
+        const band = data.length ? innerW / data.length : innerW;
+        const lines = new Map(data.map((d) => [d.key, wrapLabel(d.label, Math.max(band - 6, 0))]));
+        const tallest = Math.max(1, ...[...lines.values()].map((l) => l.length));
+        m.bottom += (tallest - 1) * LINE_HEIGHT;
         const innerH = height - m.top - m.bottom;
         const x = scaleBand({
           domain: data.map((d) => d.key),
           range: horizontalRange(innerW, direction),
           padding: 0.35,
         });
-        const y = scaleLinear({ domain: [0, max || 1], range: [innerH, 0], nice: true });
+        const y = scaleLinear({ domain, range: [innerH, 0], nice: true });
+        const zero = y(0);
         const onKey = (event: KeyboardEvent<SVGGElement>) => {
           const step =
             event.key === nextKey(direction)
@@ -110,10 +136,15 @@ export function BarChart({
                     strokeWidth={1}
                   />
                 ))}
+                {min < 0 ? (
+                  <line x1={0} x2={innerW} y1={zero} y2={zero} stroke="var(--ns-color-chart-axis)" strokeWidth={1} />
+                ) : null}
                 <g role="list" onKeyDown={onKey}>
                   {data.map((d, i) => {
                     const barX = x(d.key) ?? 0;
-                    const barY = y(d.value);
+                    const up = d.value >= 0;
+                    const barY = up ? y(d.value) : zero;
+                    const barH = Math.abs(y(d.value) - zero);
                     return (
                       <g
                         key={d.key}
@@ -132,9 +163,10 @@ export function BarChart({
                           x={barX}
                           y={barY}
                           width={x.bandwidth()}
-                          height={Math.max(0, innerH - barY)}
+                          height={barH}
                           radius={4}
-                          top
+                          top={up}
+                          bottom={!up}
                           fill={texture ? `url(#${patternId})` : 'var(--ns-chart-series-1)'}
                           stroke={texture ? 'var(--ns-chart-series-1)' : 'none'}
                         />
@@ -143,7 +175,7 @@ export function BarChart({
                             x={barX - 3}
                             y={barY - 3}
                             width={x.bandwidth() + 6}
-                            height={innerH - barY + 6}
+                            height={barH + 6}
                             rx={6}
                             fill="none"
                             stroke="var(--ns-color-focus-ring)"
@@ -157,10 +189,19 @@ export function BarChart({
                 <AxisBottom
                   top={innerH}
                   scale={x}
-                  tickFormat={(key) => data.find((d) => d.key === key)?.label ?? ''}
+                  tickFormat={(key) => key}
                   hideTicks
                   stroke="var(--ns-color-chart-grid)"
                   tickLabelProps={() => ({ ...AXIS_TEXT, textAnchor: 'middle' })}
+                  tickComponent={({ formattedValue, x: tx, y: ty, ...props }) => (
+                    <text x={tx} y={ty} {...props}>
+                      {(lines.get(formattedValue ?? '') ?? ['']).map((line, i) => (
+                        <tspan key={i} x={tx} dy={i === 0 ? '0.71em' : LINE_HEIGHT}>
+                          {line}
+                        </tspan>
+                      ))}
+                    </text>
+                  )}
                 />
                 {side === 'left' ? (
                   <AxisLeft

@@ -45,7 +45,8 @@ test.describe('sign-in flows (J1)', () => {
     await page.getByRole('button', { name: 'تحقق' }).click();
     await expect(page.getByRole('heading', { name: 'اختر مؤسسة' })).toBeVisible();
     await page.getByRole('button', { name: 'Delta Studio' }).click();
-    await expect(page.getByRole('heading', { name: 'أعمالي', level: 1 })).toBeVisible();
+    // The owner's home (S1.10b).
+    await expect(page.getByRole('heading', { name: 'نظرة عامة على الوكالة', level: 1 })).toBeVisible();
   });
 
   test('reset requests get the same answer for unknown addresses', async ({ page }) => {

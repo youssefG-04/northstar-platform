@@ -39,4 +39,8 @@ export function seed(): Seed {
 }
 
 export const LOCALES = ['en', 'ar'] as const;
+/** The day the seed was written for. Tests whose figures depend on "today" fix it in the browser and, with the
+ * header, on the server (devtools/middleware.py; only browser-test servers honour it). */
+export const SEED_NOW = new Date('2026-11-20T10:00:00Z');
+export const SEED_DAY_HEADERS = { 'x-ns-fixed-now': SEED_NOW.toISOString() };
 export const THEMES = ['light', 'dark'] as const;

@@ -38,3 +38,16 @@ export function anchorFor(extend: 'left' | 'right', uiDirection: 'ltr' | 'rtl'):
   const rightwards = uiDirection === 'rtl' ? 'end' : 'start';
   return extend === 'left' ? leftwards : rightwards;
 }
+
+export const LINE_HEIGHT = 14;
+
+/** A category label broken into lines no wider than `width` (whole words; a word longer than that keeps a line). */
+export function wrapLabel(text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = lines.at(-1);
+    if (last !== undefined && textWidth(`${last} ${word}`) <= width) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines.length ? lines : [''];
+}

@@ -62,6 +62,60 @@ describe.each(['en', 'ar'] as const)('charts in %s', (locale) => {
     expect(top(heights[2] ?? '')).toBeLessThan(top(heights[0] ?? '')); // 200 is taller than 120 in both directions
   });
 
+  it('bar chart: values below zero grow down from a marked zero line', async () => {
+    const margins = [
+      { key: 'up', label: 'Nile Foods', value: 30 },
+      { key: 'down', label: 'Delta Bank', value: -20 },
+    ];
+    const { container } = renderIn(
+      locale,
+      <BarChart title="Margin by client" data={margins} valueLabel="Margin" format={(v) => `${v}%`} />,
+    );
+    expect(await axeViolations(container)).toEqual([]);
+    const top = (i: number) =>
+      Number(
+        container
+          .querySelector(`[data-index="${i}"] path`)
+          ?.getAttribute('d')
+          ?.match(/^M[\d.]+,([\d.]+)/)?.[1],
+      );
+    const zero = [...container.querySelectorAll('line')].find(
+      (l) => l.getAttribute('stroke') === 'var(--ns-color-chart-axis)',
+    );
+    expect(zero).toBeTruthy();
+    const zeroY = Number(zero?.getAttribute('y1'));
+    expect(top(0)).toBeLessThan(zeroY); // above the line
+    expect(top(1)).toBeGreaterThanOrEqual(zeroY); // starts at the line and grows down
+    expect(screen.getByRole('listitem', { name: 'Delta Bank: -20%' })).toBeTruthy();
+  });
+
+  it('bar chart: the table view can name its categories, link them and add columns', () => {
+    const data = bars.map((b) => ({
+      ...b,
+      labelCell: <a href={`/clients/${b.key}`}>{b.label}</a>,
+      cells: { change: '↑' },
+    }));
+    renderIn(
+      locale,
+      <BarChart
+        title="Margin by client"
+        data={data}
+        valueLabel="Margin"
+        format={fmt}
+        categoryLabel="Client"
+        columns={[{ key: 'change', header: 'Change' }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /table|جدول/ }));
+    const table = screen.getByRole('table', { name: 'Margin by client' });
+    expect([...table.querySelectorAll('th[scope="col"]')].map((th) => th.textContent)).toEqual([
+      'Client',
+      'Margin',
+      'Change',
+    ]);
+    expect(table.querySelectorAll('tbody a')).toHaveLength(3);
+  });
+
   it('bar chart: keyboard moves through bars in data order, with mirrored arrows in RTL', () => {
     renderIn(locale, <BarChart title="Revenue by client" data={bars} valueLabel="Revenue" format={fmt} />);
     const first = screen.getByRole('listitem', { name: 'Nile Foods: EGP 120' });
@@ -114,5 +168,16 @@ describe('text anchors follow visual intent in both page directions', () => {
     const { anchorFor } = await import('./layout');
     expect([anchorFor('left', 'ltr'), anchorFor('right', 'ltr')]).toEqual(['end', 'start']);
     expect([anchorFor('left', 'rtl'), anchorFor('right', 'rtl')]).toEqual(['start', 'end']);
+  });
+});
+
+describe('category labels on a narrow chart', () => {
+  it('wrap to the width of their band, whole words, never splitting a word', async () => {
+    const { wrapLabel } = await import('./layout');
+    expect(wrapLabel('1–30 days late', 60)).toEqual(['1–30', 'days', 'late']);
+    expect(wrapLabel('1–30 days late', 80)).toEqual(['1–30 days', 'late']);
+    expect(wrapLabel('Over 90 days', 400)).toEqual(['Over 90 days']);
+    expect(wrapLabel('Extraordinarily', 20)).toEqual(['Extraordinarily']);
+    expect(wrapLabel('', 20)).toEqual(['']);
   });
 });

@@ -187,6 +187,25 @@ def cancel(actor: Actor, payment_id: uuid.UUID, *, reason: str, lock: int | None
     return get_payment(actor, payment.id)
 
 
+@dataclass(frozen=True)
+class Received:
+    currency: str
+    received_on: date
+    amount_minor: int
+
+
+def received(actor: Actor, first: date, last: date) -> list[Received]:
+    """Money received in a range, by currency and day; cancelled payments left out (dashboards: cash collected)."""
+    rows = Payment.objects.filter(scope_filter(actor, PAYMENTS_READ, Payment), void_reason="",
+                                  received_on__range=(first, last))  # fmt: skip
+    return [
+        Received(currency, day, amount)
+        for currency, day, amount in rows.order_by()
+        .values_list("currency", "received_on")
+        .annotate(Sum("amount_minor"))
+    ]
+
+
 # what clients owe ---------------------------------------------------------------------------------------------------
 
 

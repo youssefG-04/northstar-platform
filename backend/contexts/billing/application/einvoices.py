@@ -18,7 +18,7 @@ from django.db import transaction
 
 from contexts.finance.application import fx
 from contexts.finance.application import setup as finance
-from contexts.iam.policy import Actor, can
+from contexts.iam.policy import Actor, can, scope_filter
 from kernel import audit, clock, outbox
 from kernel.problems import Problem
 
@@ -206,6 +206,12 @@ class EInvoiceView:
 def status_of(invoice_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
     rows = EInvoice.objects.filter(invoice__in=invoice_ids, credit_note=None).order_by("created_at", "id")
     return dict(rows.values_list("invoice_id", "status"))
+
+
+def rejected(actor: Actor) -> int:
+    """Issued invoices one can read whose latest e-invoice the authority rejected (they need a correction)."""
+    ids = list(Invoice.objects.filter(scope_filter(actor, READ, Invoice), status="issued").values_list("id", flat=True))
+    return sum(1 for status in status_of(ids).values() if status == "rejected")
 
 
 def accepted_id(invoice: Invoice, note: CreditNote | None = None) -> str | None:

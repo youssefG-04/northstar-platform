@@ -12,7 +12,7 @@ from ninja.params import P, QueryEx
 from contexts.iam import policy
 from kernel import clock
 
-from ..application import reports
+from ..application import home, reports
 from ..domain.figures import Figure
 from ..policies import CONTRACTS_READ, COST_READ, PROJECTS_READ, SCHEDULE_READ
 
@@ -30,7 +30,11 @@ class FigureOut(Schema):
 
 
 def _figure(f: Figure | None) -> FigureOut | None:
-    return None if f is None else FigureOut(value=f.value, reasons=list(f.reasons))  # type: ignore[arg-type]
+    return None if f is None else _known(f)
+
+
+def _known(f: Figure) -> FigureOut:
+    return FigureOut(value=f.value, reasons=list(f.reasons))  # type: ignore[arg-type]
 
 
 class ProfitLineOut(Schema):
@@ -154,3 +158,106 @@ def utilization(
     found = reports.utilization(policy.current_actor(request), by, first, end or max(today, first))
     return UtilizationOut(start=found.start, end=found.end, lines=[_utilization_line(li) for li in found.lines],
                           total=_utilization_line(found.total), weeks=found.weeks)  # fmt: skip
+
+
+# role homes (FR-ANA-05) ------------------------------------------------------------------------------------------
+
+View = Literal["owner", "finance", "operations", "people", "sales", "account", "project", "member"]
+
+
+class HomeTileOut(Schema):
+    key: str
+    unit: Literal["money", "percent", "count"]
+    restricted: bool  # the person may not see this figure
+    current: FigureOut | None
+    previous: FigureOut | None  # null: no comparison
+    detail: FigureOut | None  # the pipeline's unweighted total
+    as_of_today: bool  # a figure of today, whatever the period
+
+
+class HomeAttentionOut(Schema):
+    key: str
+    count: int
+
+
+class HomeRankLineOut(Schema):
+    id: uuid.UUID | None
+    name: str
+    name_ar: str
+    revenue: FigureOut
+    margin_bp: FigureOut | None
+    previous_margin_bp: FigureOut | None
+
+
+class HomeCapacityCellOut(Schema):
+    week_start: date
+    capacity_minutes: int
+    confirmed_minutes: int
+    tentative_minutes: int
+
+
+class HomeCapacityRowOut(Schema):
+    id: uuid.UUID | None
+    name: str
+    name_ar: str
+    people: int
+    cells: list[HomeCapacityCellOut]
+
+
+class HomeOut(Schema):
+    view: View | None  # null: no home for this person yet
+    views: list[View]  # the homes this person may open, the default first
+    start: date | None
+    end: date | None
+    compare_start: date | None
+    compare_end: date | None
+    currency: str
+    refreshed_at: str | None
+    tiles: list[HomeTileOut]
+    attention: list[HomeAttentionOut]
+    ranking: list[HomeRankLineOut] | None
+    capacity: list[HomeCapacityRowOut] | None
+    ageing: list[FigureOut] | None  # not due yet, then 1-30, 31-60, 61-90 and more than 90 days late
+
+
+def _tile(t: home.Tile) -> HomeTileOut:
+    return HomeTileOut(key=t.key, unit=t.unit, restricted=t.current is None, current=_figure(t.current),
+                   previous=_figure(t.previous), detail=_figure(t.detail), as_of_today=t.as_of_today)  # fmt: skip
+
+
+@router.get("/home", response=HomeOut)
+@policy.member()
+def role_home(
+    request: HttpRequest,
+    view: View | None = None,
+    start: Month = "",
+    end: ToMonth = "",
+    compare: Literal["previous", "year", "none"] = "previous",
+) -> HomeOut:
+    """A role's home: figures for whole months (this month by default) compared with the months before or a year
+    earlier, what needs attention, and the lists of that home (FR-ANA-05). Unknown or forbidden homes fall back to
+    the person's default."""
+    this_month = clock.now().strftime("%Y-%m")
+    try:
+        found = home.home(policy.current_actor(request), view, start or this_month, end or start or this_month,
+                          compare)  # fmt: skip
+    except home.NoHome:
+        return HomeOut(view=None, views=[], start=None, end=None, compare_start=None, compare_end=None,
+                       currency="EGP", refreshed_at=None, tiles=[], attention=[], ranking=None, capacity=None,
+                       ageing=None)  # fmt: skip
+    return HomeOut(
+        view=found.view, views=found.views, start=found.current.start, end=found.current.end,
+        compare_start=found.previous.start if found.previous else None,
+        compare_end=found.previous.end if found.previous else None,
+        currency="EGP", refreshed_at=found.refreshed_at.isoformat(),
+        tiles=[_tile(t) for t in found.tiles],
+        attention=[HomeAttentionOut(key=a.key, count=a.count) for a in found.attention],
+        ranking=None if found.ranking is None else [
+            HomeRankLineOut(id=li.id, name=li.name, name_ar=li.name_ar, revenue=_known(li.revenue),
+                        margin_bp=_figure(li.margin_bp), previous_margin_bp=_figure(li.previous_margin_bp))
+            for li in found.ranking
+        ],
+        capacity=None if found.capacity is None
+        else [HomeCapacityRowOut.model_validate(asdict(r)) for r in found.capacity],
+        ageing=None if found.ageing is None else [_known(f) for f in found.ageing],
+    )  # fmt: skip

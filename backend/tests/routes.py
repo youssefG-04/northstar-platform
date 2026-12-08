@@ -833,6 +833,7 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("GET", "/api/v1/analytics/profitability"): Case(),
     ("GET", "/api/v1/analytics/burn"): Case(),
     ("GET", "/api/v1/analytics/utilization"): Case(),
+    ("GET", "/api/v1/home"): Case(),  # every member; the figures are filtered by permission (tests/test_home.py)
     ("GET", "/api/v1/expenses"): Case(),
     ("GET", "/api/v1/expenses/options"): Case(),
     ("POST", "/api/v1/expenses"): Case(body=_expense_body, cross_tenant_status=422),

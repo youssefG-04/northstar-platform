@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test';
 
 import { expectAccessible, expectDirection, expectNoHorizontalOverflow, prefer } from '../support/fixtures';
-import { LOCALES, OWNER_STATE, THEMES } from '../support/seed';
+import { LOCALES, OWNER_STATE, SEED_DAY_HEADERS, SEED_NOW, THEMES } from '../support/seed';
 
 for (const locale of LOCALES) {
   for (const theme of THEMES) {
@@ -21,9 +21,11 @@ for (const locale of LOCALES) {
       });
 
       test.describe('signed in', () => {
-        test.use({ storageState: OWNER_STATE });
+        // The home's figures are the seed's: the server and the browser both see the seed's day (devtools FixedNow).
+        test.use({ storageState: OWNER_STATE, timezoneId: 'Africa/Cairo', extraHTTPHeaders: SEED_DAY_HEADERS });
 
         test('home in the shell', async ({ page }) => {
+          await page.clock.setFixedTime(SEED_NOW);
           await prefer(page, locale, theme);
           await page.goto('/');
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

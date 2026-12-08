@@ -44,6 +44,7 @@ export default defineConfig({
         DJANGO_SETTINGS_MODULE: 'northstar.settings.dev',
         NS_DB_NAME: E2E_DB,
         NS_CACHE_URL: E2E_CACHE_URL,
+        NS_ALLOW_FIXED_NOW: '1', // a test may fix the server's "now" to the seed's day (devtools/middleware.py)
         VIRTUAL_ENV: '',
       },
       url: `http://127.0.0.1:${API_PORT}/api/v1/health`,

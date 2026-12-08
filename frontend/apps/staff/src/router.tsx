@@ -4,7 +4,7 @@ import { AppShell } from './shell/AppShell';
 import { PublicLayout, RequireSignedIn } from './shell/layouts';
 import { AcceptInvitationPage, OrganizationsPage, SecurityPage } from './pages/account';
 import { ForgotPasswordPage, LoginPage, MfaPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/auth';
-import { HomePage, MembersPage } from './pages/work';
+import { MembersPage } from './pages/work';
 
 const redirectSearch = (search: Record<string, unknown>): { redirect?: string | undefined } => {
   const value = search.redirect;
@@ -72,7 +72,28 @@ const invitation = createRoute({
 
 // The application: signed in, organization bound, MFA satisfied.
 const app = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell });
-const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
+const HOME_VIEWS = ['owner', 'finance', 'operations', 'people', 'sales', 'account', 'project', 'member'] as const;
+const HOME_PERIODS = ['this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year'] as const;
+const HOME_COMPARES = ['previous', 'year', 'none'] as const;
+const oneOf = <T extends string>(values: readonly T[], value: unknown): T | undefined =>
+  values.find((v) => v === value);
+const home = createRoute({
+  getParentRoute: () => app,
+  path: '/',
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): {
+    view?: (typeof HOME_VIEWS)[number];
+    period?: (typeof HOME_PERIODS)[number];
+    compare?: (typeof HOME_COMPARES)[number];
+  } => {
+    const view = oneOf(HOME_VIEWS, s.view);
+    const period = oneOf(HOME_PERIODS, s.period);
+    const compare = oneOf(HOME_COMPARES, s.compare);
+    return { ...(view ? { view } : {}), ...(period ? { period } : {}), ...(compare ? { compare } : {}) };
+  },
+  component: lazyRouteComponent(() => import('./pages/home/index'), 'RoleHomePage'),
+});
 const members = createRoute({ getParentRoute: () => app, path: '/settings/members', component: MembersPage });
 // Feature modules load on first visit (route-level code splitting), so the shell stays within its bundle budget.
 const LIFECYCLES = ['prospect', 'client', 'former'] as const;

@@ -1793,6 +1793,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Role Home
+         * @description A role's home: figures for whole months (this month by default) compared with the months before or a year
+         *     earlier, what needs attention, and the lists of that home (FR-ANA-05). Unknown or forbidden homes fall back to
+         *     the person's default.
+         */
+        get: operations["contexts_analytics_api_routes_role_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -6672,6 +6694,98 @@ export interface components {
             name_en: string;
             /** Past */
             past: boolean;
+        };
+        /** HomeAttentionOut */
+        HomeAttentionOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+        };
+        /** HomeCapacityCellOut */
+        HomeCapacityCellOut: {
+            /** Capacity Minutes */
+            capacity_minutes: number;
+            /** Confirmed Minutes */
+            confirmed_minutes: number;
+            /** Tentative Minutes */
+            tentative_minutes: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** HomeCapacityRowOut */
+        HomeCapacityRowOut: {
+            /** Cells */
+            cells: components["schemas"]["HomeCapacityCellOut"][];
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            /** Name Ar */
+            name_ar: string;
+            /** People */
+            people: number;
+        };
+        /** HomeOut */
+        HomeOut: {
+            /** Ageing */
+            ageing: components["schemas"]["FigureOut"][] | null;
+            /** Attention */
+            attention: components["schemas"]["HomeAttentionOut"][];
+            /** Capacity */
+            capacity: components["schemas"]["HomeCapacityRowOut"][] | null;
+            /** Compare End */
+            compare_end: string | null;
+            /** Compare Start */
+            compare_start: string | null;
+            /** Currency */
+            currency: string;
+            /** End */
+            end: string | null;
+            /** Ranking */
+            ranking: components["schemas"]["HomeRankLineOut"][] | null;
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Start */
+            start: string | null;
+            /** Tiles */
+            tiles: components["schemas"]["HomeTileOut"][];
+            /** View */
+            view: ("owner" | "finance" | "operations" | "people" | "sales" | "account" | "project" | "member") | null;
+            /** Views */
+            views: ("owner" | "finance" | "operations" | "people" | "sales" | "account" | "project" | "member")[];
+        };
+        /** HomeRankLineOut */
+        HomeRankLineOut: {
+            /** Id */
+            id: string | null;
+            margin_bp: components["schemas"]["FigureOut"] | null;
+            /** Name */
+            name: string;
+            /** Name Ar */
+            name_ar: string;
+            previous_margin_bp: components["schemas"]["FigureOut"] | null;
+            revenue: components["schemas"]["FigureOut"];
+        };
+        /** HomeTileOut */
+        HomeTileOut: {
+            /** As Of Today */
+            as_of_today: boolean;
+            current: components["schemas"]["FigureOut"] | null;
+            detail: components["schemas"]["FigureOut"] | null;
+            /** Key */
+            key: string;
+            previous: components["schemas"]["FigureOut"] | null;
+            /** Restricted */
+            restricted: boolean;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "money" | "percent" | "count";
         };
         /** IdentityOut */
         IdentityOut: {
@@ -13607,6 +13721,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    contexts_analytics_api_routes_role_home: {
+        parameters: {
+            query?: {
+                view?: ("owner" | "finance" | "operations" | "people" | "sales" | "account" | "project" | "member") | null;
+                from?: string;
+                to?: string;
+                compare?: "previous" | "year" | "none";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
                 };
             };
         };

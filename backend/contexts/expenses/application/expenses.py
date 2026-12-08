@@ -112,6 +112,11 @@ def list_expenses(actor: Actor, *, others: bool = False, status: str = "") -> li
     return _views(actor, list(rows.order_by("-spent_on", "-id")[:500]))
 
 
+def waiting(actor: Actor) -> int:
+    """Submitted expenses one can read that nobody has decided yet: rebillable ones wait to be billed."""
+    return Expense.objects.filter(_readable(actor), status="submitted").count()
+
+
 def get_expense(actor: Actor, expense_id: uuid.UUID) -> ExpenseView:
     found = list(Expense.objects.filter(_readable(actor), id=expense_id))
     if not found:

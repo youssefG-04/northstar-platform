@@ -108,6 +108,28 @@ def filtered(
     return queryset
 
 
+@dataclass(frozen=True)
+class OpenValue:
+    currency: str
+    value_minor: int
+    weighted_minor: int  # value times the opportunity's probability
+
+
+def open_values(actor: Actor) -> list[OpenValue]:
+    """The open pipeline one can see, by currency: what it is worth, and weighted by each deal's probability."""
+    rows = (
+        Opportunity.objects.filter(scope_filter(actor, PIPELINE_READ, Opportunity), stage__outcome="open")
+        .order_by()
+        .values_list("currency", "value_minor", "probability")
+    )
+    sums: dict[str, list[int]] = {}
+    for currency, value, probability in rows:
+        found = sums.setdefault(currency, [0, 0])
+        found[0] += value
+        found[1] += value * probability
+    return [OpenValue(c, v, (w + 50) // 100) for c, (v, w) in sorted(sums.items())]
+
+
 def list_opportunities(
     actor: Actor, *, cursor: str | None = None, limit: int = 50, **filters: Any
 ) -> tuple[list[OpportunityView], str | None]:

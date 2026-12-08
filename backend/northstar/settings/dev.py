@@ -22,3 +22,9 @@ MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True
 from .base import INSTALLED_APPS  # noqa: E402
 
 INSTALLED_APPS = [*INSTALLED_APPS, "devtools"]  # e2e_reset and other development-only commands
+
+# Browser tests may fix "now" per request (devtools/middleware.py); never outside development.
+if os.environ.get("NS_ALLOW_FIXED_NOW") == "1":
+    from .base import MIDDLEWARE
+
+    MIDDLEWARE = ["devtools.middleware.FixedNow", *MIDDLEWARE]

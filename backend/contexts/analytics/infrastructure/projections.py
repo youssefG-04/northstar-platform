@@ -44,7 +44,7 @@ def _month(day: date) -> date:
     return day.replace(day=1)
 
 
-class _Money:
+class Money:
     """EGP conversion with rates looked up once per currency and day."""
 
     def __init__(self) -> None:
@@ -121,7 +121,7 @@ WHERE project_id IS NOT NULL AND media_budget_minor > 0
 PROJECT_SQL = "SELECT id, company_id, agreement_id FROM delivery_project"
 
 
-def _project_months(money: _Money) -> tuple[list[ProjectMonth], list[AgreementMonth]]:
+def _project_months(money: Money) -> tuple[list[ProjectMonth], list[AgreementMonth]]:
     projects = {pid: (company, agreement) for pid, company, agreement in _rows(PROJECT_SQL)}
     funded: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
     for pid, (_, agreement) in projects.items():
@@ -364,7 +364,7 @@ def stored_totals() -> Totals:
 def rebuild(today: date | None = None) -> tuple[Totals, list[tuple[Burn, int]]]:
     """Replace the tenant's read models; return the new totals and the burns with their previous thresholds."""
     day = today or clock.now().date()
-    money = _Money()
+    money = Money()
     with transaction.atomic():
         project_rows, agreement_rows = _project_months(money)
         person_rows = _person_weeks(day)

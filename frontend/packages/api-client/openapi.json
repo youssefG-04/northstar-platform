@@ -5745,6 +5745,347 @@
         "title": "HolidayOut",
         "type": "object"
       },
+      "HomeAttentionOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": ["key", "count"],
+        "title": "HomeAttentionOut",
+        "type": "object"
+      },
+      "HomeCapacityCellOut": {
+        "properties": {
+          "capacity_minutes": {
+            "title": "Capacity Minutes",
+            "type": "integer"
+          },
+          "confirmed_minutes": {
+            "title": "Confirmed Minutes",
+            "type": "integer"
+          },
+          "tentative_minutes": {
+            "title": "Tentative Minutes",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": ["week_start", "capacity_minutes", "confirmed_minutes", "tentative_minutes"],
+        "title": "HomeCapacityCellOut",
+        "type": "object"
+      },
+      "HomeCapacityRowOut": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/HomeCapacityCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          }
+        },
+        "required": ["id", "name", "name_ar", "people", "cells"],
+        "title": "HomeCapacityRowOut",
+        "type": "object"
+      },
+      "HomeOut": {
+        "properties": {
+          "ageing": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FigureOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ageing"
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/HomeAttentionOut"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeCapacityRowOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "compare_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compare End"
+          },
+          "compare_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compare Start"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "ranking": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeRankLineOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking"
+          },
+          "refreshed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshed At"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/HomeTileOut"
+            },
+            "title": "Tiles",
+            "type": "array"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "enum": ["owner", "finance", "operations", "people", "sales", "account", "project", "member"],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View"
+          },
+          "views": {
+            "items": {
+              "enum": ["owner", "finance", "operations", "people", "sales", "account", "project", "member"],
+              "type": "string"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "view",
+          "views",
+          "start",
+          "end",
+          "compare_start",
+          "compare_end",
+          "currency",
+          "refreshed_at",
+          "tiles",
+          "attention",
+          "ranking",
+          "capacity",
+          "ageing"
+        ],
+        "title": "HomeOut",
+        "type": "object"
+      },
+      "HomeRankLineOut": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "margin_bp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "previous_margin_bp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/FigureOut"
+          }
+        },
+        "required": ["id", "name", "name_ar", "revenue", "margin_bp", "previous_margin_bp"],
+        "title": "HomeRankLineOut",
+        "type": "object"
+      },
+      "HomeTileOut": {
+        "properties": {
+          "as_of_today": {
+            "title": "As Of Today",
+            "type": "boolean"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "boolean"
+          },
+          "unit": {
+            "enum": ["money", "percent", "count"],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": ["key", "unit", "restricted", "current", "previous", "detail", "as_of_today"],
+        "title": "HomeTileOut",
+        "type": "object"
+      },
       "IdentityOut": {
         "properties": {
           "email": {
@@ -20695,6 +21036,83 @@
         },
         "summary": "Health",
         "tags": ["platform"]
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "description": "A role's home: figures for whole months (this month by default) compared with the months before or a year\nearlier, what needs attention, and the lists of that home (FR-ANA-05). Unknown or forbidden homes fall back to\nthe person's default.",
+        "operationId": "contexts_analytics_api_routes_role_home",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["owner", "finance", "operations", "people", "sales", "account", "project", "member"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "View"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "default": "",
+              "pattern": "^(\\d{4}-\\d{2})?$",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "default": "",
+              "pattern": "^(\\d{4}-\\d{2})?$",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compare",
+            "required": false,
+            "schema": {
+              "default": "previous",
+              "enum": ["previous", "year", "none"],
+              "title": "Compare",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Role Home",
+        "tags": ["analytics"]
       }
     },
     "/api/v1/invitations": {

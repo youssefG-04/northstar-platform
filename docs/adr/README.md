@@ -47,3 +47,4 @@
 | [0043](ADR-0043-local-first.md) | Local only, for now: every service in Docker on the Mac, production infrastructure code kept but not activated, one list of external paid services with free local alternatives |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.
+| [0044](ADR-0044-role-homes.md) | Role homes: one page per role at `/`, homes offered by permission, every figure the figure of its report (restricted or unavailable with reasons, never zero), whole-month periods; a fixed "now" header for browser tests in development only |

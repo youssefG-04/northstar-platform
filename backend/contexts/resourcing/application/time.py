@@ -12,6 +12,7 @@ The week follows the work-week policy in force (Sunday to Thursday in Egypt), so
 
 import uuid
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -265,6 +266,20 @@ def my_week(actor: Actor, day: date | None = None) -> TimesheetView:
     day = day or clock.now().date()
     start = week_days(day, actor.membership_id)[0].date
     return _view(actor, actor.membership_id, day, _sheet(actor.membership_id, start, lock=False))
+
+
+def handed_in(week_start: date, membership_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+    """Who of these people submitted their timesheet for a week (it may be approved since)."""
+    return set(
+        Timesheet.objects.filter(
+            week_start=week_start, membership_id__in=list(membership_ids), status__in=("submitted", "approved")
+        ).values_list("membership_id", flat=True)
+    )
+
+
+def waiting(actor: Actor) -> int:
+    """Submitted timesheets one can read that nobody has decided yet: their time cannot be billed until approved."""
+    return Timesheet.objects.filter(_readable(actor), status="submitted").count()
 
 
 def get_timesheet(actor: Actor, timesheet_id: uuid.UUID) -> TimesheetView:
