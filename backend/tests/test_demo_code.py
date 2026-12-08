@@ -4,7 +4,7 @@ from allauth.mfa.totp.internal import auth
 
 from devtools.management.commands.demo_code import totp
 
-RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"  # "12345678901234567890", the RFC 6238 test key
+RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"  # the public RFC 6238 test key  # gitleaks:allow
 
 
 def test_matches_the_rfc_6238_test_vectors() -> None:

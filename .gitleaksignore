@@ -2,3 +2,6 @@
 # e838815: the fixed TOTP secret of the e2e-only Delta Studio admin, used by `manage.py e2e_reset`, which refuses any
 # database not named *_e2e. A test fixture, not a credential; the line now carries an inline gitleaks:allow.
 e83881525d1ab6db1d570c66cadede9b8cfe92bf:backend/devtools/management/commands/e2e_reset.py:generic-api-key:32
+# 5e6a97b: the public RFC 6238 test key ("12345678901234567890" in base32) in the demo-code test; published in
+# the RFC, not a credential. The line now carries an inline gitleaks:allow.
+5e6a97b33ad4f119cd2f56dd492dbe58edd5190c:backend/tests/test_demo_code.py:generic-api-key:7

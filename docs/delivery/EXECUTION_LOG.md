@@ -27,7 +27,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Slice | Status | Commit | Report |
 | --- | --- | --- | --- |
 | S0.1 Repository and CI | pushed | — | [S0.1](slices/S0.1.md) |
-| S0.2 Infrastructure | **local part pushed** (`make dev`, demo data, local backups: this commit). The production code (OpenTofu, images, deploy pipeline) is on branch `s0.2-infra`, kept and not activated (ADR-0043) | (this commit) | [local guide](../operations/LOCAL_DEVELOPMENT.md) |
+| S0.2 Infrastructure | **local part pushed** (`make dev`, demo data, local backups). The production code (OpenTofu, images, deploy pipeline) is on branch `s0.2-infra`, kept and not activated (ADR-0043) | `5e6a97b` | [local guide](../operations/LOCAL_DEVELOPMENT.md) |
 | S0.3 Tenancy kernel | pushed | — | [S0.3](slices/S0.3.md) |
 | S0.4 Identity and policy | pushed | — | [S0.4](slices/S0.4.md) |
 | S0.5 Frontend foundation | pushed | — | [S0.5](slices/S0.5.md) |
