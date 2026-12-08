@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (not committed), once per account. Placeholders only.
+region            = "me-central-1"
+account_id        = "000000000000"
+environment       = "staging"
+github_repository = "<owner>/northstar-platform"
+# Production account only: the staging repository that images are promoted from.
+# pull_from_repositories = ["arn:aws:ecr:me-central-1:000000000000:repository/northstar/backend"]

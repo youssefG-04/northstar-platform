@@ -216,7 +216,15 @@ NS_DB_POOL = env("NS_DB_POOL", "1") == "1"
 DISABLE_SERVER_SIDE_CURSORS = env("NS_DB_TRANSACTION_POOLER", "0") == "1"
 
 
-def _db(user_var: str, password_var: str, default_user: str, *, pool: bool) -> dict[str, object]:
+def _db(
+    user_var: str,
+    password_var: str,
+    default_user: str,
+    *,
+    pool: bool,
+    host_var: str = "NS_DB_HOST",
+    port_var: str = "NS_DB_PORT",
+) -> dict[str, object]:
     options: dict[str, object] = {"application_name": "northstar"}
     if pool:
         options["pool"] = {
@@ -227,8 +235,8 @@ def _db(user_var: str, password_var: str, default_user: str, *, pool: bool) -> d
         }
     return {
         "ENGINE": "django.db.backends.postgresql",
-        "HOST": env("NS_DB_HOST", "127.0.0.1"),
-        "PORT": env("NS_DB_PORT", "5433"),
+        "HOST": env(host_var, env("NS_DB_HOST", "127.0.0.1")),
+        "PORT": env(port_var, env("NS_DB_PORT", "5433")),
         "NAME": env("NS_DB_NAME", "northstar"),
         "USER": env(user_var, default_user),
         "PASSWORD": env(password_var),
@@ -238,9 +246,18 @@ def _db(user_var: str, password_var: str, default_user: str, *, pool: bool) -> d
 
 
 # "default" is the application role (NOBYPASSRLS, owns nothing); "owner" runs migrations (MULTI_TENANCY_DESIGN §3.1).
+# In a cell the application role goes through PgBouncer and the owner straight to PostgreSQL (NS_DB_OWNER_HOST,
+# ADR-0042); locally both use NS_DB_HOST.
 DATABASES = {
     "default": _db("NS_DB_USER", "NS_DB_PASSWORD", "ns_app", pool=NS_DB_POOL),
-    "owner": _db("NS_DB_OWNER_USER", "NS_DB_OWNER_PASSWORD", "ns_owner", pool=False),
+    "owner": _db(
+        "NS_DB_OWNER_USER",
+        "NS_DB_OWNER_PASSWORD",
+        "ns_owner",
+        pool=False,
+        host_var="NS_DB_OWNER_HOST",
+        port_var="NS_DB_OWNER_PORT",
+    ),
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

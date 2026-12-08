@@ -20,5 +20,12 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+# OpenTofu: local state, real variables and backend settings never get committed (S0.2)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
 # local-only data: the demo seed and database backups (make demo, make db-backup)
 .local/

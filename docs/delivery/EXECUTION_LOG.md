@@ -20,14 +20,14 @@ The persistent record of where the build stands, so work can resume exactly afte
 | --- | --- |
 | Phase | R1, Pilot MVP |
 | Slice in progress | **S1.10b**: the eight role dashboards |
-| Last pushed commit | S1.10 (full gate passed: backend 1,033, e2e 323 on macOS and 323 on Linux, 17 skipped on each) |
+| Last pushed commit | S0.2 production code, checked and kept off (full gate passed: backend 1,035, e2e 323 on macOS and 323 on Linux, 17 skipped on each) |
 
 ## Slice status
 
 | Slice | Status | Commit | Report |
 | --- | --- | --- | --- |
 | S0.1 Repository and CI | pushed | — | [S0.1](slices/S0.1.md) |
-| S0.2 Infrastructure | **local part pushed** (`make dev`, demo data, local backups). The production code (OpenTofu, images, deploy pipeline) is on branch `s0.2-infra`, kept and not activated (ADR-0043) | `5e6a97b` | [local guide](../operations/LOCAL_DEVELOPMENT.md) |
+| S0.2 Infrastructure | **pushed; local part in use.** `make dev`, demo data and local backups run the product. The production code (OpenTofu, images, deploy pipeline) is on main, checked and not activated (ADR-0043): nothing is deployed, and the deploy workflow does nothing until `DEPLOY_ENABLED` is set | `5e6a97b`, S0.2 merge (this commit) | [local guide](../operations/LOCAL_DEVELOPMENT.md), [runbook](../operations/DEPLOYMENT_RUNBOOK.md) |
 | S0.3 Tenancy kernel | pushed | — | [S0.3](slices/S0.3.md) |
 | S0.4 Identity and policy | pushed | — | [S0.4](slices/S0.4.md) |
 | S0.5 Frontend foundation | pushed | — | [S0.5](slices/S0.5.md) |
@@ -130,6 +130,24 @@ All of it was checked on 8 Dec 2026:
 - a backup and restore of the demo database kept the data, the app role's grants and row-level security.
 
 ADR-0043 lists every external paid service and its free local alternative. Things that genuinely need one: submitting real e-invoices (X2), e-mail to real inboxes, Claude-level AI quality, and access from outside this Mac.
+
+## S0.2 production code checked (8 Dec 2026)
+
+The production infrastructure code is now on main. It is kept, not activated: no AWS account, no deployment, no domain.
+
+Checks before merging, all run locally in containers:
+- `tofu fmt` and `tofu validate` on the three roots (bootstrap, staging, production), with provider lock files;
+- actionlint on the workflows; hadolint on both Dockerfiles; shellcheck on the scripts;
+- the backend image built, migrated a throwaway database, answered its health check as a non-root user, and started its worker, relay and beat processes;
+- the staff and portal images built in both forms (files for a CDN, and nginx). nginx served deep links, cached hashed files for a year and `index.html` never, sent the security headers, and ran as non-root;
+- the full gate.
+
+Defects found and fixed:
+- **A dependency cycle**: staging and production could not have been created. The load balancer waited for every bucket policy, and the app buckets' policies depend on CloudFront, which depends on the load balancer. The log bucket now has its own policy.
+- **gunicorn 27 failed to create its control socket** in the read-only `/app`. It is turned off, because nothing uses it.
+- Lint findings in the deploy workflow and the frontend Dockerfile.
+
+Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term commitment), the AWS accounts and domains (X4), and a staging deployment with the cloud restore drill.
 
 ## How to resume
 

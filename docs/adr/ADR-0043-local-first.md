@@ -1,7 +1,7 @@
 # ADR-0043: Local only, with no cloud hosting, for now
 
 - **Status:** Accepted (8 Dec 2026, by the user).
-- **Context documents:** ADR-0028 (local stand-ins for cloud services); ADR-0015 (AI provider adapter); ADR-0042 (production infrastructure, on the S0.2 branch); IMPLEMENTATION_ROADMAP §3 and §7.
+- **Context documents:** ADR-0028 (local stand-ins for cloud services); ADR-0015 (AI provider adapter); ADR-0042 (production infrastructure, kept and not activated); IMPLEMENTATION_ROADMAP §3 and §7.
 
 ## Decision
 

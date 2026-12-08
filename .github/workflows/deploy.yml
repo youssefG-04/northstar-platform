@@ -1,0 +1,218 @@
+# Deployment (ADR-0042, ADR-0011). Third-party actions are pinned by commit SHA (ST-SCA-03).
+#
+# After `ci` passes on main: build the backend image and the two apps once, deploy them to staging, then to
+# production once a reviewer approves the "production" environment. Each environment is a separate AWS account;
+# jobs assume its deploy role over OIDC (infra/tofu/bootstrap), so there are no AWS keys in GitHub.
+#
+# Switched off until the repository variable DEPLOY_ENABLED is "true" (docs/operations/DEPLOYMENT_RUNBOOK.md).
+# Per GitHub environment, as variables (not secrets; none of them is one):
+#   staging:    AWS_REGION, AWS_DEPLOY_ROLE_ARN
+#   production: AWS_REGION, AWS_DEPLOY_ROLE_ARN, SOURCE_IMAGE_REPOSITORY (the staging ECR repository URL)
+#
+# Run by hand ("Run workflow") to redeploy or roll back: give image_tag (a commit SHA already built) to skip the
+# build, and production_only to roll production back without touching staging.
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Commit SHA of an existing build to deploy (empty: build this commit)"
+        type: string
+        default: ""
+      production_only:
+        description: "Deploy image_tag to production only (a rollback); needs image_tag"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write # OIDC token for the AWS deploy roles
+# Concurrency is per environment (on the deploy jobs), never cancelling a deploy half-way: a cancelled deploy can
+# leave a migration running. A newer commit waiting for an environment replaces an older one still waiting, and a
+# production approval that is pending does not hold back staging.
+
+env:
+  # The commit that passed CI (workflow_run), or the one chosen by hand.
+  TAG: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      )
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      build: ${{ steps.tag.outputs.build }}
+      staging: ${{ steps.tag.outputs.staging }}
+    steps:
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+          PRODUCTION_ONLY: ${{ inputs.production_only }}
+        run: |
+          if ! [[ "$TAG" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::image tag must be a full commit SHA"; exit 1; fi
+          if [[ "$PRODUCTION_ONLY" == "true" && -z "$INPUT_TAG" ]]; then
+            echo "::error::production_only needs image_tag"; exit 1
+          fi
+          {
+            echo "tag=$TAG"
+            echo "build=$([[ -z "$INPUT_TAG" ]] && echo true || echo false)"
+            echo "staging=$([[ "$PRODUCTION_ONLY" == "true" ]] && echo false || echo true)"
+          } >> "$GITHUB_OUTPUT"
+
+  backend-image:
+    name: backend image
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: staging # images are built once, into the staging registry, and promoted from there
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.tag }}
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: build-${{ github.run_id }}
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      - id: repo
+        run: |
+          repository="$(aws ssm get-parameter --name /ns-staging/deploy --query Parameter.Value --output text | jq -r .repository)"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.repo.outputs.repository }}:${{ needs.gate.outputs.tag }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+  frontend-build:
+    name: frontend build
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.tag }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @northstar/staff --filter @northstar/portal build
+      - run: mkdir -p ../frontend-dist && cp -r apps/staff/dist ../frontend-dist/staff && cp -r apps/portal/dist ../frontend-dist/portal
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-dist
+          path: frontend-dist
+          retention-days: 30
+          if-no-files-found: error
+
+  deploy-staging:
+    name: deploy staging
+    needs: [gate, backend-image, frontend-build]
+    # Runs after a build, or with a given tag (the build jobs are then skipped, which is not a failure).
+    if: >-
+      !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.staging == 'true' &&
+      needs.backend-image.result != 'failure' && needs.frontend-build.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }} # the deploy script; the image is by tag
+          persist-credentials: false
+      - if: needs.frontend-build.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: frontend-dist
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+      - name: Migrate, roll the services, publish the apps
+        env:
+          DEPLOY_TAG: ${{ needs.gate.outputs.tag }}
+          FRONTEND: ${{ needs.frontend-build.result == 'success' && 'frontend-dist' || '' }}
+        run: infra/scripts/deploy.sh staging "$DEPLOY_TAG" "$FRONTEND"
+
+  deploy-production:
+    name: deploy production
+    needs: [gate, frontend-build, deploy-staging]
+    # After staging succeeded, or straight away for a production-only rollback. Waits for the environment's reviewers.
+    if: >-
+      !cancelled() && needs.gate.result == 'success' && needs.frontend-build.result != 'failure' &&
+      (needs.deploy-staging.result == 'success' || needs.gate.outputs.staging == 'false')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - if: needs.frontend-build.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: frontend-dist
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Promote the image from staging (same digest, with its SBOM and provenance)
+        env:
+          SOURCE: ${{ vars.SOURCE_IMAGE_REPOSITORY }}
+          TAG: ${{ needs.gate.outputs.tag }}
+        run: |
+          # The registry token is valid for every registry this role may read, so also for the staging one.
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${SOURCE%%/*}"
+          target="$(aws ssm get-parameter --name /ns-production/deploy --query Parameter.Value --output text | jq -r .repository)"
+          if aws ecr describe-images --repository-name "${target#*/}" --image-ids "imageTag=$TAG" >/dev/null 2>&1; then
+            echo "already in the production registry"
+          else
+            docker buildx imagetools create --tag "$target:$TAG" "$SOURCE:$TAG"
+          fi
+      - name: Migrate, roll the services, publish the apps
+        env:
+          DEPLOY_TAG: ${{ needs.gate.outputs.tag }}
+          FRONTEND: ${{ needs.frontend-build.result == 'success' && 'frontend-dist' || '' }}
+        run: infra/scripts/deploy.sh production "$DEPLOY_TAG" "$FRONTEND"

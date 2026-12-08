@@ -1,0 +1,7 @@
+# Copy to backend.hcl (not committed) with the values from bootstrap/'s outputs for this account.
+bucket       = "ns-tfstate-<account-id>"
+key          = "mena-1/staging.tfstate"
+region       = "<region>"
+encrypt      = true
+kms_key_id   = "<state key ARN>"
+use_lockfile = true

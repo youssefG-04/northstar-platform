@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (not committed). Every value here is a placeholder.
+region        = "me-central-1"  # pending the legal opinion (ADR-0010)
+account_id    = "111111111111"  # the production account
+cell          = "mena-1"
+staff_domain  = "app.example.com"
+portal_domain = "portal.example.com"
+email_from    = "Northstar <no-reply@example.com>"
+alarm_email   = "alerts@example.com"
+certificates_ready = false

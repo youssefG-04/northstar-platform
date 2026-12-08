@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (not committed). Every value here is a placeholder.
+region        = "me-central-1"  # pending the legal opinion (ADR-0010)
+account_id    = "000000000000"  # the non-production account
+cell          = "mena-1"
+staff_domain  = "app.staging.example.com"
+portal_domain = "portal.staging.example.com"
+email_from    = "Northstar <no-reply@staging.example.com>"
+alarm_email   = "alerts@example.com"
+# Lets production's deploy role copy images from this registry:
+image_pull_principals = ["arn:aws:iam::111111111111:role/ns-production-deploy"]
+certificates_ready = false  # true after the validation records are in DNS

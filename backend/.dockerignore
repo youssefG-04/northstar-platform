@@ -1,0 +1,12 @@
+# Only what the running service needs goes into the image (ADR-0042).
+.venv/
+**/__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+tests/
+devtools/
+.env
+.env.*
+Dockerfile
+.dockerignore
