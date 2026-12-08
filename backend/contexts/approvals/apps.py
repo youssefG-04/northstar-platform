@@ -7,3 +7,6 @@ class ApprovalsConfig(AppConfig):
     name = "contexts.approvals"
     label = "approvals"
     verbose_name = "Approvals"
+
+    def ready(self) -> None:
+        from . import jobs  # noqa: F401 - registers the daily reminder

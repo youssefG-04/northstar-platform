@@ -1,0 +1,5 @@
+{% if kind == "project" %}استخدم المشروع {{ number }} {{ name }} {{ used_hours }} من {{ budget_hours }} ساعة في ميزانيته ({{ threshold }}٪).{% else %}استخدم عقد الخدمة الشهرية {{ number }} {{ name }} {{ used_hours }} من {{ budget_hours }} ساعة متاحة في هذه الفترة ({{ threshold }}٪).{% endif %}
+
+افتح نورث ستار: {{ link }}
+
+وصلتك هذه الرسالة بسبب دورك في مؤسسة على نورث ستار.

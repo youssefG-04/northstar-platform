@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.10**: analytics (branch `s1.10-analytics`, in its own worktree) |
-| Last pushed commit | CI speed-up (full gate passed: backend 1,006, e2e 298 on macOS and 298 on Linux, 16 skipped on each) |
+| Slice in progress | **S1.10b**: the eight role dashboards |
+| Last pushed commit | S1.10 (full gate passed: backend 1,033, e2e 323 on macOS and 323 on Linux, 17 skipped on each) |
 
 ## Slice status
 
@@ -47,8 +47,9 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.7c Expenses (N-10) | pushed | `5e308c0` | [S1.7c](slices/S1.7c.md) |
 | S1.8 Egypt e-invoicing | pushed; the provider's adapter and sandbox test wait for a provider contract (X2) | `b7b9cff` | [S1.8](slices/S1.8.md) |
 | S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | `d154003` | [S1.9](slices/S1.9.md) |
-| CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | (this commit) | [below](#ci-speed-up-7-dec-2026) |
-| S1.10 Analytics and dashboards | planned | — | — |
+| CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
+| S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
+| S1.10b Role dashboards (FR-ANA-05) | planned | — | — |
 | S1.11 AI v1 and automations | planned | — | — |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
@@ -83,6 +84,19 @@ The persistent record of where the build stands, so work can resume exactly afte
 `make ci` passed on 7 Dec 2026: 1,006 backend tests, 49 import contracts, 298 browser tests on macOS and 298 on Linux (16 skipped on each), semgrep 0 findings, 56 of 56 business rules covered. The staff app's first download is 207.6 KB (budget 250 KB) and the portal's 135.2 KB (budget 150 KB), with no staff-only text in the portal. The agency's accent is adjusted against the portal's surfaces as well as white and black, which fixed contrast failures in the dark theme.
 
 Known small issues, for hardening: on a phone in Arabic the portal header wraps the agency name and shortens the client's name; in the Arabic statement the minus sign shows to the left of the digits.
+
+## S1.10 result
+
+The full gate passed on 8 Dec 2026:
+- 1,033 backend tests and 54 import contracts;
+- 323 browser tests on macOS and 323 on Linux (17 skipped on each);
+- the staff app's first download is 207.8 KB (budget 250 KB).
+
+New baselines: Insights (profitability, budgets and retainers, utilization) in English and Arabic, light and dark, desktop and phone, on both platforms. The proposal builder's baselines changed on purpose. The seed now gives job roles a standard cost, so the builder shows the estimated margin.
+
+Two gate runs failed before any browser test started: the e2e servers did not come up within 180 s. Both happened while the machine was overloaded, with the disk 95% full and another stream pulling container images. After scratch data was cleared, the servers started at once.
+
+The billing journey is now marked slow, because it took 24 s of its 30 s on the Linux browser server. The Makefile's `.PHONY` line is fixed.
 
 ## Working method from S1.10 (approved 7 Dec 2026)
 

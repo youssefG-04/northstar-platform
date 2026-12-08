@@ -42,6 +42,7 @@ interface NavItem {
     | '/calendar'
     | '/time'
     | '/schedule'
+    | '/insights'
     | '/expenses';
   label: MessageKey;
   icon: IconName;
@@ -68,6 +69,17 @@ const NAV: NavItem[] = [
   { to: '/time', label: 'shell.nav.time', icon: 'clock', permission: ['time:entry', 'time:read'] },
   { to: '/expenses', label: 'shell.nav.expenses', icon: 'receipt', permission: 'finance.expenses:read' },
   { to: '/schedule', label: 'shell.nav.schedule', icon: 'calendarClock', permission: 'resourcing.schedule:read' },
+  {
+    to: '/insights',
+    label: 'shell.nav.insights',
+    icon: 'chart',
+    permission: [
+      'finance.cost:read',
+      'delivery.projects:read',
+      'commercial.contracts:read',
+      'resourcing.schedule:read',
+    ],
+  },
   { to: '/projects', label: 'shell.nav.projects', icon: 'briefcase', permission: 'delivery.projects:read' },
   { to: '/campaigns', label: 'shell.nav.campaigns', icon: 'globe', permission: 'delivery.projects:read' },
   { to: '/clients', label: 'shell.nav.clients', icon: 'building', permission: 'crm.companies:read' },

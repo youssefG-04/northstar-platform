@@ -830,6 +830,9 @@ ROUTES: dict[tuple[str, str], Case] = {
         cross_tenant_status=404,
         control=False,  # it was not rejected
     ),
+    ("GET", "/api/v1/analytics/profitability"): Case(),
+    ("GET", "/api/v1/analytics/burn"): Case(),
+    ("GET", "/api/v1/analytics/utilization"): Case(),
     ("GET", "/api/v1/expenses"): Case(),
     ("GET", "/api/v1/expenses/options"): Case(),
     ("POST", "/api/v1/expenses"): Case(body=_expense_body, cross_tenant_status=422),

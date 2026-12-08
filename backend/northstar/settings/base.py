@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 from kernel.db import reset_session
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
     "contexts.expenses",
     "contexts.billing",
     "contexts.portal",
+    "contexts.analytics",
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -190,6 +192,9 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+# S1.10: one beat entry; kernel.run_daily queues each registered daily job per organization (kernel/schedule.py).
+# 01:00 UTC is the same calendar day in Egypt and the Gulf. Production runs exactly one `celery beat`.
+CELERY_BEAT_SCHEDULE = {"daily": {"task": "kernel.run_daily", "schedule": crontab(hour=1, minute=0)}}
 
 ROOT_URLCONF = "northstar.urls"
 # Templates render e-mails only (allauth account e-mails); the UI is the single-page app (ADR-0004).

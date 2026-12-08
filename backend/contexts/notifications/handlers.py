@@ -106,3 +106,14 @@ def client_decided(event: Event) -> None:
 def client_commented(event: Event) -> None:
     notify(event.payload["recipients"], "delivery.client_commented", {"title": event.payload["title"]},
            event_id=event.id, link=f"/deliverables/{event.payload['deliverable_id']}")  # fmt: skip
+
+
+# analytics (S1.10) ---------------------------------------------------------------------------------------------------
+
+
+@subscribe("analytics.burn_threshold")
+def burn_threshold(event: Event) -> None:
+    """FR-ANA-02: a project budget or a retainer allowance reached 80% or 100%; its manager hears once."""
+    params = {k: event.payload[k] for k in ("kind", "number", "name", "threshold", "used_hours", "budget_hours")}
+    notify(event.payload["recipients"], "analytics.burn_threshold", params, event_id=event.id,
+           link=str(event.payload["link"]))  # fmt: skip

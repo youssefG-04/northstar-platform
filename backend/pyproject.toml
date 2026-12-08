@@ -57,12 +57,62 @@ strict = true
 plugins = ["mypy_django_plugin.main"]
 exclude = ["^\\.venv/"]
 
+# S1.10: analytics, downstream of everything it reports on; its read models are the one place that joins across
+# contexts (ADR-0017), and only in reading.
+[[tool.importlinter.contracts]]
+name = "Analytics layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.analytics.api", "contexts.analytics.application", "contexts.analytics.infrastructure",
+    "contexts.analytics.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Analytics domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.analytics.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.analytics.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Analytics API calls the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.analytics.api"]
+forbidden_modules = ["contexts.analytics.infrastructure", "contexts.analytics.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Analytics reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.analytics"]
+forbidden_modules = [
+    "contexts.billing.infrastructure", "contexts.billing.models", "contexts.billing.api",
+    "contexts.expenses.infrastructure", "contexts.expenses.models", "contexts.expenses.api",
+    "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api", "contexts.delivery.policies",
+    "contexts.resourcing.infrastructure", "contexts.resourcing.models", "contexts.resourcing.api",
+    "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api", "contexts.commercial.infrastructure",
+    "contexts.commercial.models", "contexts.commercial.api", "contexts.finance.infrastructure",
+    "contexts.finance.models", "contexts.finance.api", "contexts.people.infrastructure", "contexts.people.models",
+    "contexts.people.api", "contexts.org.infrastructure", "contexts.org.models", "contexts.org.api",
+    "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No context depends on analytics"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications",
+]
+forbidden_modules = ["contexts.analytics"]
+
 [[tool.mypy.overrides]]
 module = ["allauth.*", "celery.*", "kombu.*", "boto3.*", "botocore.*", "cffi.*", "weasyprint.*", "pypdfium2.*"]  # untyped
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["kernel.events", "kernel.mail", "kernel.jobs", "contexts.files.tasks", "tests.test_worker"]
+module = ["kernel.events", "kernel.mail", "kernel.jobs", "kernel.schedule", "contexts.files.tasks", "tests.test_worker"]
 disallow_untyped_decorators = false  # Celery's task decorators are untyped
 
 [tool.django-stubs]

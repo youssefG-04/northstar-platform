@@ -632,6 +632,37 @@ def seed_expenses(organization_id: Any, owner: Membership, editor: Membership) -
                 approvals.decide_subject(approver, expenses.REQUEST_TYPE, view.id, decision=decision, comment=comment)
 
 
+def seed_analytics(organization_id: Any, owner: Membership, editor: Membership) -> None:
+    """Nile Creative (baselines): what Insights shows for November 2026. Designers and video editors have a standard
+    cost; the editor's week (the launch film, costed, and Website care, which has no job role and so no cost: N-17) is
+    approved. The designer's week still waits, so the time baselines stay as they are. The read models are built at a
+    fixed time; nothing rebuilds them in the e2e stack (no outbox relay), so the screenshots stay stable."""
+    from datetime import UTC, date, datetime
+
+    from contexts.analytics.application import refresh
+    from contexts.approvals.application import engine as approvals
+    from contexts.commercial.application import catalogue
+    from contexts.delivery.application import tasks
+    from contexts.resourcing.application import time
+    from kernel import clock
+
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 15, tzinfo=UTC))):
+        approver, worker = load_actor(owner, mfa_enabled=True), load_actor(editor, mfa_enabled=False)
+        roles = {r.name_en: r.id for r in catalogue.list_job_roles()}
+        for role, cost in (("Designer", 35_000), ("Video editor", 42_000)):
+            catalogue.save_cost_rate(approver, {"job_role_id": roles[role], "currency": "EGP", "cost_minor": cost,
+                                                "valid_from": "2026-01-01"})  # fmt: skip
+        film = next(t for t in tasks.list_tasks(worker) if t.title == "Edit launch video")
+        for day, minutes in ((16, 300), (17, 330), (18, 270)):
+            time.log_time(worker, task_id=film.id, day=date(2026, 11, day), minutes=minutes, own=True)
+        week = time.my_week(worker, date(2026, 11, 15))
+        week = time.submit_week(worker, week.week_start, lock=week.version)
+        assert week.id is not None
+        approvals.decide_subject(approver, time.REQUEST_TYPE, week.id, decision="approve", comment="")
+    with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 20, 8, tzinfo=UTC))):
+        refresh.refresh()
+
+
 def client_user(organization_id: Any, email: str, name: str, company_id: Any) -> Membership:
     """What accepting a portal invitation leaves: a client membership that belongs to one company (SOD-8). Dated on
     the seed day, so screenshots that show when they joined stay valid."""
@@ -826,6 +857,7 @@ class Command(BaseCommand):
         seed_schedule(nile.id, nile_owner, colleagues[9], colleagues[8])
         seed_billing(nile.id, nile_owner, colleagues[7], crm["Nile Foods"])
         seed_expenses(nile.id, nile_owner, colleagues[7])
+        seed_analytics(nile.id, nile_owner, colleagues[7])
         seed_delta_delivery(delta.id, delta_owner)
         delta_pm = member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects
         seed_delta_time(delta.id, delta_owner, delta_pm, delta_rep)

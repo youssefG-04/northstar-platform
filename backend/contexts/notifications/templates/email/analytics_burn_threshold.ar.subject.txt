@@ -1,0 +1,1 @@
+{% if kind == "project" %}الميزانية بلغت {{ threshold }}٪: {{ name }}{% else %}الرصيد المتفق عليه بلغ {{ threshold }}٪: {{ name }}{% endif %}

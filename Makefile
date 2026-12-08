@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down worker relay quick gate e2e e2e-linuxfrontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down worker relay quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait

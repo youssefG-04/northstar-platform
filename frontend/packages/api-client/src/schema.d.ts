@@ -162,6 +162,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/burn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Burn
+         * @description How much of each project budget, or of each retainer's current allowance, is used (FR-ANA-02).
+         */
+        get: operations["contexts_analytics_api_routes_burn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/profitability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profitability
+         * @description Revenue, cost and margin by client, agreement or project for whole months, this month by default (FR-ANA-01;
+         *     L-15, L-16, N-17). The total is the same in each grouping.
+         */
+        get: operations["contexts_analytics_api_routes_profitability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/utilization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Utilization
+         * @description Billable time over capacity, leave and holidays excluded, for the weeks starting in the range (FR-ANA-03);
+         *     this month by default.
+         */
+        get: operations["contexts_analytics_api_routes_utilization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/chains": {
         parameters: {
             query?: never;
@@ -4890,6 +4952,34 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["BudgetIn"][];
         };
+        /** BurnOut */
+        BurnOut: {
+            /** Budget Minutes */
+            budget_minutes: number;
+            burn_bp: components["schemas"]["FigureOut"];
+            /** Company Id */
+            company_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "project" | "retainer";
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Used Minutes */
+            used_minutes: number;
+        };
         /** CalendarItemOut */
         CalendarItemOut: {
             /**
@@ -6446,6 +6536,13 @@ export interface components {
              * @default false
              */
             required?: boolean;
+        };
+        /** FigureOut */
+        FigureOut: {
+            /** Reasons */
+            reasons: ("missing_cost_rates" | "shared_agreement" | "missing_exchange_rate" | "no_revenue" | "no_capacity" | "no_budget")[];
+            /** Value */
+            value: number | null;
         };
         /** FileOut */
         FileOut: {
@@ -8549,6 +8646,50 @@ export interface components {
             /** Work Phone */
             work_phone?: string | null;
         };
+        /** ProfitLineOut */
+        ProfitLineOut: {
+            /** Approved Minutes */
+            approved_minutes: number;
+            /** Company Id */
+            company_id: string | null;
+            cost: components["schemas"]["FigureOut"] | null;
+            /** Id */
+            id: string | null;
+            /** Logged Minutes */
+            logged_minutes: number;
+            margin: components["schemas"]["FigureOut"] | null;
+            margin_bp: components["schemas"]["FigureOut"] | null;
+            media: components["schemas"]["FigureOut"];
+            /** Name */
+            name: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Number */
+            number: string;
+            revenue: components["schemas"]["FigureOut"];
+        };
+        /** ProfitabilityOut */
+        ProfitabilityOut: {
+            /** Cost Visible */
+            cost_visible: boolean;
+            /** Currency */
+            currency: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Lines */
+            lines: components["schemas"]["ProfitLineOut"][];
+            /** Refreshed At */
+            refreshed_at: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            total: components["schemas"]["ProfitLineOut"];
+        };
         /** ProjectIn */
         ProjectIn: {
             /** Agreement Id */
@@ -10238,6 +10379,44 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** UtilizationLineOut */
+        UtilizationLineOut: {
+            /** Billable Minutes */
+            billable_minutes: number;
+            /** Booked Minutes */
+            booked_minutes: number;
+            /** Capacity Minutes */
+            capacity_minutes: number;
+            /** Id */
+            id: string | null;
+            /** Leave Minutes */
+            leave_minutes: number;
+            /** Logged Minutes */
+            logged_minutes: number;
+            /** Name */
+            name: string;
+            /** Name Ar */
+            name_ar: string;
+            utilization_bp: components["schemas"]["FigureOut"];
+        };
+        /** UtilizationOut */
+        UtilizationOut: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Lines */
+            lines: components["schemas"]["UtilizationLineOut"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            total: components["schemas"]["UtilizationLineOut"];
+            /** Weeks */
+            weeks: string[];
+        };
         /** VersionOut */
         VersionOut: {
             /** Approved By Name */
@@ -10674,6 +10853,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_analytics_api_routes_burn: {
+        parameters: {
+            query?: {
+                kind?: "project" | "retainer";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BurnOut"][];
+                };
+            };
+        };
+    };
+    contexts_analytics_api_routes_profitability: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                by?: "client" | "agreement" | "project";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitabilityOut"];
+                };
+            };
+        };
+    };
+    contexts_analytics_api_routes_utilization: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                by?: "person" | "unit";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilizationOut"];
                 };
             };
         };

@@ -137,3 +137,22 @@ def managed_agreements(membership_id: uuid.UUID) -> "QuerySet[Project, uuid.UUID
     """The agreements behind the projects a person manages (a subquery)."""
     rows = Project.objects.filter(manager_id=membership_id, agreement__isnull=False)
     return rows.values_list("agreement_id", flat=True)
+
+
+# analytics (S1.10) ----------------------------------------------------------------------------------------------
+
+
+def unit_projects(unit_ids: Iterable[uuid.UUID]) -> QuerySet[Project, uuid.UUID]:
+    """The ids of the projects owned by these units (a subquery), for the T and D scopes of analytics."""
+    return Project.objects.filter(owning_unit_id__in=set(unit_ids)).values_list("id", flat=True)
+
+
+def project_names(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+    """Number and name of each project, for rows other contexts show."""
+    rows = Project.objects.filter(id__in=set(ids)).values_list("id", "number", "name")
+    return {key: (number, name) for key, number, name in rows}
+
+
+def project_managers(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+    """Who manages each project, for the people analytics alerts."""
+    return dict(Project.objects.filter(id__in=set(ids)).values_list("id", "manager_id"))

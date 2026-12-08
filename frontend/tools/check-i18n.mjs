@@ -7,6 +7,7 @@ import { join } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 // Families built from server values, e.g. t(`members.type.${value}`) or t(`crm.error.${code}`).
 const STAFF_DYNAMIC = [
+  'insights.reason.',
   'portalUsers.status.',
   'clientReview.status.',
   'billing.owed.',

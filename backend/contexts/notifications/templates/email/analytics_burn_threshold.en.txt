@@ -1,0 +1,5 @@
+{% if kind == "project" %}The project {{ number }} {{ name }} has used {{ used_hours }} of its {{ budget_hours }} budgeted hours ({{ threshold }}%).{% else %}The retainer {{ number }} {{ name }} has used {{ used_hours }} of the {{ budget_hours }} hours available this period ({{ threshold }}%).{% endif %}
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

@@ -55,6 +55,9 @@ test.describe('billing: run, review, issue (Delta Studio)', () => {
 
   test('the finance manager bills what is due, once', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'one run: it changes data');
+    // About twenty steps and eight accessibility scans: 12 s on macOS, 24 s on the Linux browser server, too close to
+    // the 30 s default.
+    test.slow();
     await prefer(page, 'en', 'light');
 
     const run = async () => {

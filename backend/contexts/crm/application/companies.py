@@ -486,3 +486,14 @@ def company_names(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
 def in_scope(actor: Actor, permission: str, company_id: uuid.UUID) -> bool:
     """Whether another context's permission (the client portal's) reaches this company."""
     return Company.objects.filter(scope_filter(actor, permission, Company), id=company_id).exists()
+
+
+def managed_companies(membership_id: uuid.UUID) -> "models.QuerySet[Company, uuid.UUID]":
+    """The ids of the client accounts a person manages (a subquery), for the C scope of analytics."""
+    return Company.objects.filter(account_manager_id=membership_id).values_list("id", flat=True)
+
+
+def account_managers(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+    """The account manager of each company that has one, for the people analytics alerts."""
+    rows = Company.objects.filter(id__in=set(ids), account_manager_id__isnull=False)
+    return dict(rows.values_list("id", "account_manager_id"))

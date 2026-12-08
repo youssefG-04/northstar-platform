@@ -72,3 +72,7 @@ enforced:
   - SOD-8
   - N-4
   - N-19
+  # S1.10 Analytics: profitability, burn, utilization (backend/tests/test_analytics.py).
+  - L-15
+  - L-16
+  - N-17

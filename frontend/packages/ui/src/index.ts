@@ -14,6 +14,7 @@ export {
 } from './components/Field';
 export { FormErrorSummary, type SummaryItem } from './components/FormErrorSummary';
 export { Icon, icons, type IconName } from './components/icons';
+export { AllowanceMeter, KpiTile, type AllowanceMeterProps, type KpiState, type KpiTileProps } from './components/Kpi';
 export { Menu, type MenuItem } from './components/Menu';
 export { EmptyState, ErrorState, LoadingState, NoPermissionState, PlanLimitState } from './components/States';
 export { StatusBadge, type Tone } from './components/StatusBadge';
