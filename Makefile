@@ -7,16 +7,56 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down worker relay quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
 down:
 	docker compose -f infra/docker-compose.yml down
+
+# Running Northstar on this Mac (ADR-0043: local only, no cloud). Every target uses the services from `make up`.
+# DEMO=1 points the API, workers and scheduler at the demo database that `make demo` fills.
+DEMO ?=
+DEV_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev $(if $(DEMO),NS_DB_NAME=northstar_demo NS_CACHE_URL=redis://127.0.0.1:6379/1)
+DEMO_SEED = $(CURDIR)/.local/demo-seed.json
+# who `make demo-code` prints a sign-in code for: owner, admin, hr, finance or lotus
+WHO ?= owner
+DB ?= northstar
+
+setup:         ## first run: local services, dependencies, migrations and the S3 bucket
+	$(MAKE) up backend-install frontend-install
+	$(MAKE) migrate
+migrate:       ## apply migrations as the owner role, and create the local S3 bucket
+	cd backend && $(DEV_ENV) $(UV) run python manage.py migrate --database owner
+	cd backend && $(DEV_ENV) $(UV) run python manage.py dev_bucket
+dev: migrate   ## everything in one terminal: API, worker, relay, scheduler, staff app, portal (Ctrl-C stops all)
+	$(DEV_ENV) UV=$(UV) PNPM="$(PNPM)" $(UV) run --project backend honcho -f Procfile.dev start
+api:           ## the API alone: http://127.0.0.1:8001/api/v1/docs
+	cd backend && $(DEV_ENV) $(UV) run python manage.py runserver 127.0.0.1:8001
+staff:         ## the staff app alone: http://localhost:5173
+	cd frontend && $(PNPM) --filter @northstar/staff dev
+portal:        ## the client portal alone: http://localhost:5174
+	cd frontend && $(PNPM) --filter @northstar/portal dev
 worker:        ## Celery worker for all queues (ADR-0007); e-mail lands in Mailpit: http://127.0.0.1:8025
-	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run celery -A northstar worker -Q default,notify,files -l info
+	cd backend && $(DEV_ENV) $(UV) run celery -A northstar worker -Q default,notify,files -l info
 relay:         ## outbox relay: committed domain events -> broker (safe to run several)
-	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py run_outbox_relay
+	cd backend && $(DEV_ENV) $(UV) run python manage.py run_outbox_relay
+beat:          ## scheduler for the daily jobs (analytics reconciliation, overdue-approval reminders); run one only
+	cd backend && $(DEV_ENV) $(UV) run celery -A northstar beat -l info -s .venv/celerybeat-schedule
+demo:          ## a separate demo database (northstar_demo) with three agencies; then `make dev DEMO=1`
+	mkdir -p .local
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_demo NS_CACHE_URL=redis://127.0.0.1:6379/1 \
+		$(UV) run python manage.py e2e_reset --out $(DEMO_SEED)
+	@echo "Sign in at http://localhost:5173 as owner@e2e.test; password in $(DEMO_SEED); two-factor code: make demo-code"
+demo-code:     ## the current two-factor code of a demo account (WHO=owner|admin|hr|finance|lotus)
+	@cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py demo_code --seed $(DEMO_SEED) --who $(WHO)
+db-backup:     ## copy a local database to .local/backups (DB=northstar by default)
+	mkdir -p .local/backups
+	docker compose -f infra/docker-compose.yml exec -T postgres pg_dump -U postgres -Fc $(DB) > .local/backups/$(DB)-$$(date +%Y%m%d-%H%M%S).dump
+	@ls -t .local/backups/$(DB)-*.dump | head -1
+db-restore:    ## put a backup back into a local database: make db-restore FILE=.local/backups/<file>.dump [DB=northstar]
+	@test -n "$(FILE)" || (echo "FILE=.local/backups/<file>.dump is required" && exit 1)
+	docker compose -f infra/docker-compose.yml exec -T postgres pg_restore -U postgres --clean --if-exists --no-owner --role=ns_owner -d $(DB) < $(FILE)
 
 backend-install:
 	cd backend && $(UV) sync --frozen

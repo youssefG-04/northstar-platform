@@ -12,7 +12,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 - **implemented:** the code exists;
 - **tested:** its tests pass locally;
 - **committed / pushed:** it is on `main` at GitHub;
-- **deployed:** it runs in a hosted environment. Nothing is deployed yet: S0.2 infrastructure waits for cloud accounts, an external dependency.
+- **deployed:** it runs in a hosted environment. Nothing is deployed: since 8 Dec 2026 Northstar stays local, with no cloud hosting (ADR-0043). "Runs locally" (`make dev`) replaces "deployed" until hosting is approved.
 
 ## Current position
 
@@ -27,7 +27,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Slice | Status | Commit | Report |
 | --- | --- | --- | --- |
 | S0.1 Repository and CI | pushed | — | [S0.1](slices/S0.1.md) |
-| S0.2 Infrastructure | **deferred**: needs AWS organization, accounts and domains (X4) | — | — |
+| S0.2 Infrastructure | **local part pushed** (`make dev`, demo data, local backups: this commit). The production code (OpenTofu, images, deploy pipeline) is on branch `s0.2-infra`, kept and not activated (ADR-0043) | (this commit) | [local guide](../operations/LOCAL_DEVELOPMENT.md) |
 | S0.3 Tenancy kernel | pushed | — | [S0.3](slices/S0.3.md) |
 | S0.4 Identity and policy | pushed | — | [S0.4](slices/S0.4.md) |
 | S0.5 Frontend foundation | pushed | — | [S0.5](slices/S0.5.md) |
@@ -113,6 +113,23 @@ The backend tests run on 4 workers (pytest-xdist). Each worker has its own datab
 The full gate passed: 1,006 backend tests, 49 import contracts, 298 browser tests on macOS and 298 on Linux (16 skipped on each). The first Linux run had one timeout. The Delta billing journey took 36.6 s against a 30 s limit, while other builds ran on the machine; on its own it took 23.8 s (12.2 s on macOS). The Linux run then passed unchanged. The journey gets more time in S1.10.
 
 Known issue, for hardening: the screenshot check allows 1% of pixels to differ. That let the sidebar's Expenses entry (S1.7c) pass without new baselines, so the sidebar in older baselines is out of date. S1.13 lowers the threshold for the shell, or masks it, and refreshes the baselines.
+
+## Local only (8 Dec 2026, ADR-0043)
+
+The user decided that Northstar stays on the Mac, with no cloud hosting costs. No AWS accounts, deployments or domains. The scope is unchanged.
+
+`make setup` and `make dev` now run the whole product:
+- the API, worker, outbox relay and scheduler (celery beat, which was missing locally until now);
+- the staff app and the client portal.
+
+`make demo` fills a separate demo database. `make demo-code` prints two-factor codes for the demo accounts. `make db-backup` and `make db-restore` copy and restore a local database.
+
+All of it was checked on 8 Dec 2026:
+- the services answered within 14 s;
+- a manual run of the daily task ran all six jobs (three agencies × two jobs) without errors;
+- a backup and restore of the demo database kept the data, the app role's grants and row-level security.
+
+ADR-0043 lists every external paid service and its free local alternative. Things that genuinely need one: submitting real e-invoices (X2), e-mail to real inboxes, Claude-level AI quality, and access from outside this Mac.
 
 ## How to resume
 

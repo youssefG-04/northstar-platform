@@ -14,6 +14,21 @@ Phase Eleven of the brief, governed by **Gate 7** (approve the implementation ro
 - Migration: [../migration/](../migration/)
 - Quality gates: [../quality/](../quality/)
 
+## Local only, for now (8 Dec 2026, ADR-0043)
+
+The user decided that Northstar stays on the developer's Mac, with no cloud hosting costs.
+- No AWS accounts are created and no domains are bought.
+- Every service runs in Docker; `make dev` runs the whole product. The commands are in [../operations/LOCAL_DEVELOPMENT.md](../operations/LOCAL_DEVELOPMENT.md).
+- **The scope is unchanged.** Features that normally call a paid service use an adapter with a free local implementation:
+  - AI through a local open-weights model, with Claude when a key is set;
+  - e-mail through Mailpit;
+  - e-invoicing by hand, or through a simulated provider.
+- ADR-0043 lists every external service, its local alternative, and the few that genuinely need one.
+- The production infrastructure code (S0.2) is kept, but not activated.
+- Every feature is built and tested locally. Only the R1 exit (pilot agencies using Northstar from their own offices) needs hosting, and real e-invoice submission needs X2. Both are your decision when the product is ready.
+
+The tables below show these changes where they apply.
+
 Every slice is a **vertical slice**: database, backend, API, frontend (EN/AR), permissions, tests per rule ID, docs. It is done only when the Definition of Done is met ([../quality/ACCEPTANCE_CRITERIA.md §1](../quality/ACCEPTANCE_CRITERIA.md)). Frontend and backend are never built in separate waves (brief §14).
 
 ## 1. Planning assumptions (confirm at Gate 7)
@@ -59,7 +74,7 @@ Versions are locked with lockfiles. Upgrades go through Renovate with the full C
 | Slice | Scope | Squad | Estimate (eng-wk) | Done when (rule and acceptance IDs) |
 | --- | --- | --- | --- | --- |
 | **S0.1 Repository and CI** | New monorepo (backend / frontend / infra / docs); tooling; CI with G-PR-1..4, 11, 13; Semgrep custom rules moved in; Renovate; branch protection | Platform | 3 | CI blocks on lint, types, tests and security; `check_catalogue.py` runs in CI |
-| **S0.2 Infrastructure** | AWS organization and accounts (prod, nonprod, backup, security); OpenTofu modules; dev and staging cell (VPC, ECS, RDS, S3, SQS, Valkey, KMS, CloudFront, WAF); deploy pipeline; OpenTelemetry and Sentry; backups with a first restore drill | Platform | 6 | Staging deploys from main; restore drill meets RPO and RTO; IaC scan clean |
+| **S0.2 Infrastructure** | **Local (in use):** every service in Docker, `make dev`, demo data, local backups and restore. **Production (code kept, not activated, ADR-0043):** OpenTofu modules for the cells (VPC, ECS, RDS, S3, SQS, Valkey, KMS, CloudFront, WAF), production images, deploy pipeline. Accounts and domains wait for a hosting decision | Platform | 6 | `make dev` runs the whole product; a `make db-restore` drill passes; IaC validates. Staging deploys and the cloud restore drill come with hosting |
 | **S0.3 Tenancy kernel** | Tenant transaction middleware and worker base task; RLS and composite-FK migration helpers; isolation test generator; outbox; idempotency; audit writer; injected clock | Platform + 1 backend | 5 | R-1..R-5 green; G-PR-5 and G-PR-7 active |
 | **S0.4 Identity and policy** | allauth (password, MFA, passkeys, invites, reset, sessions, step-up); identities, memberships, role templates, scopes, classes; policy module (`can`, `scope_filter`, `visible_fields`, `sod_check`); matrix test generator | 2 backend | 7 | SOD-2, SOD-3, SOD-9 and N-23 green; ST-AUTHN-01..06 and ST-AUTHZ-01/03 green |
 | **S0.5 Frontend foundation** | `packages/ui` tokens (from DESIGN_SYSTEM, CI-checked contrast and palette); app shell (EN/AR, RTL); auth flows; generated API client; DataGrid, forms, the five states; Playwright and visual-regression harness | Frontend + 1 full-stack | 8 | DESIGN_SYSTEM checks in CI; shell passes axe in EN/AR × light/dark × desktop/mobile |
@@ -79,10 +94,10 @@ Versions are locked with lockfiles. Upgrades go through Renovate with the full C
 | S1.5 Delivery | Projects from templates, tasks (list, board, timeline), dependencies, deliverables, internal review, risks (FR-DEL-01..05) | A | 8 | 17–20 | L-11, L-12, D-1..D-7, D-9, D-10 |
 | S1.6 Resourcing and time | Scheduler (confirmed and tentative), bookings, time entry, timesheets with approval and lock (FR-RES-02, FR-TIM-01, FR-TIM-02) | A | 8 | 21–24 | D-8, N-3, N-11 |
 | S1.7 Billing | Tax codes, FX, invoice runs, invoices, credit notes, payments and allocations, expenses (FR-FIN-01..03, 06..08) | B | 10 | 19–23 | L-13..L-15, SOD-5, N-5..N-7, N-9, N-10 |
-| S1.8 Egypt e-invoicing | Provider adapter, submission, status, rejection handling (FR-FIN-04) | B | 5 | 24–26 | N-8; sandbox acceptance ≥ 98% |
+| S1.8 Egypt e-invoicing | Provider adapter, submission, status, rejection handling (FR-FIN-04). Locally: registration by hand and a simulated provider | B | 5 | 24–26 | N-8; sandbox acceptance ≥ 98% once a provider is contracted (X2) |
 | S1.9 Client portal v1 | Branding, invites, approvals (deliverables, proposals, change orders), invoices (FR-POR-01..03, FR-DEL-04) | A | 6 | 29–31 | SOD-8, N-4, N-19 |
-| S1.10 Analytics and dashboards | Read models, reconciliation job, role dashboards, profitability, utilization (FR-ANA-01..05) | A + B | 8 | 25–29 | L-15, L-16, N-17; PT-5 |
-| S1.11 AI v1 and automations | Assistant (scoped tools, proposals, metering, caps, opt-in); built-in automations (FR-AI-01..03, FR-AUT-01) | Platform + 1 backend | 8 | 24–31 | SOD-6, E-8, N-15; AI eval gates |
+| S1.10 Analytics and dashboards | Read models, reconciliation job, role dashboards, profitability, utilization (FR-ANA-01..05). S1.10 delivered Insights; S1.10b the eight role dashboards | A + B | 8 | 25–29 | L-15, L-16, N-17; PT-5 |
+| S1.11 AI v1 and automations | Assistant (scoped tools, proposals, metering, caps, opt-in), agents that carry out actions with preview and confirmation, receipt reading; built-in automations (FR-AI-01..03, FR-AUT-01). Two providers behind the adapter: a local open-weights model (Ollama, free) and Claude (when a key is set) | Platform + 1 backend | 8 | 24–31 | SOD-6, E-8, N-15; AI eval gates, reported for both providers |
 | S1.12 Tenant lifecycle and onboarding | Subscription and entitlements, tenant export, break-glass, onboarding wizard, template packs, **legacy importer** (FR-TEN-03..05, FR-IAM-06, FR-MIG-01) | Platform | 8 | 20–30 | SOD-7, N-20, N-24; post-load reconciliation |
 | S1.13 Pilot hardening | PT-1..PT-6, DAST, accessibility and localization review, runbooks, pilot data dry runs | All | 9 | 33–36 | R1 security acceptance (SECURITY_TEST_PLAN §4); G-REL-1..7 |
 | **Total R1** | | | **≈ 98 eng-wk** | 26 weeks | **R1 exit (pilot go):** 3–5 pilot agencies live; ETA-accepted invoices; one month-end closed in-product per pilot |
@@ -134,10 +149,10 @@ gantt
 
 | # | Dependency | Needed by | Owner | Impact if late |
 | --- | --- | --- | --- | --- |
-| X1 | **Egyptian legal opinion** (hosting and AI transfers) | Week 26 (decides whether pilot data lives in `mena-1` or `eg-1`; an `eg-1` cell adds about 4 weeks of platform work) | Founder / counsel | Pilot slips |
-| X2 | E-invoicing provider (Egypt) contract and sandbox | Week 18 | Product / finance | S1.8 slips, and so does pilot go |
+| X1 | **Egyptian legal opinion** (hosting and AI transfers) | Before any hosting (decides whether pilot data lives in `mena-1` or `eg-1`; an `eg-1` cell adds about 4 weeks of platform work). Not needed while local | Founder / counsel | Pilot slips |
+| X2 | E-invoicing provider (Egypt) contract and sandbox | Before submitting real e-invoices; everything else works locally | Product / finance | Real ETA submission waits, and so does pilot go |
 | X3 | Team hired and onboarded | Week 1 | Founder | Calendar stretches proportionally |
-| X4 | AWS organization, billing and domains | Week 1 | Founder / platform | R0 slips |
+| X4 | AWS organization, billing and domains | **Not needed while local (ADR-0043).** Needed only when hosting is approved | Founder / platform | Nothing while local |
 | X5 | Pilot agencies (3–5) recruited, data copies obtained, freeze dates agreed | Week 26 | Founder / product | No pilot |
 | X6 | UX studies U1–U6 (prototype tests) | Weeks 1–10, alongside R0 | Designer / product | Rework in R1 screens |
 | X7 | Odoo-scope decision (open since Gate 5) | Week 20 (before the importer is finished) | You | A second importer may be needed |

@@ -17,34 +17,29 @@ This repository is the **new platform** (ADR-0022). The legacy Northstar applica
 
 ## Quick start (local)
 
-Requirements: Docker, [uv](https://docs.astral.sh/uv/) 0.13+, Node.js 22.12+ (CI uses 24) with corepack. PDF rendering (ADR-0030) needs Pango: `brew install pango` on macOS, `apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0` on Debian or Ubuntu.
+Northstar runs entirely on your Mac, with no cloud services and no running costs (ADR-0043). The full guide is [docs/operations/LOCAL_DEVELOPMENT.md](docs/operations/LOCAL_DEVELOPMENT.md).
+
+Requirements: Docker Desktop, [uv](https://docs.astral.sh/uv/) 0.13+, Node.js 22.12+ with corepack, and Pango for PDFs (`brew install pango`).
 
 ```bash
-cp .env.example .env               # local-only values; never commit .env
-make up                            # PostgreSQL 17, PgBouncer, Valkey, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit (ADR-0028)
-make backend-install frontend-install
-
-# API (development settings; migrations run as the owner role)
-cd backend
-export DJANGO_SETTINGS_MODULE=northstar.settings.dev
-uv run python manage.py migrate --database owner
-uv run python manage.py dev_bucket                 # creates the local S3 bucket once
-uv run python manage.py runserver 127.0.0.1:8001   # http://127.0.0.1:8001/api/v1/docs
-
-# Staff app, in another terminal: Vite forwards /api and /_allauth to the API (same origin, so cookies and CSRF work)
-cd frontend && corepack pnpm --filter @northstar/staff dev   # http://localhost:5173
-
-# Background work, each in its own terminal (from the repository root)
-make worker                        # Celery worker: e-mail, file scans, event handlers
-make relay                         # outbox relay: committed domain events -> queue
+cp .env.example .env    # local-only values; never commit .env
+make setup              # first run: local services, dependencies, migrations, file bucket
+make dev                # API, worker, relay, scheduler, staff app and portal in one terminal (Ctrl-C stops all)
 ```
 
-Sign up at `/account/signup`. E-mail is sent by the worker to **Mailpit**, a local mail catcher: open
-http://127.0.0.1:8025, follow the confirmation link, sign in, then create your organization. Owners must turn on two-factor authentication (any authenticator app) before continuing.
+| Open | Address |
+| --- | --- |
+| Staff app | http://localhost:5173 |
+| Client portal | http://localhost:5174 |
+| API docs | http://127.0.0.1:8001/api/v1/docs |
+| E-mail (Mailpit; nothing leaves the Mac) | http://127.0.0.1:8025 |
+
+For demo data, run `make demo`, then `make dev DEMO=1`. Sign in as `owner@e2e.test`; the password is in `.local/demo-seed.json`, and `make demo-code` prints the current two-factor code. To start from your own data instead, sign up at `/account/signup` and confirm the e-mail in Mailpit.
 
 ```bash
-make ci                            # every quality gate, as CI runs them (includes the e2e suite)
-make e2e                           # Playwright only: fresh northstar_e2e database, axe + visual checks
+make quick              # while working: lint, types, tests
+make ci                 # every quality gate, as CI runs them (includes the e2e suite)
+make db-backup          # copy the local database to .local/backups
 ```
 
 ## Quality gates
@@ -71,4 +66,6 @@ A feature is done only when it meets the Definition of Done ([ACCEPTANCE_CRITERI
 
 Try the proof slice: sign in as an Owner and open **Clients** in the sidebar (search in Arabic or English, add a client and contacts, import or export a CSV).
 
-Next: S1.9 client portal per the roadmap (S0.2 infrastructure is deferred until cloud hosting is decided).
+S1.10 Insights: profitability, budget and retainer burn, utilization ([report](docs/delivery/slices/S1.10.md), ADR-0041).
+
+Next: S1.10b role dashboards. Northstar stays local, with no cloud hosting (ADR-0043); the production infrastructure code is kept but not activated.

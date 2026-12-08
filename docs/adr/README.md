@@ -43,5 +43,6 @@
 | [0039](ADR-0039-e-invoicing.md) | Egyptian e-invoicing: our document, a provider's signature, or registration by hand; rejected is never final (N-8) |
 | [0040](ADR-0040-client-portal.md) | Client portal: its own site and allowlisted API, one client company per user, only what was sent, decisions bound to a version (SOD-8, N-4, N-19) |
 | [0041](ADR-0041-analytics-read-models.md) | Analytics read models: rebuilt whole per tenant on events, nightly and on first read; every figure known or unavailable with reasons; fees never shared out (L-15, L-16, N-17) |
+| [0043](ADR-0043-local-first.md) | Local only, for now: every service in Docker on the Mac, production infrastructure code kept but not activated, one list of external paid services with free local alternatives |
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.

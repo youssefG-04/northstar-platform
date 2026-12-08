@@ -30,6 +30,7 @@ dev = [
     "httpx==0.29.0",
     "pypdfium2==5.15.2",
     "pytest-xdist==3.8.0",
+    "honcho==2.0.0",  # make dev: runs the API, workers, scheduler and apps together
 ]
 
 [tool.uv]

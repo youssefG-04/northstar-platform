@@ -793,15 +793,15 @@ def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
 
 
 class Command(BaseCommand):
-    help = "Drop, recreate, migrate and seed the e2e database (development only)."
+    help = "Drop, recreate, migrate and seed the e2e or demo database (development only)."
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--out", required=True, help="where to write the seed description (JSON)")
 
     def handle(self, *args: Any, **options: Any) -> None:
         name = str(settings.DATABASES["default"]["NAME"])
-        if not name.endswith("_e2e"):
-            raise CommandError(f"refusing to reset {name!r}: set NS_DB_NAME to a database ending in _e2e")
+        if not name.endswith(("_e2e", "_demo")):
+            raise CommandError(f"refusing to reset {name!r}: set NS_DB_NAME to a database ending in _e2e or _demo")
         if str(settings.CACHES["default"]["LOCATION"]).rstrip("/").endswith("/0"):
             raise CommandError("refusing to clear the development cache (db 0): set NS_CACHE_URL to the e2e Valkey db")
         owner = settings.DATABASES["owner"]

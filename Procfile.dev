@@ -1,0 +1,7 @@
+# `make dev` runs these together (honcho); each also has its own make target. The environment comes from make (DEMO=1).
+api: cd backend && ${UV:-uv} run python manage.py runserver 127.0.0.1:8001
+worker: cd backend && ${UV:-uv} run celery -A northstar worker -Q default,notify,files -l info
+relay: cd backend && ${UV:-uv} run python manage.py run_outbox_relay
+beat: cd backend && ${UV:-uv} run celery -A northstar beat -l info -s .venv/celerybeat-schedule
+staff: cd frontend && ${PNPM:-corepack pnpm} --filter @northstar/staff dev
+portal: cd frontend && ${PNPM:-corepack pnpm} --filter @northstar/portal dev
