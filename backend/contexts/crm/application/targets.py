@@ -157,3 +157,26 @@ def performance(actor: Actor, month: str, by: Literal["unit", "member"] = "unit"
         if key in lines or everything or key in units | people | {actor.membership_id}:
             line(key).target_minor[target.currency] = target.amount_minor
     return sorted(lines.values(), key=lambda li: (li.subject_id is None, str(li.subject_id)))
+
+
+@dataclass
+class Results:
+    won_count: int = 0
+    lost_count: int = 0
+    won_minor: dict[str, int] = field(default_factory=dict)
+    target_minor: dict[str, int] = field(default_factory=dict)  # the targets of the people one may see
+
+
+def results(actor: Actor, first: date, last: date) -> Results:
+    """Won and lost deals and the people's targets over whole months, from the monthly performance report."""
+    out = Results()
+    month = first.replace(day=1)
+    while month <= last:
+        for line in performance(actor, month.strftime("%Y-%m"), by="member"):
+            out.won_count += line.won_count
+            out.lost_count += line.lost_count
+            for target, source in ((out.won_minor, line.won_minor), (out.target_minor, line.target_minor)):
+                for currency, amount in source.items():
+                    target[currency] = target.get(currency, 0) + amount
+        month = _next_month(month)
+    return out

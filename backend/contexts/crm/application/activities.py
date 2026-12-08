@@ -198,3 +198,8 @@ def finish_activity(
     row.save()
     audit.record("crm.activity.finished", "activity", row.id, {"status": status}, actor_id=actor.identity_id)
     return get_activity(actor, row.id)
+
+
+def overdue(actor: Actor, now: datetime) -> int:
+    """One's own activities past their due time and not done yet."""
+    return Activity.objects.filter(owner_id=actor.membership_id, done_at__isnull=True, due_at__lt=now).count()

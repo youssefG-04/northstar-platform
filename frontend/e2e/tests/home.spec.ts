@@ -1,14 +1,15 @@
 /**
- * S1.10b: role homes (FR-ANA-05). The owner's home is the shell baseline (shell.spec.ts); here the finance,
- * operations, project and account homes in EN/AR x light/dark x desktop/mobile (axe), as Nile Creative's owner or
- * account manager sees them, and how the homes behave: the homes one may open, the comparison, the drill-down to the
- * records, and the clients by margin. Server and browser see the seed's day.
+ * S1.10b: role homes (FR-ANA-05). The owner's home is the shell baseline (shell.spec.ts); here the other seven homes
+ * in EN/AR x light/dark x desktop/mobile (axe), as Nile Creative's owner, account manager or designer sees them, and how the
+ * homes behave: the homes one may open, the comparison, the drill-down to the records, and the clients by margin.
+ * Server and browser see the seed's day.
  */
 import { expect, test, type Page } from '@playwright/test';
 
 import { expectAccessible, expectDirection, expectNoHorizontalOverflow, prefer } from '../support/fixtures';
 import {
   ACCOUNT_STATE,
+  DESIGNER_STATE,
   FINANCE_STATE,
   LOCALES,
   OWNER_STATE,
@@ -21,12 +22,16 @@ const atSeedDay = { timezoneId: 'Africa/Cairo', extraHTTPHeaders: SEED_DAY_HEADE
 
 // The baselines are Nile Creative's, whose data no test changes and whose read models the seed built at a fixed time.
 // Delta Studio's finance manager (whose data tests do change) is checked for behaviour only.
-// Each home as someone who opens it in Nile Creative: the owner opens finance, operations and project homes too.
+// Each home as someone who opens it in Nile Creative: the owner may open every home but the account manager's;
+// My work is the designer's, who has tasks and a week of time.
 const HOMES = [
   { view: 'finance', state: OWNER_STATE, en: 'Finance overview', ar: 'نظرة عامة على المالية' },
   { view: 'operations', state: OWNER_STATE, en: 'Operations overview', ar: 'نظرة عامة على العمليات' },
   { view: 'project', state: OWNER_STATE, en: 'My projects', ar: 'مشروعاتي' },
   { view: 'account', state: ACCOUNT_STATE, en: 'My clients', ar: 'عملائي' },
+  { view: 'sales', state: OWNER_STATE, en: 'Sales overview', ar: 'نظرة عامة على المبيعات' },
+  { view: 'people', state: OWNER_STATE, en: 'People overview', ar: 'نظرة عامة على الموظفين' },
+  { view: 'member', state: DESIGNER_STATE, en: 'My work', ar: 'أعمالي' },
 ] as const;
 
 for (const home of HOMES) {
@@ -61,7 +66,11 @@ test.describe('the finance manager', () => {
     await prefer(page, 'en', 'light');
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Finance overview', level: 1 })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Homes' }).getByRole('button')).toHaveText(['Finance', 'Agency']);
+    await expect(page.getByRole('navigation', { name: 'Homes' }).getByRole('button')).toHaveText([
+      'Finance',
+      'Agency',
+      'My work',
+    ]);
     await expect(page.getByRole('heading', { name: 'Receivables by how late they are', level: 2 })).toBeAttached();
     await expect(page.getByRole('region', { name: 'Receivables', exact: true })).toBeVisible();
   });
@@ -80,7 +89,15 @@ test.describe('home behaviour (Nile Creative owner)', () => {
   test('the owner opens the agency and finance homes', async ({ page }) => {
     await open(page);
     const homes = page.getByRole('navigation', { name: 'Homes' });
-    await expect(homes.getByRole('button')).toHaveText(['Agency', 'Finance', 'Operations', 'My projects']);
+    await expect(homes.getByRole('button')).toHaveText([
+      'Agency',
+      'Finance',
+      'Operations',
+      'People',
+      'Sales',
+      'My projects',
+      'My work',
+    ]);
     await homes.getByRole('button', { name: 'Finance' }).click();
     await expect(page.getByRole('heading', { name: 'Finance overview', level: 1 })).toBeVisible();
     await expect(page).toHaveURL(/view=finance/);

@@ -14,7 +14,10 @@ MISSING_EXCHANGE_RATE = "missing_exchange_rate"  # money in another currency wit
 NO_REVENUE = "no_revenue"  # nothing billed in the period: a margin percentage needs revenue
 NO_CAPACITY = "no_capacity"  # nobody expected to work in the period (all leave, holidays or no work week)
 NO_BUDGET = "no_budget"  # no budget or allowance to burn against
-REASONS = (MISSING_COST_RATES, SHARED_AGREEMENT, MISSING_EXCHANGE_RATE, NO_REVENUE, NO_CAPACITY, NO_BUDGET)
+NO_CLOSED_DEALS = "no_closed_deals"  # nothing won or lost in the period: a win rate needs closed deals
+NO_TARGET = "no_target"  # no sales target set for the people and months
+REASONS = (MISSING_COST_RATES, SHARED_AGREEMENT, MISSING_EXCHANGE_RATE, NO_REVENUE, NO_CAPACITY, NO_BUDGET,
+           NO_CLOSED_DEALS, NO_TARGET)  # fmt: skip
 
 THRESHOLDS = (8000, 10000)  # FR-ANA-02: alerts at 80% and 100% of a budget or an allowance
 

@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.10b** part 3: sales and HR homes, and My work |
-| Last pushed commit | S1.10b part 2, operations, project manager and account manager homes (full gate passed: backend 1,054, 54 import contracts, e2e 365 on macOS and 365 on Linux, 17 skipped on each) |
+| Slice in progress | **S1.11**: AI (assistant, agents that carry out actions with preview and confirmation, receipt reading) |
+| Last pushed commit | S1.10b part 3, sales, HR and My work homes; S1.10b complete (full gate passed: backend 1,058, 54 import contracts, e2e 389 on macOS and 389 on Linux with one browser worker, 17 skipped on each) |
 
 ## Slice status
 
@@ -49,7 +49,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | `d154003` | [S1.9](slices/S1.9.md) |
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
-| S1.10b Role dashboards (FR-ANA-05) | **parts 1 and 2 pushed** (owner, finance, operations, project manager and account manager homes); part 3 in progress | `fb27e33`, part 2 (this commit) | [S1.10b](slices/S1.10b.md) |
+| S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, part 3 (this commit) | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | planned | — | — |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
@@ -166,6 +166,17 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - New figures: confirmed work over capacity in the next four weeks; overdue tasks; work waiting for review; deliverables waiting for the client; people booked beyond capacity; budgets nearly or fully used.
 - The e2e seed signs in Nile Creative's account manager (colleague03) for the account home's screenshots.
 - Gate passed on the first run: backend 1,054 tests and 54 import contracts; 365 browser tests on macOS and 365 on Linux (17 skipped on each).
+
+## S1.10b part 3: sales, HR and My work (8 Dec 2026)
+
+- The last three homes: sales (S-06), HR (S-10) and My work (S-08). S1.10b is complete: all eight role dashboards of FR-ANA-05.
+- New figures: value won, win rate and share of target; open pipeline by stage; headcount, on leave today, leave waiting, who is away; one's own tasks by urgency, bookings this week, last week's timesheet and leave left.
+- Two new reasons for unavailable figures: no deal closed in the period, and no target set.
+- Everyone on the staff now has a home (at least My work), so the empty "no home" state is left for people outside the staff.
+- The e2e seed signs in Nile Creative's designer (colleague10) for My work's screenshots.
+- KPI tiles no longer cut long values off with "…" (the full value was only in a hover title, which touch and screen-reader users never get). Values wrap at spaces instead; in Arabic, compact amounts such as "١٫١ مليون ج.م." now show whole.
+- The Linux browser tests stalled twice (4, then 8 timeouts in unrelated specs; runs of 17 and 31 minutes instead of 7). The Mac was out of memory: the Docker VM's swap was full and the Mac's swap at 6.8 of 8 GB. With one browser worker instead of two, the same suite passed. The gate now runs the browser tests with one worker until memory is freed.
+- Gate: backend 1,058 tests and 54 import contracts; 389 browser tests on macOS and 389 on Linux (17 skipped on each), with one browser worker.
 
 ## How to resume
 

@@ -18,7 +18,14 @@ from ..policies import CONTRACTS_READ, COST_READ, PROJECTS_READ, SCHEDULE_READ
 
 router = Router(tags=["analytics"])
 Reason = Literal[
-    "missing_cost_rates", "shared_agreement", "missing_exchange_rate", "no_revenue", "no_capacity", "no_budget"
+    "missing_cost_rates",
+    "shared_agreement",
+    "missing_exchange_rate",
+    "no_revenue",
+    "no_capacity",
+    "no_budget",
+    "no_closed_deals",
+    "no_target",
 ]
 Month = QueryEx[str, P(alias="from", pattern=r"^(\d{4}-\d{2})?$")]
 ToMonth = QueryEx[str, P(alias="to", pattern=r"^(\d{4}-\d{2})?$")]
@@ -215,6 +222,42 @@ class HomeBudgetLineOut(Schema):
     burn_bp: FigureOut
 
 
+class HomeStageOut(Schema):
+    id: uuid.UUID
+    name: str
+    name_ar: str
+    count: int
+    value: FigureOut
+    weighted: FigureOut
+
+
+class HomeAwayOut(Schema):
+    membership_id: uuid.UUID
+    name: str
+    type_name: str
+    type_name_ar: str
+    start_date: date
+    end_date: date
+
+
+class HomeTaskOut(Schema):
+    id: uuid.UUID
+    title: str
+    project_id: uuid.UUID | None
+    project_name: str
+    due_date: date | None
+    status: str
+    when: Literal["overdue", "today", "week", "later"]
+
+
+class HomeLeaveOut(Schema):
+    leave_type_id: uuid.UUID
+    name: str
+    name_ar: str
+    available: str  # days, exact
+    granted: str
+
+
 class HomeOut(Schema):
     view: View | None  # null: no home for this person yet
     views: list[View]  # the homes this person may open, the default first
@@ -230,6 +273,10 @@ class HomeOut(Schema):
     capacity: list[HomeCapacityRowOut] | None
     ageing: list[FigureOut] | None  # not due yet, then 1-30, 31-60, 61-90 and more than 90 days late
     budgets: list[HomeBudgetLineOut] | None  # projects and retainers at 80% or more, the most used first
+    stages: list[HomeStageOut] | None  # the open pipeline by stage
+    away: list[HomeAwayOut] | None  # approved leave in the next two weeks
+    tasks: list[HomeTaskOut] | None  # one's open tasks, the most urgent first
+    leave: list[HomeLeaveOut] | None  # one's leave left this year
 
 
 def _tile(t: home.Tile) -> HomeTileOut:
@@ -256,7 +303,7 @@ def role_home(
     except home.NoHome:
         return HomeOut(view=None, views=[], start=None, end=None, compare_start=None, compare_end=None,
                        currency="EGP", refreshed_at=None, tiles=[], attention=[], ranking=None, capacity=None,
-                       ageing=None, budgets=None)  # fmt: skip
+                       ageing=None, budgets=None, stages=None, away=None, tasks=None, leave=None)  # fmt: skip
     return HomeOut(
         view=found.view, views=found.views, start=found.current.start, end=found.current.end,
         compare_start=found.previous.start if found.previous else None,
@@ -277,4 +324,12 @@ def role_home(
                               budget_minutes=b.budget_minutes, used_minutes=b.used_minutes, burn_bp=_known(b.burn_bp))
             for b in found.budgets
         ],
+        stages=None if found.stages is None else [
+            HomeStageOut(id=s.id, name=s.name, name_ar=s.name_ar, count=s.count, value=_known(s.value),
+                         weighted=_known(s.weighted))
+            for s in found.stages
+        ],
+        away=None if found.away is None else [HomeAwayOut.model_validate(asdict(a)) for a in found.away],
+        tasks=None if found.tasks is None else [HomeTaskOut.model_validate(asdict(t)) for t in found.tasks],
+        leave=None if found.leave is None else [HomeLeaveOut.model_validate(asdict(li)) for li in found.leave],
     )  # fmt: skip

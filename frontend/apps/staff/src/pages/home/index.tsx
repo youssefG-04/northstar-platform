@@ -1,6 +1,6 @@
 /**
  * Role homes (S1.10b, FR-ANA-05; SCREEN_SPECIFICATIONS S-03 owner, S-04 operations, S-05 account manager, S-07
- * project manager, S-09 finance). One page for every home: the
+ * project manager, S-06 sales, S-08 my work, S-09 finance, S-10 HR). One page for every home: the
  * server says which homes this person may open and fills the one chosen. Figures are for whole months compared with
  * the months before or a year earlier; figures of today say so. A figure is a value, "unavailable" with its reasons,
  * or restricted, never an invented zero (N-17). Every tile and attention item leads to the records behind it.
@@ -30,6 +30,10 @@ type Tile = Schemas['HomeTileOut'];
 type RankLine = Schemas['HomeRankLineOut'];
 type CapacityRow = Schemas['HomeCapacityRowOut'];
 type BudgetLine = Schemas['HomeBudgetLineOut'];
+type StageLine = Schemas['HomeStageOut'];
+type AwayLine = Schemas['HomeAwayOut'];
+type MyTask = Schemas['HomeTaskOut'];
+type LeaveLeft = Schemas['HomeLeaveOut'];
 export type HomeView = NonNullable<Home['view']>;
 export const PERIODS = ['this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year'] as const;
 export type Period = (typeof PERIODS)[number];
@@ -47,6 +51,9 @@ const TAB: Partial<Record<HomeView, MessageKey>> = {
   operations: 'home.tab.operations',
   project: 'home.tab.project',
   account: 'home.tab.account',
+  sales: 'home.tab.sales',
+  people: 'home.tab.people',
+  member: 'home.tab.member',
 };
 const HEADING: Partial<Record<HomeView, MessageKey>> = {
   owner: 'home.heading.owner',
@@ -54,6 +61,9 @@ const HEADING: Partial<Record<HomeView, MessageKey>> = {
   operations: 'home.heading.operations',
   project: 'home.heading.project',
   account: 'home.heading.account',
+  sales: 'home.heading.sales',
+  people: 'home.heading.people',
+  member: 'home.heading.member',
 };
 const PERIOD_LABEL: Record<Period, MessageKey> = {
   this_month: 'home.period.this_month',
@@ -83,6 +93,15 @@ const TILE_LABEL: Record<string, MessageKey> = {
   capacity_booked: 'home.tile.capacity_booked',
   tasks_overdue: 'home.tile.tasks_overdue',
   in_review: 'home.tile.in_review',
+  won: 'home.tile.won',
+  win_rate: 'home.tile.win_rate',
+  target: 'home.tile.target',
+  headcount: 'home.tile.headcount',
+  on_leave_today: 'home.tile.on_leave_today',
+  leave_pending: 'home.tile.leave_pending',
+  my_overdue: 'home.tile.my_overdue',
+  my_week: 'home.tile.my_week',
+  my_booked: 'home.tile.my_booked',
 };
 const ATTENTION_LABEL: Record<string, MessageKey> = {
   approvals: 'home.attention.approvals',
@@ -95,6 +114,9 @@ const ATTENTION_LABEL: Record<string, MessageKey> = {
   over_allocated: 'home.attention.over_allocated',
   tasks_overdue: 'home.attention.tasks_overdue',
   client_reviews: 'home.attention.client_reviews',
+  deals_past_close: 'home.attention.deals_past_close',
+  activities_overdue: 'home.attention.activities_overdue',
+  my_timesheet: 'home.attention.my_timesheet',
 };
 const AGEING_LABEL: MessageKey[] = [
   'billing.owed.notDue',
@@ -153,7 +175,42 @@ function Destination({ item, children, label }: { item: string; children: ReactN
           {children}
         </Link>
       );
+    case 'won':
+    case 'win_rate':
+    case 'target':
+      return (
+        <Link to="/sales" {...props}>
+          {children}
+        </Link>
+      );
+    case 'deals_past_close':
+    case 'activities_overdue':
+      return (
+        <Link to="/pipeline" {...props}>
+          {children}
+        </Link>
+      );
+    case 'headcount':
+      return (
+        <Link to="/people" {...props}>
+          {children}
+        </Link>
+      );
+    case 'on_leave_today':
+    case 'leave_pending':
+      return (
+        <Link to="/leave" {...props}>
+          {children}
+        </Link>
+      );
+    case 'my_timesheet':
+      return (
+        <Link to="/time" {...props}>
+          {children}
+        </Link>
+      );
     case 'capacity_booked':
+    case 'my_booked':
     case 'over_allocated':
       return (
         <Link to="/schedule" {...props}>
@@ -162,6 +219,8 @@ function Destination({ item, children, label }: { item: string; children: ReactN
       );
     case 'tasks_overdue':
     case 'in_review':
+    case 'my_overdue':
+    case 'my_week':
       return (
         <Link to="/tasks" {...props}>
           {children}
@@ -545,6 +604,170 @@ function Budgets({ lines }: { lines: BudgetLine[] }) {
   );
 }
 
+function Stages({ lines }: { lines: StageLine[] }) {
+  const { t, locale, number } = useI18n();
+  const f = useFigures();
+  const why = f.why(lines.map((s) => s.weighted));
+  const title = t('home.stages');
+  const egp = (v: number) => number(v, { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 });
+  return (
+    <section aria-labelledby="home-stages" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <h2 id="home-stages" className={lines.length && !why ? 'sr-only' : 'text-heading-sm font-semibold'}>
+        {title}
+      </h2>
+      {why ? (
+        <p className="text-ink-secondary">{why}</p>
+      ) : !lines.length ? (
+        <p className="text-ink-secondary">{t('home.stages.empty')}</p>
+      ) : (
+        <BarChart
+          title={title}
+          data={lines.map((s) => ({
+            key: s.id,
+            label: locale === 'ar' && s.name_ar ? s.name_ar : s.name,
+            value: (s.weighted.value ?? 0) / 100,
+            cells: {
+              count: number(s.count),
+              value: s.value.value == null ? '—' : egp(s.value.value / 100),
+            },
+          }))}
+          valueLabel={t('home.stages.weighted')}
+          categoryLabel={t('home.stages.stage')}
+          columns={[
+            { key: 'count', header: t('home.stages.count'), numeric: true },
+            { key: 'value', header: t('home.stages.value'), numeric: true },
+          ]}
+          format={egp}
+        />
+      )}
+      <Link to="/pipeline" className="text-sm font-medium text-brand-text">
+        {t('home.stages.all')}
+      </Link>
+    </section>
+  );
+}
+
+function Away({ lines }: { lines: AwayLine[] }) {
+  const { t, locale, date } = useI18n();
+  const day = (iso: string) => date(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+  return (
+    <section aria-labelledby="home-away" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <h2 id="home-away" className="text-heading-sm font-semibold">
+        {t('home.away')}
+      </h2>
+      {lines.length ? (
+        <ul className="flex flex-col divide-y divide-line">
+          {lines.map((a) => (
+            <li key={`${a.membership_id}-${a.start_date}`} className="flex flex-wrap justify-between gap-2 py-2">
+              <Link
+                to="/people/$membershipId"
+                params={{ membershipId: a.membership_id }}
+                className="font-medium text-brand-text"
+              >
+                {a.name}
+              </Link>
+              <span className="text-sm text-ink-secondary">
+                {(locale === 'ar' && a.type_name_ar ? a.type_name_ar : a.type_name) + ' · '}
+                {a.start_date === a.end_date
+                  ? day(a.start_date)
+                  : t('home.range', { start: day(a.start_date), end: day(a.end_date) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-ink-secondary">{t('home.away.none')}</p>
+      )}
+      <Link to="/leave" className="text-sm font-medium text-brand-text">
+        {t('home.away.all')}
+      </Link>
+    </section>
+  );
+}
+
+const WHEN: MyTask['when'][] = ['overdue', 'today', 'week', 'later'];
+const WHEN_LABEL: Record<MyTask['when'], MessageKey> = {
+  overdue: 'home.tasks.overdue',
+  today: 'home.tasks.today',
+  week: 'home.tasks.week',
+  later: 'home.tasks.later',
+};
+
+function MyTasks({ tasks }: { tasks: MyTask[] }) {
+  const { t, date } = useI18n();
+  return (
+    <section aria-labelledby="home-tasks" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <h2 id="home-tasks" className="text-heading-sm font-semibold">
+        {t('home.tasks')}
+      </h2>
+      {tasks.length ? (
+        WHEN.filter((w) => tasks.some((task) => task.when === w)).map((w) => (
+          <div key={w} className="flex flex-col gap-1">
+            <h3 className="text-sm font-semibold text-ink-secondary">{t(WHEN_LABEL[w])}</h3>
+            <ul className="flex flex-col divide-y divide-line">
+              {tasks
+                .filter((task) => task.when === w)
+                .map((task) => (
+                  <li key={task.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
+                    <Link to="/tasks/$taskId" params={{ taskId: task.id }} className="font-medium text-brand-text">
+                      {task.title}
+                    </Link>
+                    <span className="text-sm text-ink-secondary">
+                      {[
+                        task.project_name,
+                        task.due_date
+                          ? t('home.tasks.due', { date: date(task.due_date, { day: 'numeric', month: 'short' }) })
+                          : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))
+      ) : (
+        <p className="text-ink-secondary">{t('home.tasks.none')}</p>
+      )}
+      <Link to="/tasks" className="text-sm font-medium text-brand-text">
+        {t('home.tasks.all')}
+      </Link>
+    </section>
+  );
+}
+
+function MyLeave({ lines }: { lines: LeaveLeft[] }) {
+  const { t, locale, number } = useI18n();
+  return (
+    <section aria-labelledby="home-leave" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <h2 id="home-leave" className="text-heading-sm font-semibold">
+        {t('home.leave')}
+      </h2>
+      {lines.length ? (
+        <dl className="flex flex-col gap-2">
+          {lines.map((li) => (
+            <div key={li.leave_type_id} className="flex justify-between gap-2">
+              <dt>{locale === 'ar' && li.name_ar ? li.name_ar : li.name}</dt>
+              <dd className="ns-tabular text-ink-secondary">
+                {t('home.leave.left', {
+                  available: number(Number(li.available), { maximumFractionDigits: 1 }),
+                  granted: number(Number(li.granted), { maximumFractionDigits: 1 }),
+                })}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-ink-secondary">{t('home.leave.none')}</p>
+      )}
+      <Link to="/leave" className="text-sm font-medium text-brand-text">
+        {t('home.leave.request')}
+      </Link>
+    </section>
+  );
+}
+
 function Ageing({ buckets }: { buckets: MaybeFigure[] }) {
   const { t, number } = useI18n();
   const f = useFigures();
@@ -607,6 +830,7 @@ export function RoleHomePage() {
       : start.slice(0, 7) === end.slice(0, 7)
         ? month(start)
         : t('home.range', { start: month(start), end: month(end) });
+  const periodic = home.tiles.some((tile) => !tile.as_of_today) || home.ranking != null;
   const updated = home.refreshed_at ? date(home.refreshed_at, { dateStyle: 'medium', timeStyle: 'short' }) : '';
   return (
     <div className="flex flex-col gap-6">
@@ -630,39 +854,50 @@ export function RoleHomePage() {
           ))}
         </nav>
       ) : null}
-      <div className="flex flex-wrap items-end gap-3">
-        <SelectField
-          id="home-period"
-          label={t('home.period')}
-          value={period}
-          onChange={(e) => go({ period: e.target.value as Period })}
-          options={PERIODS.map((p) => ({ value: p, label: t(PERIOD_LABEL[p]) }))}
-        />
-        <SelectField
-          id="home-compare"
-          label={t('home.compare')}
-          value={compare}
-          onChange={(e) => go({ compare: e.target.value as Compare })}
-          options={COMPARES.map((c) => ({ value: c, label: t(COMPARE_LABEL[c]) }))}
-        />
-      </div>
-      <p className="-mt-3 text-sm text-ink-secondary">
-        {home.compare_start
-          ? t('home.refreshed', {
-              range: range(home.start, home.end),
-              compared: range(home.compare_start, home.compare_end),
-              time: updated,
-            })
-          : t('home.refreshedAlone', { range: range(home.start, home.end), time: updated })}
-      </p>
+      {/* Homes whose figures are all of today (HR, My work) have no period to choose. */}
+      {periodic ? (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <SelectField
+              id="home-period"
+              label={t('home.period')}
+              value={period}
+              onChange={(e) => go({ period: e.target.value as Period })}
+              options={PERIODS.map((p) => ({ value: p, label: t(PERIOD_LABEL[p]) }))}
+            />
+            <SelectField
+              id="home-compare"
+              label={t('home.compare')}
+              value={compare}
+              onChange={(e) => go({ compare: e.target.value as Compare })}
+              options={COMPARES.map((c) => ({ value: c, label: t(COMPARE_LABEL[c]) }))}
+            />
+          </div>
+          <p className="-mt-3 text-sm text-ink-secondary">
+            {home.compare_start
+              ? t('home.refreshed', {
+                  range: range(home.start, home.end),
+                  compared: range(home.compare_start, home.compare_end),
+                  time: updated,
+                })
+              : t('home.refreshedAlone', { range: range(home.start, home.end), time: updated })}
+          </p>
+        </>
+      ) : null}
       <Tiles home={home} compare={compare} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           {home.ranking ? <Ranking lines={home.ranking} compare={compare} /> : null}
           {home.ageing ? <Ageing buckets={home.ageing} /> : null}
           {home.budgets ? <Budgets lines={home.budgets} /> : null}
+          {home.stages ? <Stages lines={home.stages} /> : null}
+          {home.away ? <Away lines={home.away} /> : null}
+          {home.tasks ? <MyTasks tasks={home.tasks} /> : null}
         </div>
-        <Attention home={home} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <Attention home={home} />
+          {home.leave ? <MyLeave lines={home.leave} /> : null}
+        </div>
       </div>
       {home.capacity ? <Capacity rows={home.capacity} /> : null}
       {!home.tiles.length ? <EmptyState title={t('home.empty.title')} body={t('home.empty.body')} /> : null}

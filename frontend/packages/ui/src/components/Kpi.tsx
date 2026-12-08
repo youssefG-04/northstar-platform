@@ -29,7 +29,7 @@ export function KpiTile({ label, state, delta, action }: KpiTileProps) {
     <section aria-label={label} className="flex min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-4">
       <h3 className="text-sm font-medium text-ink-secondary">{label}</h3>
       {state.kind === 'value' ? (
-        <p className="ns-tabular truncate text-heading-lg font-semibold text-ink" title={state.full ?? state.value}>
+        <p className="ns-tabular text-heading-lg font-semibold text-ink" title={state.full ?? state.value}>
           {state.value}
         </p>
       ) : (

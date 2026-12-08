@@ -5472,7 +5472,9 @@
                 "missing_exchange_rate",
                 "no_revenue",
                 "no_capacity",
-                "no_budget"
+                "no_budget",
+                "no_closed_deals",
+                "no_target"
               ],
               "type": "string"
             },
@@ -5760,6 +5762,40 @@
         "title": "HomeAttentionOut",
         "type": "object"
       },
+      "HomeAwayOut": {
+        "properties": {
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "type_name_ar": {
+            "title": "Type Name Ar",
+            "type": "string"
+          }
+        },
+        "required": ["membership_id", "name", "type_name", "type_name_ar", "start_date", "end_date"],
+        "title": "HomeAwayOut",
+        "type": "object"
+      },
       "HomeBudgetLineOut": {
         "properties": {
           "budget_minutes": {
@@ -5870,6 +5906,34 @@
         "title": "HomeCapacityRowOut",
         "type": "object"
       },
+      "HomeLeaveOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "string"
+          },
+          "leave_type_id": {
+            "format": "uuid",
+            "title": "Leave Type Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          }
+        },
+        "required": ["leave_type_id", "name", "name_ar", "available", "granted"],
+        "title": "HomeLeaveOut",
+        "type": "object"
+      },
       "HomeOut": {
         "properties": {
           "ageing": {
@@ -5892,6 +5956,20 @@
             },
             "title": "Attention",
             "type": "array"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeAwayOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away"
           },
           "budgets": {
             "anyOf": [
@@ -5961,6 +6039,20 @@
             ],
             "title": "End"
           },
+          "leave": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeLeaveOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leave"
+          },
           "ranking": {
             "anyOf": [
               {
@@ -5986,6 +6078,20 @@
             ],
             "title": "Refreshed At"
           },
+          "stages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeStageOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stages"
+          },
           "start": {
             "anyOf": [
               {
@@ -5997,6 +6103,20 @@
               }
             ],
             "title": "Start"
+          },
+          "tasks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeTaskOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tasks"
           },
           "tiles": {
             "items": {
@@ -6040,7 +6160,11 @@
           "ranking",
           "capacity",
           "ageing",
-          "budgets"
+          "budgets",
+          "stages",
+          "away",
+          "tasks",
+          "leave"
         ],
         "title": "HomeOut",
         "type": "object"
@@ -6093,6 +6217,89 @@
         },
         "required": ["id", "name", "name_ar", "revenue", "margin_bp", "previous_margin_bp"],
         "title": "HomeRankLineOut",
+        "type": "object"
+      },
+      "HomeStageOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "weighted": {
+            "$ref": "#/components/schemas/FigureOut"
+          }
+        },
+        "required": ["id", "name", "name_ar", "count", "value", "weighted"],
+        "title": "HomeStageOut",
+        "type": "object"
+      },
+      "HomeTaskOut": {
+        "properties": {
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "when": {
+            "enum": ["overdue", "today", "week", "later"],
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "project_id", "project_name", "due_date", "status", "when"],
+        "title": "HomeTaskOut",
         "type": "object"
       },
       "HomeTileOut": {

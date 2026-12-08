@@ -9,6 +9,7 @@ import { request, type FullConfig } from '@playwright/test';
 import {
   ACCOUNT_STATE,
   ADMIN_STATE,
+  DESIGNER_STATE,
   CLIENT_STATE,
   FINANCE_STATE,
   HR_STATE,
@@ -53,6 +54,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   const { nile, delta } = data.organizations;
   await signIn(data.owner, nile, OWNER_STATE);
   await signIn(data.account, nile, ACCOUNT_STATE);
+  await signIn(data.designer, nile, DESIGNER_STATE);
   await signIn(data.sales, delta, SALES_STATE);
   await signIn(data.admin, delta, ADMIN_STATE);
   await signIn(data.hr, delta, HR_STATE);

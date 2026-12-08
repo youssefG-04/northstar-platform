@@ -24,7 +24,7 @@ from kernel import clock
 from kernel.tenancy import tenant_context
 from tests.support import World, build_world
 from tests.test_analytics import approve_time, billed_fees, this_month
-from tests.test_delivery import lead, owner, person, send
+from tests.test_delivery import lead, member, owner, person, send
 from tests.test_einvoices import register
 
 pytestmark = pytest.mark.django_db
@@ -54,15 +54,16 @@ def tiles(body: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def test_built_in_roles_open_their_own_home_first(world: World) -> None:
     with tenant_context(world.organization_id):
-        assert home.views(actor_of(world, world.owner_membership_id)) == ["owner", "finance", "operations", "project"]
-    assert views_of(world, "finance_manager") == ["finance", "owner"]
-    assert views_of(world, "finance_staff") == ["finance", "owner"]
+        owner_views = home.views(actor_of(world, world.owner_membership_id))
+    assert owner_views == ["owner", "finance", "operations", "people", "sales", "project", "member"]
+    assert views_of(world, "finance_manager") == ["finance", "owner", "member"]
+    assert views_of(world, "finance_staff") == ["finance", "owner", "member"]
     assert views_of(world, "operations_manager")[0] == "operations"
-    assert views_of(world, "project_manager") == ["project"]
-    assert views_of(world, "account_manager") == ["account", "project"]  # projects of their clients
-    # Homes not built yet (S1.10b part 3) are not offered; someone with none gets the empty state.
-    assert views_of(world, "sales_rep") == []
-    assert views_of(world, "team_member") == []
+    assert views_of(world, "project_manager") == ["project", "member"]
+    assert views_of(world, "account_manager") == ["account", "sales", "project", "member"]  # their clients' deals
+    assert views_of(world, "hr_manager")[0] == "people"
+    assert views_of(world, "sales_rep") == ["sales", "member"]
+    assert views_of(world, "team_member") == ["member"]  # My work (S-08)
 
 
 def test_a_home_one_may_not_open_falls_back_to_ones_own(world: World) -> None:
@@ -71,7 +72,14 @@ def test_a_home_one_may_not_open_falls_back_to_ones_own(world: World) -> None:
     assert client.get("/api/v1/home").json()["view"] == "finance"
     rep, _ = person(world, "sales_rep")
     body = rep.get("/api/v1/home?view=owner").json()
-    assert (body["view"], body["views"], body["tiles"]) == (None, [], [])
+    assert (body["view"], body["views"]) == ("sales", ["sales", "member"])
+    # Someone with no staff permissions and not on the staff (a client user, say) has no home.
+    with tenant_context(world.organization_id):
+        nobody = dataclasses.replace(actor_of(world, world.member_membership_id), member_type="client", grants={},
+                                     roles=frozenset())  # fmt: skip
+        assert home.views(nobody) == []
+        with pytest.raises(home.NoHome):
+            home.home(nobody, None, this_month(), this_month(), "previous")
 
 
 # periods -------------------------------------------------------------------------------------------------------------
@@ -323,3 +331,74 @@ def test_account_manager_home_covers_only_their_clients(world: World) -> None:
     assert (retainer["kind"], retainer["used_minutes"], retainer["budget_minutes"]) == ("retainer", 90, 60)
     assert [li["id"] for li in body["ranking"]] == [str(company_id)]
     assert {a["key"]: a["count"] for a in body["attention"]}["retainers_over"] == 1
+
+
+# part 3: sales (S-06), HR (S-10) and My work (S-08) -------------------------------------------------------------------
+
+
+def test_sales_home_wins_rate_target_and_pipeline_by_stage(world: World) -> None:
+    from contexts.crm.models import Activity, Opportunity
+
+    with tenant_context(world.organization_id):
+        Opportunity.objects.filter(id=world.opportunity_id).update(
+            expected_close=clock.now().date() - timedelta(days=1)
+        )
+        Activity.objects.filter(id=world.activity_id).update(owner_id=world.owner_membership_id, done_at=None,
+                                                             due_at=clock.now() - timedelta(hours=1))  # fmt: skip
+        open_deals = Opportunity.objects.filter(stage__outcome="open").count()
+    body = owner(world).get("/api/v1/home?view=sales").json()
+    assert body["view"] == "sales"
+    found = tiles(body)
+    assert list(found) == ["won", "win_rate", "target", "pipeline"]
+    # The second opportunity was won this month (it became the agreement); none was lost.
+    assert found["won"]["current"]["value"] > 0
+    assert found["win_rate"]["current"] == {"value": 10_000, "reasons": []}
+    assert found["win_rate"]["previous"] == {"value": None, "reasons": ["no_closed_deals"]}
+    assert found["target"]["current"] == {"value": None, "reasons": ["no_target"]}  # never 0%
+    assert sum(st["count"] for st in body["stages"]) == open_deals
+    attention = {a["key"]: a["count"] for a in body["attention"]}
+    assert attention["deals_past_close"] == 1
+    assert attention["activities_overdue"] == 1
+
+
+def test_a_sales_rep_sees_only_their_own_deals(world: World) -> None:
+    rep, _ = person(world, "sales_rep")
+    body = rep.get("/api/v1/home").json()
+    assert body["view"] == "sales"
+    assert body["stages"] == []
+    assert tiles(body)["win_rate"]["current"] == {"value": None, "reasons": ["no_closed_deals"]}
+
+
+def test_hr_home_counts_people_and_who_is_away(world: World) -> None:
+    from contexts.people.models import LeaveRequest
+
+    client = owner(world)
+    before = tiles(client.get("/api/v1/home?view=people").json())
+    assert list(before) == ["headcount", "on_leave_today", "leave_pending"]
+    assert before["headcount"]["current"]["value"] >= 2
+    assert before["leave_pending"]["current"]["value"] >= 1  # the team member's request
+    with tenant_context(world.organization_id):
+        today = clock.now().date()
+        LeaveRequest.objects.filter(id=world.leave_request_id).update(status="approved", start_date=today,
+                                                                      end_date=today + timedelta(days=1))  # fmt: skip
+    body = client.get("/api/v1/home?view=people").json()
+    assert tiles(body)["on_leave_today"]["current"] == {"value": 1, "reasons": []}
+    [away] = body["away"]
+    assert (away["membership_id"], away["start_date"]) == (str(world.member_membership_id), today.isoformat())
+    assert "reason" not in away  # never why
+
+
+def test_my_work_lists_ones_tasks_by_urgency(world: World) -> None:
+    with tenant_context(world.organization_id):
+        yesterday = clock.now().date() - timedelta(days=1)
+        Task.objects.filter(id=world.task_id).update(start_date=None, due_date=yesterday)
+    body = member(world).get("/api/v1/home").json()
+    assert (body["view"], body["views"]) == ("member", ["member"])
+    found = tiles(body)
+    assert list(found) == ["my_overdue", "my_week", "my_booked"]
+    assert found["my_overdue"]["current"] == {"value": 1, "reasons": []}
+    first = body["tasks"][0]
+    assert (first["id"], first["when"]) == (str(world.task_id), "overdue")
+    assert all(t["status"] not in ("done", "cancelled") for t in body["tasks"])
+    assert body["leave"]
+    assert all(set(li) >= {"name", "available", "granted"} for li in body["leave"])

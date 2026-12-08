@@ -395,3 +395,8 @@ def _capacity(profile: EmployeeProfile, start: date, end: date) -> dict[str, Any
     return {"membership_id": profile.membership_id, "from": start, "to": end,
             "minutes": max(minutes - leave_minutes, 0), "leave_minutes": leave_minutes,
             "capacity_percent": profile.capacity_percent}  # fmt: skip
+
+
+def headcount(actor: Actor) -> int:
+    """Active staff whose profiles one may read (the HR home)."""
+    return int(_readable(actor).count())

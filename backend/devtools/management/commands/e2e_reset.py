@@ -888,6 +888,7 @@ class Command(BaseCommand):
             "hr": {"email": "hr@e2e.test", "totp_secret": HR_TOTP_SECRET},
             "pm": {"email": "pm@e2e.test"},
             "account": {"email": "colleague03@e2e.test"},  # Nile's account manager (home baselines)
+            "designer": {"email": "colleague10@e2e.test"},  # Nile's designer, a team member (My work)
             "finance": {"email": "finance@e2e.test", "totp_secret": FINANCE_TOTP_SECRET},
             "people": {"delta_rep": str(delta_rep.id), "nile_designer": str(colleagues[9].id)},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},

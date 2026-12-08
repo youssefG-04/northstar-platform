@@ -6562,7 +6562,7 @@ export interface components {
         /** FigureOut */
         FigureOut: {
             /** Reasons */
-            reasons: ("missing_cost_rates" | "shared_agreement" | "missing_exchange_rate" | "no_revenue" | "no_capacity" | "no_budget")[];
+            reasons: ("missing_cost_rates" | "shared_agreement" | "missing_exchange_rate" | "no_revenue" | "no_capacity" | "no_budget" | "no_closed_deals" | "no_target")[];
             /** Value */
             value: number | null;
         };
@@ -6702,6 +6702,30 @@ export interface components {
             /** Key */
             key: string;
         };
+        /** HomeAwayOut */
+        HomeAwayOut: {
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Type Name */
+            type_name: string;
+            /** Type Name Ar */
+            type_name_ar: string;
+        };
         /** HomeBudgetLineOut */
         HomeBudgetLineOut: {
             /** Budget Minutes */
@@ -6753,12 +6777,30 @@ export interface components {
             /** People */
             people: number;
         };
+        /** HomeLeaveOut */
+        HomeLeaveOut: {
+            /** Available */
+            available: string;
+            /** Granted */
+            granted: string;
+            /**
+             * Leave Type Id
+             * Format: uuid
+             */
+            leave_type_id: string;
+            /** Name */
+            name: string;
+            /** Name Ar */
+            name_ar: string;
+        };
         /** HomeOut */
         HomeOut: {
             /** Ageing */
             ageing: components["schemas"]["FigureOut"][] | null;
             /** Attention */
             attention: components["schemas"]["HomeAttentionOut"][];
+            /** Away */
+            away: components["schemas"]["HomeAwayOut"][] | null;
             /** Budgets */
             budgets: components["schemas"]["HomeBudgetLineOut"][] | null;
             /** Capacity */
@@ -6771,12 +6813,18 @@ export interface components {
             currency: string;
             /** End */
             end: string | null;
+            /** Leave */
+            leave: components["schemas"]["HomeLeaveOut"][] | null;
             /** Ranking */
             ranking: components["schemas"]["HomeRankLineOut"][] | null;
             /** Refreshed At */
             refreshed_at: string | null;
+            /** Stages */
+            stages: components["schemas"]["HomeStageOut"][] | null;
             /** Start */
             start: string | null;
+            /** Tasks */
+            tasks: components["schemas"]["HomeTaskOut"][] | null;
             /** Tiles */
             tiles: components["schemas"]["HomeTileOut"][];
             /** View */
@@ -6795,6 +6843,45 @@ export interface components {
             name_ar: string;
             previous_margin_bp: components["schemas"]["FigureOut"] | null;
             revenue: components["schemas"]["FigureOut"];
+        };
+        /** HomeStageOut */
+        HomeStageOut: {
+            /** Count */
+            count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Name Ar */
+            name_ar: string;
+            value: components["schemas"]["FigureOut"];
+            weighted: components["schemas"]["FigureOut"];
+        };
+        /** HomeTaskOut */
+        HomeTaskOut: {
+            /** Due Date */
+            due_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Project Name */
+            project_name: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * When
+             * @enum {string}
+             */
+            when: "overdue" | "today" | "week" | "later";
         };
         /** HomeTileOut */
         HomeTileOut: {

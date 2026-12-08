@@ -385,3 +385,43 @@ def deal_refs(actor: Actor, ids: Iterable[uuid.UUID] | None = None) -> dict[uuid
     rows = Opportunity.objects.filter(scope_filter(actor, PIPELINE_READ, Opportunity)).select_related("stage")
     rows = rows.filter(id__in=set(ids)) if ids is not None else rows.exclude(stage__outcome="lost").order_by("name")
     return {o.id: DealRef(o.id, o.name, o.company_id, o.stage.outcome) for o in rows}
+
+
+@dataclass(frozen=True)
+class StageValue:
+    stage_id: uuid.UUID
+    name_en: str
+    name_ar: str
+    position: int
+    currency: str
+    count: int
+    value_minor: int
+    weighted_minor: int
+
+
+def open_by_stage(actor: Actor) -> list[StageValue]:
+    """The open pipeline one can see, by stage and currency (the sales home's chart)."""
+    rows = (
+        Opportunity.objects.filter(scope_filter(actor, PIPELINE_READ, Opportunity), stage__outcome="open")
+        .order_by()
+        .values_list("stage_id", "stage__name_en", "stage__name_ar", "stage__position", "currency", "value_minor",
+                     "probability")
+    )  # fmt: skip
+    sums: dict[tuple[uuid.UUID, str], list[Any]] = {}
+    for stage, name_en, name_ar, position, currency, value, probability in rows:
+        found = sums.setdefault((stage, currency), [name_en, name_ar, position, 0, 0, 0])
+        found[3] += 1
+        found[4] += value
+        found[5] += value * probability
+    return sorted(
+        (StageValue(stage, n_en, n_ar, pos, currency, n, v, (w + 50) // 100)
+         for (stage, currency), (n_en, n_ar, pos, n, v, w) in sums.items()),
+        key=lambda s: (s.position, s.name_en, s.currency),
+    )  # fmt: skip
+
+
+def past_close(actor: Actor, today: date) -> int:
+    """Open deals one can see whose expected close date has passed: each needs a new date or an outcome."""
+    return Opportunity.objects.filter(
+        scope_filter(actor, PIPELINE_READ, Opportunity), stage__outcome="open", expected_close__lt=today
+    ).count()

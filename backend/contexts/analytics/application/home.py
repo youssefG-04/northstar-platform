@@ -20,11 +20,15 @@ from typing import Literal
 from contexts.approvals.application import engine as approvals
 from contexts.billing.application import einvoices
 from contexts.billing.application import payments as billing
+from contexts.crm.application import activities as crm_activities
 from contexts.crm.application import opportunities as crm
+from contexts.crm.application import targets as sales
 from contexts.delivery.application import facts as delivery
+from contexts.delivery.application import tasks as delivery_tasks
 from contexts.expenses.application import expenses
 from contexts.iam import directory
 from contexts.iam.policy import Actor
+from contexts.people.application import leave, profiles
 from contexts.people.application import schedule as people_schedule
 from contexts.resourcing.application import bookings as resourcing
 from contexts.resourcing.application import time as timesheets
@@ -46,11 +50,15 @@ PROJECTS_MANAGE = "delivery.projects:manage"
 PROFILES_READ = "people.profiles:read"
 LEAVE_APPROVE = "people.leave:approve"
 TIME_READ = "time:read"
+REPORTS_READ = "sales.reports:read"
+OPEN_TASK = ("backlog", "to_do", "in_progress", "in_review")
+AWAY_DAYS = 14  # the HR home lists who is away in the next two weeks
+MY_TASKS = 30
 
 View = Literal["owner", "finance", "operations", "people", "sales", "account", "project", "member"]
 # The order decides the default when someone holds several roles, or a custom one.
 VIEWS: tuple[View, ...] = ("owner", "finance", "operations", "people", "sales", "account", "project", "member")
-BUILT: frozenset[View] = frozenset({"owner", "finance", "operations", "project", "account"})  # S1.10b parts 1, 2
+BUILT: frozenset[View] = frozenset(VIEWS)  # S1.10b parts 1 to 3
 ROLE_VIEWS: dict[str, View] = {
     "owner": "owner",
     "executive": "owner",
@@ -199,6 +207,50 @@ class BudgetLine:
 
 
 @dataclass(frozen=True)
+class StageLine:
+    """The open pipeline at one stage, in EGP."""
+
+    id: uuid.UUID
+    name: str
+    name_ar: str
+    count: int
+    value: Figure
+    weighted: Figure
+
+
+@dataclass(frozen=True)
+class AwayLine:
+    """Someone away on approved leave in the next two weeks (the reason is never shown here)."""
+
+    membership_id: uuid.UUID
+    name: str
+    type_name: str
+    type_name_ar: str
+    start_date: date
+    end_date: date
+
+
+@dataclass(frozen=True)
+class MyTask:
+    id: uuid.UUID
+    title: str
+    project_id: uuid.UUID | None
+    project_name: str
+    due_date: date | None
+    status: str
+    when: Literal["overdue", "today", "week", "later"]
+
+
+@dataclass(frozen=True)
+class LeaveLeft:
+    leave_type_id: uuid.UUID
+    name: str
+    name_ar: str
+    available: str  # days, exact (e.g. "12.5")
+    granted: str
+
+
+@dataclass(frozen=True)
 class Home:
     view: View
     views: list[View]
@@ -211,6 +263,10 @@ class Home:
     capacity: list[CapacityRow] | None = None
     ageing: list[Figure] | None = None  # receivables: not due yet, then 1-30, 31-60, 61-90, over 90 days late
     budgets: list[BudgetLine] | None = None  # projects and retainers nearly or fully used, the most used first
+    stages: list[StageLine] | None = None  # the open pipeline by stage
+    away: list[AwayLine] | None = None  # who is away in the next two weeks
+    tasks: list[MyTask] | None = None  # one's open tasks, the most urgent first
+    leave: list[LeaveLeft] | None = None  # one's leave left this year
 
 
 # figures -------------------------------------------------------------------------------------------------------------
@@ -229,6 +285,9 @@ class _Figures:
         self._receivables: list[billing.Receivable] | None = None
         self._work: delivery.WorkWaiting | None = None
         self._capacity: resourcing.CapacityView | None = None
+        self._sales: dict[Period, sales.Results] = {}
+        self._away: list[leave.RequestView] | None = None
+        self._tasks: list[MyTask] | None = None
 
     def can(self, permission: str) -> bool:
         return bool(self.actor.scopes(permission))
@@ -404,6 +463,157 @@ class _Figures:
         lines.sort(key=lambda b: (-(b.burn_bp.value or 0), b.name.casefold()))
         return lines
 
+    # sales
+
+    def sales_results(self, p: Period) -> sales.Results:
+        if p not in self._sales:
+            self._sales[p] = sales.results(self.actor, p.start, p.end)
+        return self._sales[p]
+
+    def won(self) -> Tile:
+        if not self.can(REPORTS_READ):
+            return Tile("won", "money", None)
+
+        def read(p: Period) -> Figure:
+            last = p.end  # amounts are converted at the rate of the period's last day
+            return _egp_sum([self.money.egp(v, c, min(last, self.today))
+                             for c, v in self.sales_results(p).won_minor.items()])  # fmt: skip
+
+        return self.flow("won", "money", read)
+
+    def win_rate(self) -> Tile:
+        if not self.can(REPORTS_READ):
+            return Tile("win_rate", "percent", None)
+
+        def read(p: Period) -> Figure:
+            r = self.sales_results(p)
+            closed = r.won_count + r.lost_count
+            if not closed:
+                return Figure.unavailable(figures.NO_CLOSED_DEALS)
+            return Figure.known(r.won_count * DONE // closed)
+
+        return self.flow("win_rate", "percent", read)
+
+    def target(self) -> Tile:
+        """Won over the targets of the people one may see, for the period."""
+        if not self.can(REPORTS_READ):
+            return Tile("target", "percent", None)
+
+        def read(p: Period) -> Figure:
+            r = self.sales_results(p)
+            day = min(p.end, self.today)
+            goal = _egp_sum([self.money.egp(v, c, day) for c, v in r.target_minor.items()])
+            if goal.value is None:
+                return goal
+            if not goal.value:
+                return Figure.unavailable(figures.NO_TARGET)
+            won = _egp_sum([self.money.egp(v, c, day) for c, v in r.won_minor.items()])
+            return won if won.value is None else Figure.known(won.value * DONE // goal.value)
+
+        return self.flow("target", "percent", read)
+
+    def stages(self) -> list[StageLine] | None:
+        if not self.can(PIPELINE_READ):
+            return None
+        grouped: dict[uuid.UUID, list[crm.StageValue]] = defaultdict(list)
+        for row in crm.open_by_stage(self.actor):
+            grouped[row.stage_id].append(row)
+        out = []
+        for stage_id, rows in grouped.items():
+            value = _egp_sum([self.money.egp(r.value_minor, r.currency, self.today) for r in rows])
+            weighted = _egp_sum([self.money.egp(r.weighted_minor, r.currency, self.today) for r in rows])
+            first = rows[0]
+            out.append(StageLine(stage_id, first.name_en, first.name_ar, sum(r.count for r in rows), value, weighted))
+        return out  # already in stage order
+
+    def deals_past_close(self) -> Attention | None:
+        return (
+            Attention("deals_past_close", crm.past_close(self.actor, self.today)) if self.can(PIPELINE_READ) else None
+        )
+
+    def activities_overdue(self) -> Attention | None:
+        if not self.can(PIPELINE_READ):
+            return None
+        return Attention("activities_overdue", crm_activities.overdue(self.actor, clock.now()))
+
+    # people
+
+    def headcount(self) -> Tile:
+        if not self.can(PROFILES_READ):
+            return Tile("headcount", "count", None, as_of_today=True)
+        return Tile("headcount", "count", Figure.known(profiles.headcount(self.actor)), as_of_today=True)
+
+    def away_list(self) -> list[leave.RequestView]:
+        if self._away is None:
+            last = self.today + timedelta(days=AWAY_DAYS - 1)
+            self._away = leave.team_requests(self.actor, start=self.today, end=last)
+        return self._away
+
+    def on_leave_today(self) -> Tile:
+        if not self.can(LEAVE_APPROVE):
+            return Tile("on_leave_today", "count", None, as_of_today=True)
+        today = [r for r in self.away_list() if r.status == "approved" and r.start_date <= self.today]
+        return Tile("on_leave_today", "count", Figure.known(len({r.membership_id for r in today})), as_of_today=True)
+
+    def leave_pending(self) -> Tile:
+        if not self.can(LEAVE_APPROVE):
+            return Tile("leave_pending", "count", None, as_of_today=True)
+        pending = leave.team_requests(self.actor, start=self.today)
+        return Tile("leave_pending", "count", Figure.known(sum(r.status == "pending" for r in pending)),
+                    as_of_today=True)  # fmt: skip
+
+    def away(self) -> list[AwayLine] | None:
+        if not self.can(LEAVE_APPROVE):
+            return None
+        return [AwayLine(r.membership_id, r.person, r.type_name_en, r.type_name_ar, r.start_date, r.end_date)
+                for r in self.away_list() if r.status == "approved"]  # fmt: skip
+
+    # one's own work (S-08)
+
+    def my_tasks(self) -> list[MyTask]:
+        if self._tasks is None:
+            week_end = resourcing.week_start(self.today) + timedelta(days=6)  # the organization's work week
+            out = []
+            for t in delivery_tasks.list_tasks(self.actor, mine=True):
+                if t.status not in OPEN_TASK:
+                    continue
+                due = t.due_date
+                when: Literal["overdue", "today", "week", "later"] = (
+                    "later" if due is None or due > week_end
+                    else "overdue" if due < self.today else "today" if due == self.today else "week"
+                )  # fmt: skip
+                out.append(MyTask(t.id, t.title, t.project_id, t.project_name, due, t.status, when))
+            order = {"overdue": 0, "today": 1, "week": 2, "later": 3}
+            out.sort(key=lambda m: (order[m.when], m.due_date is None, m.due_date or self.today, m.title.casefold()))
+            self._tasks = out
+        return self._tasks
+
+    def my_count(self, when: Literal["overdue", "week"]) -> Tile:
+        found = [m for m in self.my_tasks() if m.when == when or (when == "week" and m.when == "today")]
+        return Tile(f"my_{when}", "count", Figure.known(len(found)), as_of_today=True)
+
+    def my_booked(self) -> Tile:
+        """Confirmed work over one's own capacity this week."""
+        mine = next((p for p in self.capacity_view().people if p.membership_id == self.actor.membership_id), None)
+        cell = mine.cells[0] if mine and mine.cells else None
+        if cell is None or not cell.capacity_minutes:
+            return Tile("my_booked", "percent", Figure.unavailable(figures.NO_CAPACITY), as_of_today=True)
+        return Tile("my_booked", "percent", Figure.known(cell.confirmed_minutes * DONE // cell.capacity_minutes),
+                    as_of_today=True)  # fmt: skip
+
+    def my_timesheet(self) -> Attention:
+        """Last week's timesheet, when one was expected to work and has not handed it in."""
+        week = resourcing.week_start(self.today) - timedelta(days=7)
+        me = self.actor.membership_id
+        capacity = people_schedule.weekly_capacity({me}, [(week, week + timedelta(days=6))])
+        expected = bool(capacity.get(me)) and capacity[me][0].minutes > 0
+        return Attention("my_timesheet", int(expected and me not in timesheets.handed_in(week, {me})))
+
+    def my_leave(self) -> list[LeaveLeft]:
+        return [LeaveLeft(b.leave_type_id, b.name_en, b.name_ar, str(b.available.normalize()),
+                          str(b.granted.normalize()))
+                for b in leave.balances(self.actor, None, self.today.year)]  # fmt: skip
+
     # what needs attention
 
     def burns_over(self, kind: Literal["project", "retainer"]) -> Attention | None:
@@ -520,7 +730,37 @@ def _account(f: _Figures) -> dict[str, object]:
     }
 
 
+def _sales(f: _Figures) -> dict[str, object]:
+    """The deals the person may see (their own, their team's or all): won, the win rate, the target and the pipeline."""
+    return {
+        "tiles": [f.won(), f.win_rate(), f.target(), f.pipeline()],
+        "attention": _attention([f.activities_overdue(), f.deals_past_close(), f.approvals()]),
+        "stages": f.stages(),
+    }
+
+
+def _people(f: _Figures) -> dict[str, object]:
+    return {
+        "tiles": [f.headcount(), f.on_leave_today(), f.leave_pending()],
+        "attention": _attention([f.approvals()]),
+        "away": f.away(),
+    }
+
+
+def _member(f: _Figures) -> dict[str, object]:
+    """My work (S-08): one's own tasks, this week's bookings, last week's timesheet and leave left."""
+    return {
+        "tiles": [f.my_count("overdue"), f.my_count("week"), f.my_booked()],
+        "attention": _attention([f.my_timesheet(), f.approvals()]),
+        "tasks": f.my_tasks()[:MY_TASKS],
+        "leave": f.my_leave(),
+    }
+
+
 BUILDERS: dict[View, Callable[[_Figures], dict[str, object]]] = {
+    "sales": _sales,
+    "people": _people,
+    "member": _member,
     "owner": _owner,
     "finance": _finance,
     "operations": _operations,

@@ -13,7 +13,7 @@
 5. **Periods are whole months, compared with the same number of months before or a year earlier, or with nothing.** Figures that describe today (receivables, overdue, pipeline) say "as of today" and are never compared.
 6. **Money is shown in EGP.** An amount with no exchange rate to EGP makes the figure unavailable (N-17), not smaller.
 7. **"Needs your attention" lists only what needs someone,** with a count and a link. Nothing at zero is shown.
-8. **Homes are added one by one.** Part 1 has the owner and finance homes; part 2 the operations, project manager and account manager homes. The project and account homes cover only the projects and clients in the person's scope. A home is offered only once it is built (`BUILT`), so nobody is sent to an empty one.
+8. **Homes are added one by one.** Part 1 has the owner and finance homes; part 2 the operations, project manager and account manager homes; part 3 the sales and HR homes and My work, which everyone on the staff may open. The project and account homes cover only the projects and clients in the person's scope. A home is offered only once it is built (`BUILT`), so nobody is sent to an empty one.
 
 ## Development aid: a fixed "now" for browser tests
 
