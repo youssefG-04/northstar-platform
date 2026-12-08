@@ -12,7 +12,7 @@ import pytest
 from contexts.analytics.application import home, refresh, reports
 from contexts.analytics.domain import figures
 from contexts.billing.application import payments
-from contexts.delivery.models import Project
+from contexts.delivery.models import Project, Task
 from contexts.iam import directory
 from contexts.iam.models import Membership
 from contexts.iam.policy import load_actor
@@ -54,10 +54,13 @@ def tiles(body: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def test_built_in_roles_open_their_own_home_first(world: World) -> None:
     with tenant_context(world.organization_id):
-        assert home.views(actor_of(world, world.owner_membership_id)) == ["owner", "finance"]
+        assert home.views(actor_of(world, world.owner_membership_id)) == ["owner", "finance", "operations", "project"]
     assert views_of(world, "finance_manager") == ["finance", "owner"]
     assert views_of(world, "finance_staff") == ["finance", "owner"]
-    # Homes not built yet (S1.10b parts 2 and 3) are not offered; someone with none gets the empty state.
+    assert views_of(world, "operations_manager")[0] == "operations"
+    assert views_of(world, "project_manager") == ["project"]
+    assert views_of(world, "account_manager") == ["account", "project"]  # projects of their clients
+    # Homes not built yet (S1.10b part 3) are not offered; someone with none gets the empty state.
     assert views_of(world, "sales_rep") == []
     assert views_of(world, "team_member") == []
 
@@ -229,3 +232,94 @@ def test_no_capacity_last_week_is_unavailable(world: World, monkeypatch: pytest.
     monkeypatch.setattr(people_schedule, "weekly_capacity", nobody)
     found = tiles(client.get("/api/v1/home").json())["timesheets_last_week"]
     assert found["current"] == {"value": None, "reasons": [figures.NO_CAPACITY]}
+
+
+# part 2: operations (S-04), project manager (S-07) and account manager (S-05) -----------------------------------------
+
+
+def over_budget(world: World) -> None:
+    """90 minutes logged against a project budget of 90: used up."""
+    from contexts.delivery.models import BudgetLine
+
+    with tenant_context(world.organization_id):
+        BudgetLine.objects.filter(project_id=world.project_id).delete()
+        BudgetLine.objects.create(project_id=world.project_id, job_role_id=world.job_role_id, minutes=90)
+        refresh.refresh()
+
+
+def late_work_in_review(world: World) -> None:
+    with tenant_context(world.organization_id):
+        yesterday = clock.now().date() - timedelta(days=1)
+        Task.objects.filter(id=world.task_id).update(status="in_review", start_date=None, due_date=yesterday)
+
+
+def test_operations_home_plans_people_and_watches_budgets(world: World) -> None:
+    over_budget(world)
+    late_work_in_review(world)
+    client, _ = person(world, "operations_manager")
+    body = client.get("/api/v1/home").json()
+    assert body["view"] == "operations"
+    found = tiles(body)
+    assert list(found) == ["utilization", "capacity_booked", "timesheets_last_week"]
+    # The team member is booked eight hours two weeks ahead: some of the next four weeks is confirmed.
+    assert found["capacity_booked"]["as_of_today"]
+    assert found["capacity_booked"]["current"]["value"] > 0
+    attention = {a["key"]: a["count"] for a in body["attention"]}
+    assert attention["projects_over"] == 1
+    assert attention["tasks_overdue"] == 1
+    [budget] = body["budgets"]
+    assert (budget["kind"], budget["id"], budget["burn_bp"]) == ("project", str(world.project_id),
+                                                                 {"value": 10_000, "reasons": []})  # fmt: skip
+    assert body["capacity"]
+
+
+def test_project_manager_home_covers_only_the_projects_they_manage(world: World) -> None:
+    over_budget(world)
+    late_work_in_review(world)
+    client, pm = person(world, "project_manager")
+    before = client.get("/api/v1/home").json()
+    assert before["view"] == "project"
+    assert tiles(before)["tasks_overdue"]["current"] == {"value": 0, "reasons": []}
+    assert before["budgets"] == []
+    with tenant_context(world.organization_id):
+        Project.objects.filter(id=world.project_id).update(manager_id=pm)
+    body = client.get("/api/v1/home").json()
+    found = tiles(body)
+    assert list(found) == ["revenue", "margin", "tasks_overdue", "in_review"]
+    assert found["tasks_overdue"]["current"] == {"value": 1, "reasons": []}
+    assert found["in_review"]["current"] == {"value": 1, "reasons": []}
+    assert found["tasks_overdue"]["as_of_today"]
+    assert [b["id"] for b in body["budgets"]] == [str(world.project_id)]
+    assert {a["key"]: a["count"] for a in body["attention"]}["projects_over"] == 1
+
+
+def test_account_manager_home_covers_only_their_clients(world: World) -> None:
+    from contexts.commercial.models import Agreement, AgreementLine, AgreementVersion, BillingItem
+    from contexts.crm.models import Company
+    from contexts.resourcing.models import TimeEntry
+
+    client, am = person(world, "account_manager")
+    with tenant_context(world.organization_id):
+        start = clock.now().date() - timedelta(days=3)
+        Agreement.objects.filter(id=world.agreement_id).update(kind="retainer")
+        BillingItem.objects.update(amount_minor=0)
+        AgreementVersion.objects.filter(agreement_id=world.agreement_id).update(
+            start_date=start, end_date=None, retainer_fee_minor=500_000, overage_rate_minor=None,
+        )  # fmt: skip
+        AgreementLine.objects.filter(version__agreement_id=world.agreement_id).update(allowance=True, quantity=1)
+        TimeEntry.objects.filter(timesheet_id=world.timesheet_id).update(billable=True)
+        approve_time(world)
+        refresh.refresh()  # 90 minutes against an allowance of one hour
+    before = client.get("/api/v1/home").json()
+    assert before["view"] == "account"
+    assert (before["ranking"], before["budgets"]) == ([], [])  # not their client yet
+    with tenant_context(world.organization_id):
+        company_id = Project.objects.get(id=world.project_id).company_id
+        assert company_id is not None
+        Company.objects.filter(id=company_id).update(account_manager_id=am)
+    body = client.get("/api/v1/home").json()
+    assert list(tiles(body)) == ["revenue", "margin", "cash_collected", "overdue"]
+    [retainer] = body["budgets"]
+    assert (retainer["kind"], retainer["used_minutes"], retainer["budget_minutes"]) == ("retainer", 90, 60)
+    assert [li["id"] for li in body["ranking"]] == [str(company_id)]
+    assert {a["key"]: a["count"] for a in body["attention"]}["retainers_over"] == 1

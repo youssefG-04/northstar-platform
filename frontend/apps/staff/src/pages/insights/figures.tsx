@@ -37,6 +37,8 @@ export function useFigures() {
         });
         return { kind: 'value', value: short, full: money(f.value, 'EGP') };
       },
+      count: (f: MaybeFigure): KpiState =>
+        f == null ? restricted : f.value == null ? unavailable(f) : { kind: 'value', value: number(f.value) },
       percent: (f: MaybeFigure): KpiState =>
         f == null ? restricted : f.value == null ? unavailable(f) : { kind: 'value', value: percent(f.value) },
       /** For a grid cell. */

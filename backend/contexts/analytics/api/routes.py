@@ -204,6 +204,17 @@ class HomeCapacityRowOut(Schema):
     cells: list[HomeCapacityCellOut]
 
 
+class HomeBudgetLineOut(Schema):
+    kind: Literal["project", "retainer"]
+    id: uuid.UUID
+    number: str
+    name: str
+    company_id: uuid.UUID | None
+    budget_minutes: int
+    used_minutes: int
+    burn_bp: FigureOut
+
+
 class HomeOut(Schema):
     view: View | None  # null: no home for this person yet
     views: list[View]  # the homes this person may open, the default first
@@ -218,6 +229,7 @@ class HomeOut(Schema):
     ranking: list[HomeRankLineOut] | None
     capacity: list[HomeCapacityRowOut] | None
     ageing: list[FigureOut] | None  # not due yet, then 1-30, 31-60, 61-90 and more than 90 days late
+    budgets: list[HomeBudgetLineOut] | None  # projects and retainers at 80% or more, the most used first
 
 
 def _tile(t: home.Tile) -> HomeTileOut:
@@ -244,7 +256,7 @@ def role_home(
     except home.NoHome:
         return HomeOut(view=None, views=[], start=None, end=None, compare_start=None, compare_end=None,
                        currency="EGP", refreshed_at=None, tiles=[], attention=[], ranking=None, capacity=None,
-                       ageing=None)  # fmt: skip
+                       ageing=None, budgets=None)  # fmt: skip
     return HomeOut(
         view=found.view, views=found.views, start=found.current.start, end=found.current.end,
         compare_start=found.previous.start if found.previous else None,
@@ -260,4 +272,9 @@ def role_home(
         capacity=None if found.capacity is None
         else [HomeCapacityRowOut.model_validate(asdict(r)) for r in found.capacity],
         ageing=None if found.ageing is None else [_known(f) for f in found.ageing],
+        budgets=None if found.budgets is None else [
+            HomeBudgetLineOut(kind=b.kind, id=b.id, number=b.number, name=b.name, company_id=b.company_id,
+                              budget_minutes=b.budget_minutes, used_minutes=b.used_minutes, burn_bp=_known(b.burn_bp))
+            for b in found.budgets
+        ],
     )  # fmt: skip

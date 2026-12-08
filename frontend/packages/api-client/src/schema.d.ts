@@ -6702,6 +6702,30 @@ export interface components {
             /** Key */
             key: string;
         };
+        /** HomeBudgetLineOut */
+        HomeBudgetLineOut: {
+            /** Budget Minutes */
+            budget_minutes: number;
+            burn_bp: components["schemas"]["FigureOut"];
+            /** Company Id */
+            company_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "project" | "retainer";
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Used Minutes */
+            used_minutes: number;
+        };
         /** HomeCapacityCellOut */
         HomeCapacityCellOut: {
             /** Capacity Minutes */
@@ -6735,6 +6759,8 @@ export interface components {
             ageing: components["schemas"]["FigureOut"][] | null;
             /** Attention */
             attention: components["schemas"]["HomeAttentionOut"][];
+            /** Budgets */
+            budgets: components["schemas"]["HomeBudgetLineOut"][] | null;
             /** Capacity */
             capacity: components["schemas"]["HomeCapacityRowOut"][] | null;
             /** Compare End */

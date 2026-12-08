@@ -1746,5 +1746,20 @@
   "home.ageing": "Receivables by how late they are",
   "home.ageing.amount": "Amount",
   "home.restricted": "You can't see this figure",
-  "home.ranking.noMargin": "Unavailable ({reasons}):"
+  "home.ranking.noMargin": "Unavailable ({reasons}):",
+  "home.tab.operations": "Operations",
+  "home.tab.project": "My projects",
+  "home.tab.account": "My clients",
+  "home.heading.operations": "Operations overview",
+  "home.heading.project": "My projects",
+  "home.heading.account": "My clients",
+  "home.tile.capacity_booked": "Booked, next four weeks",
+  "home.tile.tasks_overdue": "Tasks overdue",
+  "home.tile.in_review": "Work waiting for review",
+  "home.attention.over_allocated": "{count, plural, one {# person is booked beyond capacity} other {# people are booked beyond capacity}}",
+  "home.attention.tasks_overdue": "{count, plural, one {# task is past its due date} other {# tasks are past their due date}}",
+  "home.attention.client_reviews": "{count, plural, one {# deliverable waits for the client's decision} other {# deliverables wait for the client's decision}}",
+  "home.budgets": "Budgets nearly or fully used",
+  "home.budgets.none": "No budget or allowance has reached 80%.",
+  "home.budgets.all": "Every budget in Insights"
 }

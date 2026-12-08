@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.10b** part 2: operations, project manager and account manager homes |
-| Last pushed commit | S1.10b part 1, owner and finance homes (full gate passed: backend 1,051, 54 import contracts, e2e 341 on macOS and 341 on Linux, 17 skipped on each) |
+| Slice in progress | **S1.10b** part 3: sales and HR homes, and My work |
+| Last pushed commit | S1.10b part 2, operations, project manager and account manager homes (full gate passed: backend 1,054, 54 import contracts, e2e 365 on macOS and 365 on Linux, 17 skipped on each) |
 
 ## Slice status
 
@@ -49,7 +49,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | `d154003` | [S1.9](slices/S1.9.md) |
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
-| S1.10b Role dashboards (FR-ANA-05) | **part 1 pushed** (owner and finance homes); parts 2 and 3 in progress | (this commit) | [S1.10b](slices/S1.10b.md) |
+| S1.10b Role dashboards (FR-ANA-05) | **parts 1 and 2 pushed** (owner, finance, operations, project manager and account manager homes); part 3 in progress | `fb27e33`, part 2 (this commit) | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | planned | — | — |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
@@ -159,6 +159,13 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Bar chart category labels now wrap to the width of their bar, so they no longer overlap on mobile. No other screenshot changed.
 - The owner, signed in to Delta Studio, now lands on the agency overview; the sign-in test expects it.
 - Gate: backend 1,051 tests and 54 import contracts; 341 browser tests on macOS and 341 on Linux (17 skipped on each). Three earlier runs failed and were fixed: a line too long; the new route missing from the security route registry (isolation and role-matrix tests); and the sign-in test still expecting the old "My work" heading. One Linux run had a timeout: the portal users list of a client page was still loading after 5 s. The portal spec then passed twice on its own, and the whole Linux suite passed unchanged.
+
+## S1.10b part 2: operations, project manager and account manager homes (8 Dec 2026)
+
+- Three more homes on the same page (ADR-0044). The project and account homes cover only the projects and clients in the person's scope; the backend tests check that.
+- New figures: confirmed work over capacity in the next four weeks; overdue tasks; work waiting for review; deliverables waiting for the client; people booked beyond capacity; budgets nearly or fully used.
+- The e2e seed signs in Nile Creative's account manager (colleague03) for the account home's screenshots.
+- Gate passed on the first run: backend 1,054 tests and 54 import contracts; 365 browser tests on macOS and 365 on Linux (17 skipped on each).
 
 ## How to resume
 

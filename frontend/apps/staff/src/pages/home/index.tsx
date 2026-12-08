@@ -1,5 +1,6 @@
 /**
- * Role homes (S1.10b, FR-ANA-05; SCREEN_SPECIFICATIONS S-03 owner, S-09 finance). One page for every home: the
+ * Role homes (S1.10b, FR-ANA-05; SCREEN_SPECIFICATIONS S-03 owner, S-04 operations, S-05 account manager, S-07
+ * project manager, S-09 finance). One page for every home: the
  * server says which homes this person may open and fills the one chosen. Figures are for whole months compared with
  * the months before or a year earlier; figures of today say so. A figure is a value, "unavailable" with its reasons,
  * or restricted, never an invented zero (N-17). Every tile and attention item leads to the records behind it.
@@ -7,6 +8,7 @@
 import { $api, type Schemas } from '@northstar/api-client';
 import { useI18n, type MessageKey } from '@northstar/i18n';
 import {
+  AllowanceMeter,
   BarChart,
   EmptyState,
   ErrorState,
@@ -27,6 +29,7 @@ type Home = Schemas['HomeOut'];
 type Tile = Schemas['HomeTileOut'];
 type RankLine = Schemas['HomeRankLineOut'];
 type CapacityRow = Schemas['HomeCapacityRowOut'];
+type BudgetLine = Schemas['HomeBudgetLineOut'];
 export type HomeView = NonNullable<Home['view']>;
 export const PERIODS = ['this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year'] as const;
 export type Period = (typeof PERIODS)[number];
@@ -38,10 +41,19 @@ export interface HomeSearch {
   compare?: Compare;
 }
 
-const TAB: Partial<Record<HomeView, MessageKey>> = { owner: 'home.tab.owner', finance: 'home.tab.finance' };
+const TAB: Partial<Record<HomeView, MessageKey>> = {
+  owner: 'home.tab.owner',
+  finance: 'home.tab.finance',
+  operations: 'home.tab.operations',
+  project: 'home.tab.project',
+  account: 'home.tab.account',
+};
 const HEADING: Partial<Record<HomeView, MessageKey>> = {
   owner: 'home.heading.owner',
   finance: 'home.heading.finance',
+  operations: 'home.heading.operations',
+  project: 'home.heading.project',
+  account: 'home.heading.account',
 };
 const PERIOD_LABEL: Record<Period, MessageKey> = {
   this_month: 'home.period.this_month',
@@ -68,6 +80,9 @@ const TILE_LABEL: Record<string, MessageKey> = {
   utilization: 'home.tile.utilization',
   pipeline: 'home.tile.pipeline',
   timesheets_last_week: 'home.tile.timesheets_last_week',
+  capacity_booked: 'home.tile.capacity_booked',
+  tasks_overdue: 'home.tile.tasks_overdue',
+  in_review: 'home.tile.in_review',
 };
 const ATTENTION_LABEL: Record<string, MessageKey> = {
   approvals: 'home.attention.approvals',
@@ -77,6 +92,9 @@ const ATTENTION_LABEL: Record<string, MessageKey> = {
   clients_overdue: 'home.attention.clients_overdue',
   timesheets_waiting: 'home.attention.timesheets_waiting',
   expenses_waiting: 'home.attention.expenses_waiting',
+  over_allocated: 'home.attention.over_allocated',
+  tasks_overdue: 'home.attention.tasks_overdue',
+  client_reviews: 'home.attention.client_reviews',
 };
 const AGEING_LABEL: MessageKey[] = [
   'billing.owed.notDue',
@@ -135,6 +153,26 @@ function Destination({ item, children, label }: { item: string; children: ReactN
           {children}
         </Link>
       );
+    case 'capacity_booked':
+    case 'over_allocated':
+      return (
+        <Link to="/schedule" {...props}>
+          {children}
+        </Link>
+      );
+    case 'tasks_overdue':
+    case 'in_review':
+      return (
+        <Link to="/tasks" {...props}>
+          {children}
+        </Link>
+      );
+    case 'client_reviews':
+      return (
+        <Link to="/projects" {...props}>
+          {children}
+        </Link>
+      );
     case 'expenses_waiting':
       return (
         <Link to="/expenses" {...props}>
@@ -177,7 +215,13 @@ function useTiles(compare: Compare) {
   return useMemo(() => {
     const restricted: KpiState = { kind: 'restricted', reason: t('home.restricted') };
     const state = (tile: Tile): KpiState =>
-      tile.restricted ? restricted : tile.unit === 'percent' ? f.percent(tile.current) : f.money(tile.current);
+      tile.restricted
+        ? restricted
+        : tile.unit === 'percent'
+          ? f.percent(tile.current)
+          : tile.unit === 'count'
+            ? f.count(tile.current)
+            : f.money(tile.current);
     const delta = (tile: Tile): { text: string; tone: 'good' | 'bad' | 'neutral' } | undefined => {
       if (tile.restricted) return undefined;
       if (tile.key === 'pipeline' && tile.detail) {
@@ -443,6 +487,64 @@ function Capacity({ rows }: { rows: CapacityRow[] }) {
   );
 }
 
+function Budgets({ lines }: { lines: BudgetLine[] }) {
+  const { t, number } = useI18n();
+  const hours = (minutes: number) => number(minutes / 60, { maximumFractionDigits: 1 });
+  return (
+    <section
+      aria-labelledby="home-budgets"
+      className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+    >
+      <h2 id="home-budgets" className="text-heading-sm font-semibold">
+        {t('home.budgets')}
+      </h2>
+      {lines.length ? (
+        <ul className="flex flex-col gap-4">
+          {lines.map((b) => {
+            const percent =
+              b.burn_bp.value == null
+                ? ''
+                : ` · ${number(b.burn_bp.value / 10000, { style: 'percent', maximumFractionDigits: 0 })}`;
+            const name = b.number ? `${b.number} · ${b.name}` : b.name;
+            return (
+              <li key={`${b.kind}-${b.id}`} className="flex flex-col gap-1">
+                <AllowanceMeter
+                  label={name}
+                  used={b.used_minutes}
+                  total={b.budget_minutes}
+                  summary={
+                    t('insights.burn.summary', { used: hours(b.used_minutes), total: hours(b.budget_minutes) }) +
+                    percent
+                  }
+                  states={{ warning: t('insights.burn.warning'), danger: t('insights.burn.danger') }}
+                  over={
+                    b.used_minutes > b.budget_minutes
+                      ? t('insights.burn.over', { hours: hours(b.used_minutes - b.budget_minutes) })
+                      : undefined
+                  }
+                />
+                <Link
+                  {...(b.kind === 'project'
+                    ? { to: '/projects/$projectId', params: { projectId: b.id } }
+                    : { to: '/agreements/$agreementId', params: { agreementId: b.id } })}
+                  className="text-sm text-brand-text"
+                >
+                  {t('insights.burn.open', { name })}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-ink-secondary">{t('home.budgets.none')}</p>
+      )}
+      <Link to="/insights" search={{ view: 'burn' }} className="text-sm font-medium text-brand-text">
+        {t('home.budgets.all')}
+      </Link>
+    </section>
+  );
+}
+
 function Ageing({ buckets }: { buckets: MaybeFigure[] }) {
   const { t, number } = useI18n();
   const f = useFigures();
@@ -558,6 +660,7 @@ export function RoleHomePage() {
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           {home.ranking ? <Ranking lines={home.ranking} compare={compare} /> : null}
           {home.ageing ? <Ageing buckets={home.ageing} /> : null}
+          {home.budgets ? <Budgets lines={home.budgets} /> : null}
         </div>
         <Attention home={home} />
       </div>

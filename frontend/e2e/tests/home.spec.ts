@@ -1,38 +1,55 @@
 /**
- * S1.10b: role homes (FR-ANA-05). The owner's home is the shell baseline (shell.spec.ts); here the finance home in
- * EN/AR x light/dark x desktop/mobile (axe; Nile Creative's, as the owner sees it), and how the homes behave: the homes one may open, the comparison, the
- * drill-down to the records, and the clients by margin as a chart or a table. Server and browser see the seed's day.
+ * S1.10b: role homes (FR-ANA-05). The owner's home is the shell baseline (shell.spec.ts); here the finance,
+ * operations, project and account homes in EN/AR x light/dark x desktop/mobile (axe), as Nile Creative's owner or
+ * account manager sees them, and how the homes behave: the homes one may open, the comparison, the drill-down to the
+ * records, and the clients by margin. Server and browser see the seed's day.
  */
 import { expect, test, type Page } from '@playwright/test';
 
 import { expectAccessible, expectDirection, expectNoHorizontalOverflow, prefer } from '../support/fixtures';
-import { FINANCE_STATE, LOCALES, OWNER_STATE, SEED_DAY_HEADERS, SEED_NOW, THEMES } from '../support/seed';
+import {
+  ACCOUNT_STATE,
+  FINANCE_STATE,
+  LOCALES,
+  OWNER_STATE,
+  SEED_DAY_HEADERS,
+  SEED_NOW,
+  THEMES,
+} from '../support/seed';
 
 const atSeedDay = { timezoneId: 'Africa/Cairo', extraHTTPHeaders: SEED_DAY_HEADERS };
 
-// The baselines are Nile Creative's, whose data no test changes and whose read models the seed built at a fixed time;
-// the owner may open the finance home too. Delta Studio's finance manager (whose data tests do change) is checked
-// for behaviour only.
-for (const locale of LOCALES) {
-  for (const theme of THEMES) {
-    test.describe(`${locale} ${theme}`, () => {
-      test.use({ ...atSeedDay, storageState: OWNER_STATE });
+// The baselines are Nile Creative's, whose data no test changes and whose read models the seed built at a fixed time.
+// Delta Studio's finance manager (whose data tests do change) is checked for behaviour only.
+// Each home as someone who opens it in Nile Creative: the owner opens finance, operations and project homes too.
+const HOMES = [
+  { view: 'finance', state: OWNER_STATE, en: 'Finance overview', ar: 'نظرة عامة على المالية' },
+  { view: 'operations', state: OWNER_STATE, en: 'Operations overview', ar: 'نظرة عامة على العمليات' },
+  { view: 'project', state: OWNER_STATE, en: 'My projects', ar: 'مشروعاتي' },
+  { view: 'account', state: ACCOUNT_STATE, en: 'My clients', ar: 'عملائي' },
+] as const;
 
-      test('finance home', async ({ page }) => {
-        await page.clock.setFixedTime(SEED_NOW);
-        await prefer(page, locale, theme);
-        await page.goto('/?view=finance');
-        const heading = locale === 'ar' ? 'نظرة عامة على المالية' : 'Finance overview';
-        await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
-        await expect(
-          page.getByRole('region', { name: locale === 'ar' ? 'المبالغ المحصّلة' : 'Cash collected' }),
-        ).toBeVisible();
-        await expectDirection(page, locale);
-        await expectAccessible(page);
-        await expectNoHorizontalOverflow(page);
-        await expect(page).toHaveScreenshot(`home-finance-${locale}-${theme}.png`, { fullPage: true });
+for (const home of HOMES) {
+  for (const locale of LOCALES) {
+    for (const theme of THEMES) {
+      test.describe(`${home.view} ${locale} ${theme}`, () => {
+        test.use({ ...atSeedDay, storageState: home.state });
+
+        test(`${home.view} home`, async ({ page }) => {
+          await page.clock.setFixedTime(SEED_NOW);
+          await prefer(page, locale, theme);
+          await page.goto(`/?view=${home.view}`);
+          await expect(page.getByRole('heading', { name: home[locale], level: 1 })).toBeVisible();
+          await expect(
+            page.getByRole('region', { name: locale === 'ar' ? 'يحتاج إلى انتباهك' : 'Needs your attention' }),
+          ).toBeVisible();
+          await expectDirection(page, locale);
+          await expectAccessible(page);
+          await expectNoHorizontalOverflow(page);
+          await expect(page).toHaveScreenshot(`home-${home.view}-${locale}-${theme}.png`, { fullPage: true });
+        });
       });
-    });
+    }
   }
 }
 
@@ -63,7 +80,7 @@ test.describe('home behaviour (Nile Creative owner)', () => {
   test('the owner opens the agency and finance homes', async ({ page }) => {
     await open(page);
     const homes = page.getByRole('navigation', { name: 'Homes' });
-    await expect(homes.getByRole('button')).toHaveText(['Agency', 'Finance']);
+    await expect(homes.getByRole('button')).toHaveText(['Agency', 'Finance', 'Operations', 'My projects']);
     await homes.getByRole('button', { name: 'Finance' }).click();
     await expect(page.getByRole('heading', { name: 'Finance overview', level: 1 })).toBeVisible();
     await expect(page).toHaveURL(/view=finance/);

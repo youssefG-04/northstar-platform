@@ -5760,6 +5760,54 @@
         "title": "HomeAttentionOut",
         "type": "object"
       },
+      "HomeBudgetLineOut": {
+        "properties": {
+          "budget_minutes": {
+            "title": "Budget Minutes",
+            "type": "integer"
+          },
+          "burn_bp": {
+            "$ref": "#/components/schemas/FigureOut"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["project", "retainer"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "used_minutes": {
+            "title": "Used Minutes",
+            "type": "integer"
+          }
+        },
+        "required": ["kind", "id", "number", "name", "company_id", "budget_minutes", "used_minutes", "burn_bp"],
+        "title": "HomeBudgetLineOut",
+        "type": "object"
+      },
       "HomeCapacityCellOut": {
         "properties": {
           "capacity_minutes": {
@@ -5844,6 +5892,20 @@
             },
             "title": "Attention",
             "type": "array"
+          },
+          "budgets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeBudgetLineOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgets"
           },
           "capacity": {
             "anyOf": [
@@ -5977,7 +6039,8 @@
           "attention",
           "ranking",
           "capacity",
-          "ageing"
+          "ageing",
+          "budgets"
         ],
         "title": "HomeOut",
         "type": "object"

@@ -5,12 +5,14 @@ or serves as account manager (for the P and C scopes of timesheets)."""
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 
 from django.db.models import Q, QuerySet
 
 from contexts.iam.policy import Actor, scope_filter
 
-from ..infrastructure.models import Project, ProjectMember, Task
+from ..domain.rules import OPEN_TASK
+from ..infrastructure.models import ClientReview, Project, ProjectMember, Task
 from ..policies import PROJECTS_READ, TASKS_READ
 
 RUNNING = ("planning", "active", "on_hold")
@@ -156,3 +158,21 @@ def project_names(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
 def project_managers(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
     """Who manages each project, for the people analytics alerts."""
     return dict(Project.objects.filter(id__in=set(ids)).values_list("id", "manager_id"))
+
+
+@dataclass(frozen=True)
+class WorkWaiting:
+    overdue: int  # open tasks past their due date
+    in_review: int  # tasks waiting for the quality approval (D-5)
+    client_reviews: int  # deliverables waiting for the client's decision in the portal
+
+
+def work_waiting(actor: Actor, today: date) -> WorkWaiting:
+    """What waits in the work the person may read (role homes, FR-ANA-05)."""
+    tasks = Task.objects.filter(scope_filter(actor, TASKS_READ, Task))
+    projects = Project.objects.filter(scope_filter(actor, PROJECTS_READ, Project))
+    return WorkWaiting(
+        overdue=tasks.filter(status__in=OPEN_TASK, due_date__lt=today).count(),
+        in_review=tasks.filter(status="in_review").count(),
+        client_reviews=ClientReview.objects.filter(status="open", deliverable__project__in=projects).count(),
+    )

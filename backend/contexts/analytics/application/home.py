@@ -21,6 +21,7 @@ from contexts.approvals.application import engine as approvals
 from contexts.billing.application import einvoices
 from contexts.billing.application import payments as billing
 from contexts.crm.application import opportunities as crm
+from contexts.delivery.application import facts as delivery
 from contexts.expenses.application import expenses
 from contexts.iam import directory
 from contexts.iam.policy import Actor
@@ -49,7 +50,7 @@ TIME_READ = "time:read"
 View = Literal["owner", "finance", "operations", "people", "sales", "account", "project", "member"]
 # The order decides the default when someone holds several roles, or a custom one.
 VIEWS: tuple[View, ...] = ("owner", "finance", "operations", "people", "sales", "account", "project", "member")
-BUILT: frozenset[View] = frozenset({"owner", "finance"})  # S1.10b part 1; the others follow in parts 2 and 3
+BUILT: frozenset[View] = frozenset({"owner", "finance", "operations", "project", "account"})  # S1.10b parts 1, 2
 ROLE_VIEWS: dict[str, View] = {
     "owner": "owner",
     "executive": "owner",
@@ -184,6 +185,20 @@ class CapacityRow:
 
 
 @dataclass(frozen=True)
+class BudgetLine:
+    """A project budget or a retainer allowance at 80% or more (FR-ANA-02)."""
+
+    kind: Literal["project", "retainer"]
+    id: uuid.UUID
+    number: str
+    name: str
+    company_id: uuid.UUID | None
+    budget_minutes: int
+    used_minutes: int
+    burn_bp: Figure
+
+
+@dataclass(frozen=True)
 class Home:
     view: View
     views: list[View]
@@ -195,6 +210,7 @@ class Home:
     ranking: list[RankLine] | None = None
     capacity: list[CapacityRow] | None = None
     ageing: list[Figure] | None = None  # receivables: not due yet, then 1-30, 31-60, 61-90, over 90 days late
+    budgets: list[BudgetLine] | None = None  # projects and retainers nearly or fully used, the most used first
 
 
 # figures -------------------------------------------------------------------------------------------------------------
@@ -211,6 +227,8 @@ class _Figures:
         self.money = Money()
         self._profit: dict[Period, reports.Profitability] = {}
         self._receivables: list[billing.Receivable] | None = None
+        self._work: delivery.WorkWaiting | None = None
+        self._capacity: resourcing.CapacityView | None = None
 
     def can(self, permission: str) -> bool:
         return bool(self.actor.scopes(permission))
@@ -224,6 +242,16 @@ class _Figures:
         if self._receivables is None:
             self._receivables = billing.receivables(self.actor)
         return self._receivables
+
+    def work(self) -> delivery.WorkWaiting:
+        if self._work is None:
+            self._work = delivery.work_waiting(self.actor, self.today)
+        return self._work
+
+    def capacity_view(self) -> resourcing.CapacityView:
+        if self._capacity is None:
+            self._capacity = resourcing.capacity(self.actor, self.today, CAPACITY_WEEKS)
+        return self._capacity
 
     def flow(self, key: str, unit: Unit, read: Callable[[Period], Figure]) -> Tile:
         return Tile(key, unit, read(self.current), read(self.previous) if self.previous else None)
@@ -298,6 +326,25 @@ class _Figures:
         handed = timesheets.handed_in(week, expected)
         return Tile("timesheets_last_week", "percent", Figure.known(len(handed) * DONE // len(expected)))
 
+    def capacity_booked(self) -> Tile:
+        """Confirmed work over capacity in the next four weeks, for the people the person plans (tentative apart)."""
+        if not self.can(SCHEDULE_READ):
+            return Tile("capacity_booked", "percent", None, as_of_today=True)
+        totals = self.capacity_view().totals
+        capacity = sum(c.capacity_minutes for c in totals)
+        if not capacity:
+            return Tile("capacity_booked", "percent", Figure.unavailable(figures.NO_CAPACITY), as_of_today=True)
+        confirmed = sum(c.confirmed_minutes for c in totals)
+        return Tile("capacity_booked", "percent", Figure.known(confirmed * DONE // capacity), as_of_today=True)
+
+    # work waiting
+
+    def tasks_overdue_tile(self) -> Tile:
+        return Tile("tasks_overdue", "count", Figure.known(self.work().overdue), as_of_today=True)
+
+    def in_review_tile(self) -> Tile:
+        return Tile("in_review", "count", Figure.known(self.work().in_review), as_of_today=True)
+
     # the pipeline
 
     def pipeline(self) -> Tile:
@@ -329,7 +376,7 @@ class _Figures:
         """The next four weeks by team: capacity after leave, confirmed and tentative work."""
         if not self.can(SCHEDULE_READ):
             return None
-        view = resourcing.capacity(self.actor, self.today, CAPACITY_WEEKS)
+        view = self.capacity_view()
         teams: dict[uuid.UUID | None, list[resourcing.PersonRow]] = defaultdict(list)
         for row in view.people:
             teams[row.unit.id if row.unit else None].append(row)
@@ -345,6 +392,17 @@ class _Figures:
             out.append(CapacityRow(key, unit.name_en if unit else "", unit.name_ar if unit else "", len(rows), cells))
         out.sort(key=lambda r: (r.id is None, r.name.casefold()))
         return out
+
+    def budgets(self, kinds: tuple[Literal["project", "retainer"], ...]) -> list[BudgetLine] | None:
+        shown = [k for k in kinds if self.can(PROJECTS_READ if k == "project" else CONTRACTS_READ)]
+        if not shown:
+            return None
+        nearly = figures.THRESHOLDS[0]
+        lines = [BudgetLine(b.kind, b.id, b.number, b.name, b.company_id, b.budget_minutes,  # type: ignore[arg-type]
+                            b.used_minutes, b.burn_bp)
+                 for k in shown for b in reports.burns(self.actor, k) if (b.burn_bp.value or 0) >= nearly]  # fmt: skip
+        lines.sort(key=lambda b: (-(b.burn_bp.value or 0), b.name.casefold()))
+        return lines
 
     # what needs attention
 
@@ -367,6 +425,17 @@ class _Figures:
 
     def timesheets_waiting(self) -> Attention | None:
         return Attention("timesheets_waiting", timesheets.waiting(self.actor)) if self.can(TIME_READ) else None
+
+    def over_allocated(self) -> Attention | None:
+        if not self.can(SCHEDULE_READ):
+            return None
+        return Attention("over_allocated", self.capacity_view().over_allocated)
+
+    def tasks_overdue(self) -> Attention:
+        return Attention("tasks_overdue", self.work().overdue)
+
+    def client_reviews(self) -> Attention:
+        return Attention("client_reviews", self.work().client_reviews)
 
     def expenses_waiting(self) -> Attention:
         return Attention("expenses_waiting", expenses.waiting(self.actor))
@@ -413,7 +482,51 @@ def _finance(f: _Figures) -> dict[str, object]:
     }
 
 
-BUILDERS: dict[View, Callable[[_Figures], dict[str, object]]] = {"owner": _owner, "finance": _finance}
+def _operations(f: _Figures) -> dict[str, object]:
+    return {
+        "tiles": [f.utilization(), f.capacity_booked(), f.timesheets_last_week()],
+        "attention": _attention(
+            [
+                f.timesheets_waiting(),
+                f.over_allocated(),
+                f.approvals(),
+                f.burns_over("project"),
+                f.burns_over("retainer"),
+                f.tasks_overdue(),
+            ]
+        ),
+        "budgets": f.budgets(("project", "retainer")),
+        "capacity": f.capacity(),
+    }
+
+
+def _project(f: _Figures) -> dict[str, object]:
+    """The projects the person manages (scope P): their money, the work that waits, and their budgets."""
+    return {
+        "tiles": [f.revenue(), f.margin(), f.tasks_overdue_tile(), f.in_review_tile()],
+        "attention": _attention([f.approvals(), f.timesheets_waiting(), f.burns_over("project"), f.client_reviews()]),
+        "budgets": f.budgets(("project",)),
+        "capacity": f.capacity(),
+    }
+
+
+def _account(f: _Figures) -> dict[str, object]:
+    """The clients the person looks after (scope C): what they bring, what they owe and their retainers."""
+    return {
+        "tiles": [f.revenue(), f.margin(), f.cash_collected(), f.overdue()],
+        "attention": _attention([f.burns_over("retainer"), f.clients_overdue(), f.client_reviews(), f.approvals()]),
+        "ranking": f.ranking(),
+        "budgets": f.budgets(("retainer",)),
+    }
+
+
+BUILDERS: dict[View, Callable[[_Figures], dict[str, object]]] = {
+    "owner": _owner,
+    "finance": _finance,
+    "operations": _operations,
+    "project": _project,
+    "account": _account,
+}
 
 
 class NoHome(Exception):

@@ -11,6 +11,7 @@ export const ADMIN_STATE = join(AUTH_DIR, 'admin.json');
 export const HR_STATE = join(AUTH_DIR, 'hr.json');
 export const PM_STATE = join(AUTH_DIR, 'pm.json');
 export const FINANCE_STATE = join(AUTH_DIR, 'finance.json');
+export const ACCOUNT_STATE = join(AUTH_DIR, 'account.json'); // Nile Creative's account manager (baselines)
 export const LOTUS_STATE = join(AUTH_DIR, 'lotus.json'); // the owner of Lotus Agency, whose clients use the portal
 export const CLIENT_STATE = join(AUTH_DIR, 'client.json'); // Sun Hotels' portal user (baselines)
 export { PORTAL_PORT };
@@ -24,6 +25,7 @@ export interface Seed {
   admin: { email: string; totp_secret: string };
   hr: { email: string; totp_secret: string };
   pm: { email: string };
+  account: { email: string };
   finance: { email: string; totp_secret: string };
   people: { delta_rep: string; nile_designer: string };
   organizations: { nile: string; delta: string };

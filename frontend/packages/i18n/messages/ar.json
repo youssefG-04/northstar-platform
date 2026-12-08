@@ -1746,5 +1746,20 @@
   "home.ageing": "المستحقات حسب مدة التأخير",
   "home.ageing.amount": "المبلغ",
   "home.restricted": "لا يمكنك رؤية هذا الرقم",
-  "home.ranking.noMargin": "غير متاح ({reasons}):"
+  "home.ranking.noMargin": "غير متاح ({reasons}):",
+  "home.tab.operations": "العمليات",
+  "home.tab.project": "مشروعاتي",
+  "home.tab.account": "عملائي",
+  "home.heading.operations": "نظرة عامة على العمليات",
+  "home.heading.project": "مشروعاتي",
+  "home.heading.account": "عملائي",
+  "home.tile.capacity_booked": "المحجوز في الأسابيع الأربعة القادمة",
+  "home.tile.tasks_overdue": "مهام متأخرة",
+  "home.tile.in_review": "أعمال تنتظر المراجعة",
+  "home.attention.over_allocated": "{count, plural, zero {لا أحد محجوز فوق طاقته} one {شخص واحد محجوز فوق طاقته} two {شخصان محجوزان فوق طاقتهما} few {# أشخاص محجوزون فوق طاقتهم} many {# شخصًا محجوزون فوق طاقتهم} other {# شخص محجوزون فوق طاقتهم}}",
+  "home.attention.tasks_overdue": "{count, plural, zero {لا مهام متأخرة} one {مهمة واحدة تجاوزت موعدها} two {مهمتان تجاوزتا موعدهما} few {# مهام تجاوزت موعدها} many {# مهمة تجاوزت موعدها} other {# مهمة تجاوزت موعدها}}",
+  "home.attention.client_reviews": "{count, plural, zero {لا تسليمات تنتظر قرار العميل} one {تسليم واحد ينتظر قرار العميل} two {تسليمان ينتظران قرار العميل} few {# تسليمات تنتظر قرار العميل} many {# تسليمًا ينتظر قرار العميل} other {# تسليم ينتظر قرار العميل}}",
+  "home.budgets": "ميزانيات قاربت على النفاد أو نفدت",
+  "home.budgets.none": "لم تبلغ أي ميزانية أو حصة ٨٠٪.",
+  "home.budgets.all": "كل الميزانيات في التحليلات"
 }
