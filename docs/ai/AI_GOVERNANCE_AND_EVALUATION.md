@@ -43,6 +43,8 @@ The Claude model and API facts were checked on 30 Nov 2026, against the Claude A
 | F11 Task breakdown | Briefs → accepted task lists | ≥ 50 | PM-accepted breakdowns |
 | F15 Document intake | Receipts, bills and briefs (Arabic, English, mixed; scans and photos) | ≥ 500 documents | Hand-keyed fields |
 
+**F1 as built (S1.11 part 2b):** `backend/devtools/ai_eval`, run with `make ai-eval`. It has 396 questions (198 EN, 198 AR) over the browser tests' two-tenant seed. The expected values are computed by the app's own queries, run as the person asking, rather than by separate SQL. Reports go to `.local/ai-eval/`.
+
 **Data handling:**
 
 - Datasets use **synthetic or consented pilot data**.

@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -50,6 +50,12 @@ demo:          ## a separate demo database (northstar_demo) with three agencies;
 	@echo "Sign in at http://localhost:5173 as owner@e2e.test; password in $(DEMO_SEED); two-factor code: make demo-code"
 demo-code:     ## the current two-factor code of a demo account (WHO=owner|admin|hr|finance|lotus)
 	@cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py demo_code --seed $(DEMO_SEED) --who $(WHO)
+EVAL_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_eval_e2e NS_CACHE_URL=redis://127.0.0.1:6379/12
+PROVIDER ?= local
+ai-eval:       ## the AI evaluation suite on its own seeded database (PROVIDER=local|claude|rehearsal; EVAL_ARGS=--only facts)
+	mkdir -p .local/ai-eval
+	cd backend && $(EVAL_ENV) $(UV) run python manage.py e2e_reset --out ../.local/ai-eval/seed.json
+	cd backend && $(EVAL_ENV) $(UV) run python manage.py ai_eval --provider $(PROVIDER) --out ../.local/ai-eval $(EVAL_ARGS)
 db-backup:     ## copy a local database to .local/backups (DB=northstar by default)
 	mkdir -p .local/backups
 	docker compose -f infra/docker-compose.yml exec -T postgres pg_dump -U postgres -Fc $(DB) > .local/backups/$(DB)-$$(date +%Y%m%d-%H%M%S).dump

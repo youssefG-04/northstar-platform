@@ -3,9 +3,10 @@
  * where AI stays off: the settings page and the panel explaining how to turn it on, in EN/AR x light/dark x
  * desktop/mobile (axe). The journey in Lotus Agency: the Owner reads the disclosure and turns AI on, asks a question
  * and gets a fact that links to its source, asks for a change and confirms the proposal (part 2), dismisses another,
- * reaches the monthly limit, and turns AI off again. The browser-test stack runs the rehearsal model (no model: it
- * reads the home's figures and states the first one; asked to make something urgent, it proposes the first open task
- * that is not urgent as urgent, or a new urgent task when there is none, as in Lotus Agency).
+ * opens the conversation again from the earlier ones and forgets it, reaches the monthly limit, and turns AI off
+ * again. The browser-test stack runs the rehearsal model (no model: it reads the home's figures and states the first
+ * one; asked to make something urgent, it proposes the first open task that is not urgent as urgent, or a new urgent
+ * task when there is none, as in Lotus Agency).
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -185,6 +186,21 @@ test('the Owner turns AI on, asks, reaches the limit and turns it off (Lotus Age
   await proposal.getByRole('link', { name: 'Open' }).click();
   await expect(page).toHaveURL(/\/tasks\//);
   await expect(page.getByText('Urgent').first()).toBeVisible();
+
+  // Earlier conversations: a new one lists the last, which opens again as it was, and can be forgotten.
+  await page.getByRole('banner').getByRole('button', { name: 'Ask AI' }).click();
+  await panel.getByRole('button', { name: 'New conversation' }).click();
+  const earlier = panel.getByRole('region', { name: 'Earlier conversations' });
+  await earlier.getByRole('button', { name: /^What should I look at first\?/ }).click();
+  await expect(panel.getByText('Make my most pressing task urgent.')).toBeVisible();
+  await expect(panel.getByText('Done.')).toBeVisible();
+  await panel.getByRole('button', { name: 'New conversation' }).click();
+  await expectAccessible(page);
+  await earlier.getByRole('button', { name: 'Forget “What should I look at first?”' }).click();
+  await expect(earlier.getByText(/changes already made stay/)).toBeVisible();
+  await earlier.getByRole('button', { name: 'Forget', exact: true }).click();
+  await expect(earlier).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   // At the monthly limit, asking stops with the date it opens again.
   await settings(page);

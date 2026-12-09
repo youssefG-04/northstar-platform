@@ -60,7 +60,7 @@
 
 ## Consequences
 
-- The local model answers less well than Claude, especially in Arabic and in questions that need several tools. The evaluation suite reports both side by side; it comes with part 2. Claude is a paid external service; ADR-0043 lists it.
+- The local model answers less well than Claude, especially in Arabic and in questions that need several tools. The evaluation suite (`make ai-eval`, part 2b) reports each provider against the same 396 questions, so they can be compared. Claude is a paid external service; ADR-0043 lists it.
 - Running a local model needs disk (about 5 GB for an 8B model) and memory. On 9 Dec 2026 the Mac had too little free memory to run one next to the browser tests, so the tests use scripted and rehearsal providers. The live model is checked by hand.
 - The model needs record ids to propose a change, so the read tools now return them, and three read tools give them for planning: people, projects and bookings.
 - A question holds one API worker for as long as the model takes, inside the request's transaction. Each tool runs in a savepoint, so a failing query does not spoil the rest of the answer. Background answering, with the panel polling, comes if the latency gate (AI_GOVERNANCE §3.3) needs it.

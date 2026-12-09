@@ -6,6 +6,7 @@ with their own rights, on the record as it was. The model is scripted: no test n
 """
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
@@ -25,7 +26,7 @@ from kernel.models import AuditEvent
 from kernel.tenancy import tenant_context
 from tests.support import World, build_world, problem_code
 from tests.test_ai import ASK, call, reply, turn_on
-from tests.test_delivery import member, owner, send
+from tests.test_delivery import as_owner, member, owner, send
 
 pytestmark = pytest.mark.django_db
 PROPOSALS = "/api/v1/ai/proposals"
@@ -235,3 +236,23 @@ def test_at_most_five_proposals_for_one_question(world: World, scripted: Any) ->
     assert len(turn["proposals"]) == assistant.MAX_PROPOSALS
     last = json.loads(scripted.requests[1].messages[-1].text)
     assert last["error"].startswith("limit")
+
+
+def test_the_read_tools_give_the_ids_a_proposal_needs(world: World) -> None:
+    """A proposal names its record by id, taken from a read tool's result, never guessed."""
+    with as_owner(world) as actor:
+        rows = {
+            "tasks": tools.REGISTRY["tasks"].handler(actor, whose="all", status="", due_within_days=0, text="")[
+                "tasks"
+            ],
+            "clients": tools.REGISTRY["clients"].handler(actor, text="")["clients"],
+            "deals": tools.REGISTRY["deals"].handler(actor, outcome="open", text="")["deals"],
+            "people": tools.REGISTRY["people"].handler(actor, text="")["people"],
+            "projects": tools.REGISTRY["projects"].handler(actor, status="", text="")["projects"],
+            "bookings": tools.REGISTRY["bookings"].handler(actor, week_of="", text="")["bookings"],
+        }
+    for name, found in rows.items():
+        assert found, name
+        assert all(re.fullmatch(tools.ID, row["id"]) for row in found), name
+    assert str(world.second_task_id) in {t["id"] for t in rows["tasks"]}
+    assert str(world.booking_id) in {b["id"] for b in rows["bookings"]}

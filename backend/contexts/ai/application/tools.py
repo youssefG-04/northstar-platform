@@ -592,6 +592,7 @@ def _tasks(actor: Actor, whose: str, status: str, due_within_days: int, text: st
         "today": today.isoformat(),
         "tasks": [
             {
+                "id": str(t.id),
                 "title": t.title,
                 "project": t.project_name,
                 "assignee": t.assignee_name,

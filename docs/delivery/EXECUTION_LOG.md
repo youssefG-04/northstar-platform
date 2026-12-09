@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.11 part 2b**: the AI evaluation suite, and earlier conversations in the panel |
-| Last pushed commit | S1.11 part 2a, AI proposals (full gate passed: backend 1,112, 59 import contracts, e2e 406 on macOS and 406 on Linux with one browser worker, 18 skipped on each) |
+| Slice in progress | **S1.11 part 3**: receipt reading (a vision model, with Tesseract as the fallback) |
+| Last pushed commit | S1.11 part 2b, the AI evaluation suite (full gate passed: backend 1,120, 59 import contracts, e2e 406 on macOS and 406 on Linux with one browser worker, 18 skipped on each) |
 
 ## Slice status
 
@@ -50,7 +50,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
-| S1.11 AI v1 and automations | **in progress**: part 1 (the assistant) and part 2a (proposals) pushed; parts 2b to 4 to come | `7f8a9ee`, part 2a (this commit) | [S1.11](slices/S1.11.md) |
+| S1.11 AI v1 and automations | **in progress**: part 1 (the assistant), part 2a (proposals) and part 2b (evaluation suite) pushed; parts 3 and 4 to come | `7f8a9ee`, `8794fb6`, part 2b (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
@@ -200,6 +200,16 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Fixed from part 1: the audit event for AI settings named the membership instead of the person; the panel's question count used Western digits in Arabic, and its separator looked like an Arabic zero; a link followed from the panel left it covering the page.
 - Three decisions to confirm were added to the [slice report](slices/S1.11.md): change orders wait for R2, a proposal can be confirmed at the question cap, follow-ups assume Egypt's time.
 - Gate: backend 1,112 tests and 59 import contracts; 406 browser tests on macOS and 406 on Linux (18 skipped on each), with one browser worker.
+
+## S1.11 part 2b: the evaluation suite (9 Dec 2026)
+
+- `make ai-eval PROVIDER=local|claude|rehearsal` asks 396 questions (198 EN, 198 AR) as ten people across Nile Creative and Delta Studio, on a separate copy of the browser tests' seed, each rolled back. The subsets are facts, restricted, proposals, isolation, injection and unknown. Expected values come from the app's own queries as the person asking; grading is by code. The report records the provider, model, prompt and dataset versions, and the two release gates.
+- A Claude run needs a key and `--spend`, because it costs money.
+- Only the rehearsal stand-in has run (118 of 396). It is not a model: the run checks the harness, and showed the grading catches a proposal on another tenant's request and injected text left unflagged. A local-model run waits for free memory on the Mac; a Claude run waits for a key and approval of the cost.
+- The panel lists earlier conversations when it is empty: open one to carry on, or forget it after a confirmation.
+- Fixed from part 2a: the tasks tool returned no task ids, so the model could not name a task to change. A test now checks that the read tools give the ids proposals need.
+- Two decisions to confirm were added to the [slice report](slices/S1.11.md): the set is generated from the seed rather than hand-labelled, and the suite does not run in CI until CI has a model.
+- Gate: backend 1,120 tests and 59 import contracts; 406 browser tests on macOS and 406 on Linux (18 skipped on each), with one browser worker.
 
 ## How to resume
 

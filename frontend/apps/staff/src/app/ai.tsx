@@ -5,7 +5,8 @@
  * off, at its monthly limit or unreachable, the panel says so; it never shows a made-up answer.
  *
  * Part 2: changes the assistant prepared (proposals) appear under its answer with what they would change. Nothing
- * changes until the person confirms; confirming runs it with their rights, and a refusal says why.
+ * changes until the person confirms; confirming runs it with their rights, and a refusal says why. Earlier
+ * conversations are listed when the panel is empty: open one to carry on, or forget it.
  */
 import { $api, api, type Schemas } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -431,6 +432,108 @@ function Conversation({
   );
 }
 
+/** The person's earlier conversations (at most 30, newest first): open one to carry on, or forget it. */
+function Earlier({ onOpen }: { onOpen: (turns: Turn[]) => void }) {
+  const { t, date } = useI18n();
+  const queryClient = useQueryClient();
+  const list = $api.useQuery('get', '/api/v1/ai/conversations');
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  if (!list.data?.length) return null;
+
+  const open = async (id: string) => {
+    setBusy(id);
+    setFailure(null);
+    try {
+      const { data } = await api.GET('/api/v1/ai/conversations/{conversation_id}', {
+        params: { path: { conversation_id: id } },
+      });
+      if (data) onOpen(data.turns);
+    } catch (error) {
+      setFailure(problemMessage(error, t('state.error.title')));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const forget = async (id: string) => {
+    setBusy(id);
+    setFailure(null);
+    try {
+      await api.DELETE('/api/v1/ai/conversations/{conversation_id}', { params: { path: { conversation_id: id } } });
+      setAsking(null);
+      await queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/ai/conversations'] });
+    } catch (error) {
+      setFailure(problemMessage(error, t('state.error.title')));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section aria-labelledby="ai-earlier" className="mt-6 flex flex-col gap-2">
+      <h3 id="ai-earlier" className="text-sm font-semibold text-ink-secondary">
+        {t('ai.earlier.title')}
+      </h3>
+      {failure ? (
+        <p role="alert" className="text-sm text-danger">
+          {failure}
+        </p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-line">
+        {list.data.map((c) => (
+          <li key={c.id} className="flex items-center gap-2 py-1">
+            {asking === c.id ? (
+              <div
+                role="group"
+                aria-label={t('ai.earlier.forgetOne', { title: c.title })}
+                className="flex flex-1 flex-col gap-2 py-1"
+              >
+                <p dir="auto" className="text-sm text-ink">
+                  {t('ai.earlier.confirm', { title: c.title })}
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="danger" compact busy={busy === c.id} onClick={() => void forget(c.id)}>
+                    {t('ai.earlier.forget')}
+                  </Button>
+                  <Button variant="ghost" compact disabled={busy === c.id} onClick={() => setAsking(null)}>
+                    {t('ai.earlier.keep')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => void open(c.id)}
+                  className="flex min-w-0 flex-1 flex-col items-start rounded-md px-2 py-1 text-start hover:bg-hover disabled:opacity-60"
+                >
+                  <span dir="auto" className="w-full truncate text-ink">
+                    {c.title}
+                  </span>
+                  <span className="text-xs text-ink-muted">
+                    {date(c.updated_at, { dateStyle: 'medium', timeStyle: 'short' })}
+                  </span>
+                </button>
+                <Button
+                  variant="ghost"
+                  compact
+                  disabled={!!busy}
+                  aria-label={t('ai.earlier.forgetOne', { title: c.title })}
+                  onClick={() => setAsking(c.id)}
+                >
+                  <Icon name="trash" />
+                </Button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (o: boolean) => void; draft: string }) {
   const { t, date, locale, number } = useI18n();
   const { can } = useAuth();
@@ -474,6 +577,7 @@ function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (
     } finally {
       setWaiting(null);
       await queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/ai/status'] });
+      await queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/ai/conversations'] });
     }
   };
 
@@ -527,7 +631,10 @@ function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (
               }
             />
           ) : (
-            <p className="text-ink-secondary">{t('ai.intro')}</p>
+            <>
+              <p className="text-ink-secondary">{t('ai.intro')}</p>
+              <Earlier onOpen={setTurns} />
+            </>
           )}
         </div>
         {s.state === 'over_cap' ? (
