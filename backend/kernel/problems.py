@@ -74,6 +74,21 @@ TITLES: dict[str, tuple[int, str, str]] = {
         "Please confirm this action.",
         "يُرجى تأكيد هذا الإجراء.",
     ),
+    "ai.off": (
+        409,
+        "The AI assistant is off for this organization. The Owner can turn it on in Settings.",
+        "مساعد الذكاء الاصطناعي متوقف في هذه المؤسسة. يمكن للمالك تشغيله من الإعدادات.",
+    ),
+    "ai.owner_only": (
+        403,
+        "Only the Owner decides whether and where AI runs.",
+        "المالك وحده يقرر تشغيل الذكاء الاصطناعي ومكان تشغيله.",
+    ),
+    "ai.over_cap": (
+        429,
+        "This month's limit of AI questions is reached.",
+        "بلغت المؤسسة حد أسئلة الذكاء الاصطناعي لهذا الشهر.",
+    ),
     "validation.invalid": (422, "Some fields are invalid.", "بعض الحقول غير صالحة."),
     "rate_limited": (429, "Too many attempts. Try again later.", "محاولات كثيرة جدًا. حاول لاحقًا."),
     "internal": (500, "Something went wrong.", "حدث خطأ ما."),

@@ -48,3 +48,4 @@
 
 "Accepted (proposal)" becomes "Accepted" once Gate 4 is approved.
 | [0044](ADR-0044-role-homes.md) | Role homes: one page per role at `/`, homes offered by permission, every figure the figure of its report (restricted or unavailable with reasons, never zero), whole-month periods; a fixed "now" header for browser tests in development only |
+| [0045](ADR-0045-ai-assistant.md) | The AI assistant, v1: one provider interface (local Ollama model by default, Claude when a key is set, a rehearsal stand-in for tests), off until the Owner accepts the disclosure, read tools run as the person asking, answers whose numbers are traced to their sources and whose arithmetic is done by code, a monthly cap, metering without content, 12-month retention |

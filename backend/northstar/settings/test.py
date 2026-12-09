@@ -36,6 +36,8 @@ CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_BROKER_TRANSPORT_OPTIONS = {**CELERY_BROKER_TRANSPORT_OPTIONS, "queue_name_prefix": "ns-test-"}  # noqa: F405
 NS_EMAIL_DELIVERY_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+NS_AI_LOCAL_PROVIDER = "scripted"  # no model in tests: replies are queued by each test (contexts/ai/infrastructure)
+NS_AI_CLAUDE_KEY = ""
 
 
 def _cache_url() -> str:

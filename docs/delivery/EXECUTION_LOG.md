@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.11**: AI (assistant, agents that carry out actions with preview and confirmation, receipt reading) |
-| Last pushed commit | S1.10b part 3, sales, HR and My work homes; S1.10b complete (full gate passed: backend 1,058, 54 import contracts, e2e 389 on macOS and 389 on Linux with one browser worker, 17 skipped on each) |
+| Slice in progress | **S1.11 part 2**: agents that act (write tools as proposals with preview and confirmation) and the evaluation suite |
+| Last pushed commit | S1.11 part 1, the AI assistant (full gate passed: backend 1,100, 59 import contracts, e2e 398 on macOS and 398 on Linux with one browser worker, 18 skipped on each) |
 
 ## Slice status
 
@@ -49,8 +49,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.9 Client portal v1 (SOD-8, N-4, N-19) | pushed | `d154003` | [S1.9](slices/S1.9.md) |
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
-| S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, part 3 (this commit) | [S1.10b](slices/S1.10b.md) |
-| S1.11 AI v1 and automations | planned | — | — |
+| S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
+| S1.11 AI v1 and automations | **in progress**: part 1 (the assistant) pushed; parts 2 to 4 to come | part 1 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
@@ -177,6 +177,19 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - KPI tiles no longer cut long values off with "…" (the full value was only in a hover title, which touch and screen-reader users never get). Values wrap at spaces instead; in Arabic, compact amounts such as "١٫١ مليون ج.م." now show whole.
 - The Linux browser tests stalled twice (4, then 8 timeouts in unrelated specs; runs of 17 and 31 minutes instead of 7). The Mac was out of memory: the Docker VM's swap was full and the Mac's swap at 6.8 of 8 GB. With one browser worker instead of two, the same suite passed. The gate now runs the browser tests with one worker until memory is freed.
 - Gate: backend 1,058 tests and 54 import contracts; 389 browser tests on macOS and 389 on Linux (17 skipped on each), with one browser worker.
+
+## S1.11 part 1: the AI assistant (9 Dec 2026)
+
+- The assistant (FR-AI-01, FR-AI-03; ADR-0045): one provider interface with a local model under Ollama (default `qwen3:8b`, nothing leaves the machine), Claude when the server has an Anthropic key, and a rehearsal stand-in for the browser tests.
+- Off until the Owner turns it on after accepting the provider's disclosure (audited); `NS_AI_OFF=1` turns it off everywhere.
+- Nine read tools (home figures, profitability, receivables, invoices, tasks, clients, deals, utilization, approvals waiting). Each runs an existing query as the person asking, needs the permission of the page that shows it, and is not offered without it.
+- Answers are checked by code: facts must cite a source, every number must be found in its sources (rounding and Arabic digits allowed), calculations are computed from operands, and a reply that is not an answer is not shown.
+- Untrusted record text is flagged and logged; secrets, pay, national ids, IBANs and leave reasons are never sent.
+- A pooled monthly cap (40 questions per active staff member by default), metering without content, conversations kept 12 months.
+- Screens: the AI panel from the header on every page (S-14), Settings: AI (S-74), and the home's greeting and "Ask AI". Only the home screenshots changed.
+- The first gate run stopped at the translation check: three headings were passed to a component as keys, which the checker cannot see. They are now translated where they are used.
+- A live local model was not run: the Mac lacks the memory for an 8B model next to Docker. Seven decisions to confirm are listed in the [slice report](slices/S1.11.md).
+- Gate: backend 1,100 tests and 59 import contracts; 398 browser tests on macOS and 398 on Linux (18 skipped on each), with one browser worker.
 
 ## How to resume
 

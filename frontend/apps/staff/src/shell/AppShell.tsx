@@ -10,6 +10,7 @@ import { Button, Drawer, Icon, Menu, type IconName } from '@northstar/ui';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { AiPanelProvider, AskAiButton } from '../app/ai';
 import { usePreferences, type Theme } from '../app/preferences';
 import { FullPageLoading, LanguageToggle, RedirectTo } from './layouts';
 
@@ -37,6 +38,7 @@ interface NavItem {
     | '/settings/calendar'
     | '/settings/approvals'
     | '/settings/portal'
+    | '/settings/ai'
     | '/settings/delivery'
     | '/settings/members'
     | '/calendar'
@@ -104,6 +106,7 @@ const NAV: NavItem[] = [
   },
   { to: '/settings/approvals', label: 'shell.nav.chains', icon: 'settings', permission: 'org.settings:manage' },
   { to: '/settings/portal', label: 'shell.nav.portal', icon: 'globe', permission: 'org.settings:manage' },
+  { to: '/settings/ai', label: 'shell.nav.ai', icon: 'sparkles', permission: 'org.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 
@@ -250,50 +253,56 @@ export function AppShell() {
   if (state.me.mfa_required) return <RedirectTo to="/account/security" />;
 
   return (
-    <div className="min-h-dvh bg-page text-ink">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-brand px-4 py-2 text-on-brand focus:not-sr-only focus:fixed focus:start-4 focus:top-2"
-      >
-        {t('shell.skipToContent')}
-      </a>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:px-4">
-        <Button
-          variant="ghost"
-          compact
-          className="md:hidden"
-          aria-label={t('shell.menu.open')}
-          onClick={() => setDrawer(true)}
+    <AiPanelProvider>
+      <div className="min-h-dvh bg-page text-ink">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-brand px-4 py-2 text-on-brand focus:not-sr-only focus:fixed focus:start-4 focus:top-2"
         >
-          <Icon name="menu" size={20} />
-        </Button>
-        <span className="hidden text-heading-sm font-semibold sm:block">{t('app.name')}</span>
-        <span className="hidden h-6 border-s border-line sm:block" aria-hidden="true" />
-        <div className="flex min-w-0 flex-1">
-          <OrganizationSwitcher />
+          {t('shell.skipToContent')}
+        </a>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:px-4">
+          <Button
+            variant="ghost"
+            compact
+            className="md:hidden"
+            aria-label={t('shell.menu.open')}
+            onClick={() => setDrawer(true)}
+          >
+            <Icon name="menu" size={20} />
+          </Button>
+          <span className="hidden text-heading-sm font-semibold sm:block">{t('app.name')}</span>
+          <span className="hidden h-6 border-s border-line sm:block" aria-hidden="true" />
+          <div className="flex min-w-0 flex-1">
+            <OrganizationSwitcher />
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <AskAiButton />
+            <LanguageToggle />
+            <ThemeMenu />
+            <AccountMenu email={state.me.identity.email} />
+          </div>
+        </header>
+        <div className="flex">
+          {/* The column spans the page height (background and border); the navigation inside stays in view. */}
+          <div className="hidden w-60 shrink-0 border-e border-line bg-surface md:block">
+            <nav
+              aria-label={t('shell.nav.label')}
+              className="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-y-auto p-3"
+            >
+              <Navigation />
+            </nav>
+          </div>
+          <Drawer open={drawer} onOpenChange={setDrawer} title={t('shell.nav.label')}>
+            <nav aria-label={t('shell.nav.label')} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+              <Navigation onNavigate={() => setDrawer(false)} />
+            </nav>
+          </Drawer>
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <Outlet />
+          </main>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <LanguageToggle />
-          <ThemeMenu />
-          <AccountMenu email={state.me.identity.email} />
-        </div>
-      </header>
-      <div className="flex">
-        {/* The column spans the page height (background and border); the navigation inside stays in view. */}
-        <div className="hidden w-60 shrink-0 border-e border-line bg-surface md:block">
-          <nav aria-label={t('shell.nav.label')} className="sticky top-14 h-[calc(100dvh-3.5rem)] overflow-y-auto p-3">
-            <Navigation />
-          </nav>
-        </div>
-        <Drawer open={drawer} onOpenChange={setDrawer} title={t('shell.nav.label')}>
-          <nav aria-label={t('shell.nav.label')} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-            <Navigation onNavigate={() => setDrawer(false)} />
-          </nav>
-        </Drawer>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet />
-        </main>
       </div>
-    </div>
+    </AiPanelProvider>
   );
 }

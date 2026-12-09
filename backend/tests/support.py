@@ -39,6 +39,11 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "ai_toolcalllog",
+    "ai_turn",
+    "ai_conversation",
+    "ai_usage",
+    "ai_aisettings",
     "analytics_projectmonth",
     "analytics_agreementmonth",
     "analytics_personweek",
@@ -267,6 +272,8 @@ class World:
     client_review_id: uuid.UUID
     sent_proposal_id: uuid.UUID
     portal_user_id: uuid.UUID
+    # S1.11 AI: a conversation of the Owner, with one answered question
+    ai_conversation_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -342,6 +349,7 @@ def build_world(name: str) -> World:
         delivery |= _billing(actor, commercial)
         delivery |= _expense(actor, delivery["project_id"])
         delivery |= _portal(actor, delivery, commercial["client_id"], file.id)
+        delivery |= _ai(owner_membership.id, marker)
     assert pending.request_id is not None
     return World(
         org,
@@ -543,6 +551,16 @@ def _portal(actor: Any, made: dict[str, Any], client_id: uuid.UUID, file_id: uui
     users = access.invite(actor, client_id, f"client-{uuid.uuid4().hex[:8]}@example.test")
     return {"shared_deliverable_id": ids[0], "ready_deliverable_id": ids[1], "client_review_id": side.reviews[0].id,
             "sent_proposal_id": proposal.id, "portal_user_id": users[0].id}  # fmt: skip
+
+
+def _ai(owner_id: uuid.UUID, marker: str) -> dict[str, Any]:
+    from contexts.ai.models import Conversation, Turn
+
+    conversation = Conversation.objects.create(membership_id=owner_id, title=f"Margins of {marker}")
+    Turn.objects.create(conversation=conversation, question=f"Margins of {marker}?", outcome="answered",
+                        answer={"facts": [{"text": f"Fact {marker}", "sources": ["S1"]}]}, provider="local",
+                        model="scripted", sources={"S1": {"tool": "profitability", "link": "/insights"}})  # fmt: skip
+    return {"ai_conversation_id": conversation.id}
 
 
 def join_client(organization_id: uuid.UUID, company_id: uuid.UUID, membership_id: uuid.UUID) -> None:

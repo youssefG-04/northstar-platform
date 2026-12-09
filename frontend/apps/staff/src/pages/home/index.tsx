@@ -6,6 +6,7 @@
  * or restricted, never an invented zero (N-17). Every tile and attention item leads to the records behind it.
  */
 import { $api, type Schemas } from '@northstar/api-client';
+import { useAuth } from '@northstar/auth';
 import { useI18n, type MessageKey } from '@northstar/i18n';
 import {
   AllowanceMeter,
@@ -21,6 +22,7 @@ import {
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo, type ReactNode } from 'react';
 
+import { AskAiButton } from '../../app/ai';
 import { problemMessage } from '../../app/forms';
 import { useFigures, type MaybeFigure } from '../insights/figures';
 import { HomePage as NoHome } from '../work';
@@ -803,6 +805,20 @@ function Ageing({ buckets }: { buckets: MaybeFigure[] }) {
   );
 }
 
+/** "Good morning, Karim" (S-03 header), by the hour of the person's own clock. */
+function Greeting() {
+  const { t } = useI18n();
+  const { state } = useAuth();
+  const name = state.status === 'signed-in' ? state.me.identity.name.trim().split(/\s+/)[0] : '';
+  const hour = new Date().getHours();
+  const key = hour < 12 ? 'home.greeting.morning' : hour < 18 ? 'home.greeting.afternoon' : 'home.greeting.evening';
+  return (
+    <p dir="auto" className="text-ink-secondary">
+      {t(key, { name: name || 'none' })}
+    </p>
+  );
+}
+
 export function RoleHomePage() {
   const { t, date } = useI18n();
   const navigate = useNavigate();
@@ -834,7 +850,13 @@ export function RoleHomePage() {
   const updated = home.refreshed_at ? date(home.refreshed_at, { dateStyle: 'medium', timeStyle: 'short' }) : '';
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-heading-lg font-semibold">{t(HEADING[home.view] ?? 'home.title')}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <Greeting />
+          <h1 className="text-heading-lg font-semibold">{t(HEADING[home.view] ?? 'home.title')}</h1>
+        </div>
+        <AskAiButton compact={false} />
+      </div>
       {home.views.length > 1 ? (
         <nav aria-label={t('home.views')} className="-mt-2 flex flex-wrap gap-2 border-b border-line">
           {home.views.map((v) => (

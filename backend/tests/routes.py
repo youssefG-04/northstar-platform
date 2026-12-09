@@ -76,6 +76,10 @@ def _proposal(w: World) -> dict[str, str]:
     return {"proposal_id": str(w.proposal_id)}
 
 
+def _ai_conversation(w: World) -> dict[str, str]:
+    return {"conversation_id": str(w.ai_conversation_id)}
+
+
 def _agreement(w: World) -> dict[str, str]:
     return {"agreement_id": str(w.agreement_id)}
 
@@ -834,6 +838,18 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("GET", "/api/v1/analytics/burn"): Case(),
     ("GET", "/api/v1/analytics/utilization"): Case(),
     ("GET", "/api/v1/home"): Case(),  # every member; the figures are filtered by permission (tests/test_home.py)
+    # S1.11 AI (tests/test_ai.py): asking needs the assistant turned on, which these worlds are not
+    ("GET", "/api/v1/ai/status"): Case(),
+    ("GET", "/api/v1/ai/settings"): Case(),
+    ("PUT", "/api/v1/ai/settings"): Case(body=lambda w: {"enabled": False, "provider": "local"}),
+    ("GET", "/api/v1/ai/usage"): Case(),
+    ("GET", "/api/v1/ai/conversations"): Case(),
+    ("POST", "/api/v1/ai/conversations"): Case(body=lambda w: {"question": "What is late?"}, control=False),
+    ("GET", "/api/v1/ai/conversations/{conversation_id}"): Case(params=_ai_conversation, cross_tenant_status=404),
+    ("POST", "/api/v1/ai/conversations/{conversation_id}/messages"): Case(
+        params=_ai_conversation, body=lambda w: {"question": "And now?"}, control=False
+    ),
+    ("DELETE", "/api/v1/ai/conversations/{conversation_id}"): Case(params=_ai_conversation, control=False),
     ("GET", "/api/v1/expenses"): Case(),
     ("GET", "/api/v1/expenses/options"): Case(),
     ("POST", "/api/v1/expenses"): Case(body=_expense_body, cross_tenant_status=422),

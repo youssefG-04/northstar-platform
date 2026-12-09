@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Northstar agency operating system - backend (modular monolith, ADR-0002/0003)"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "anthropic==2.18.0",  # the Claude provider of the AI adapter, used only when a key is configured (ADR-0043)
     "argon2-cffi==25.1.0",
     "boto3==1.44.17",
     "celery[sqs]==5.7.0",
@@ -12,6 +13,7 @@ dependencies = [
     "django-allauth[headless,mfa]==65.23.0",
     "django-ninja==1.8.0",
     "gunicorn==27.0.1",  # the API server in cells (S0.2, ADR-0042)
+    "httpx==0.29.0",  # the local AI provider (Ollama) and tests
     "psycopg-pool==3.3.3",
     "psycopg[binary]==3.3.9",
     "puremagic==2.3.0",
@@ -28,7 +30,6 @@ dev = [
     "pip-audit==2.10.1",
     "pyyaml>=6.0.3",
     "import-linter==2.17",
-    "httpx==0.29.0",
     "pypdfium2==5.15.2",
     "pytest-xdist==3.8.0",
     "honcho==2.0.0",  # make dev: runs the API, workers, scheduler and apps together
@@ -525,3 +526,52 @@ name = "Production code never imports test code"
 type = "forbidden"
 source_modules = ["kernel", "contexts", "northstar"]
 forbidden_modules = ["tests"]
+
+# S1.11: the AI assistant, downstream of everything it reads; it reads only through other contexts' application
+# layers, as the person asking (ADR-0015, ADR-0045).
+[[tool.importlinter.contracts]]
+name = "AI layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = ["contexts.ai.api", "contexts.ai.application", "contexts.ai.infrastructure", "contexts.ai.domain"]
+
+[[tool.importlinter.contracts]]
+name = "AI domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.ai.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.ai.infrastructure", "anthropic", "httpx"]
+
+[[tool.importlinter.contracts]]
+name = "AI API calls the application layer, never persistence or providers"
+type = "forbidden"
+source_modules = ["contexts.ai.api"]
+forbidden_modules = ["contexts.ai.infrastructure", "contexts.ai.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "AI reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.ai"]
+forbidden_modules = [
+    "contexts.analytics.infrastructure", "contexts.analytics.models", "contexts.analytics.api",
+    "contexts.billing.infrastructure", "contexts.billing.models", "contexts.billing.api",
+    "contexts.expenses.infrastructure", "contexts.expenses.models", "contexts.expenses.api",
+    "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api",
+    "contexts.resourcing.infrastructure", "contexts.resourcing.models", "contexts.resourcing.api",
+    "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api", "contexts.commercial.infrastructure",
+    "contexts.commercial.models", "contexts.commercial.api", "contexts.finance.infrastructure",
+    "contexts.finance.models", "contexts.finance.api", "contexts.people.infrastructure", "contexts.people.models",
+    "contexts.people.api", "contexts.org.infrastructure", "contexts.org.models", "contexts.org.api",
+    "contexts.approvals.infrastructure", "contexts.approvals.api", "contexts.portal",
+    "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No context depends on AI"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
+]
+forbidden_modules = ["contexts.ai"]

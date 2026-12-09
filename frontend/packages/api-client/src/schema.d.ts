@@ -162,6 +162,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversations */
+        get: operations["contexts_ai_api_routes_list_conversations"];
+        put?: never;
+        /**
+         * Start Conversation
+         * @description A new conversation with its first question, answered.
+         */
+        post: operations["contexts_ai_api_routes_start_conversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conversation */
+        get: operations["contexts_ai_api_routes_get_conversation"];
+        put?: never;
+        post?: never;
+        /** Forget Conversation */
+        delete: operations["contexts_ai_api_routes_forget_conversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Again */
+        post: operations["contexts_ai_api_routes_ask_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Settings */
+        get: operations["contexts_ai_api_routes_ai_settings"];
+        /**
+         * Save Ai Settings
+         * @description Turning it on, or moving it to another provider, needs the Owner and the disclosure accepted.
+         */
+        put: operations["contexts_ai_api_routes_save_ai_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Status
+         * @description Whether the assistant can answer now: off, ready, or at this month's cap.
+         */
+        get: operations["contexts_ai_api_routes_ai_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Usage */
+        get: operations["contexts_ai_api_routes_ai_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/burn": {
         parameters: {
             query?: never;
@@ -4613,6 +4727,228 @@ export interface components {
             status: string;
             /** Total Minor */
             total_minor: number;
+        };
+        /** AiAnswerOut */
+        AiAnswerOut: {
+            /** Calculations */
+            calculations?: components["schemas"]["AiCalculationOut"][];
+            /** Facts */
+            facts?: components["schemas"]["AiStatementOut"][];
+            /**
+             * Left Out
+             * @default 0
+             */
+            left_out?: number;
+            /**
+             * Not Found
+             * @default
+             */
+            not_found?: string;
+            /** Predictions */
+            predictions?: components["schemas"]["AiStatementOut"][];
+            /** Recommendations */
+            recommendations?: components["schemas"]["AiStatementOut"][];
+        };
+        /** AiCalculationOut */
+        AiCalculationOut: {
+            /** Label */
+            label: string;
+            /** Operands */
+            operands: components["schemas"]["AiOperandOut"][];
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "sum" | "difference" | "ratio" | "percent_change" | "share";
+            /** Result */
+            result: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "money" | "hours" | "count" | "percent" | "number";
+        };
+        /** AiConversationOut */
+        AiConversationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: components["schemas"]["AiTurnOut"][];
+        };
+        /** AiConversationRowOut */
+        AiConversationRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** AiOperandOut */
+        AiOperandOut: {
+            /** Source */
+            source: string;
+            /** Value */
+            value: string;
+        };
+        /** AiQuestionIn */
+        AiQuestionIn: {
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "ar";
+            /**
+             * Page
+             * @default
+             */
+            page?: string;
+            /** Question */
+            question: string;
+        };
+        /** AiSettingsIn */
+        AiSettingsIn: {
+            /**
+             * Accept Disclosure
+             * @default false
+             */
+            accept_disclosure?: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Monthly Questions */
+            monthly_questions?: number | null;
+            /**
+             * Provider
+             * @default local
+             * @enum {string}
+             */
+            provider?: "local" | "claude";
+        };
+        /** AiSettingsOut */
+        AiSettingsOut: {
+            /** Allowance */
+            allowance: number;
+            /** Cap */
+            cap: number;
+            /** Changed At */
+            changed_at: string;
+            /** Changed By */
+            changed_by: string;
+            /** Current Disclosure */
+            current_disclosure: string;
+            /** Disclosure */
+            disclosure: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Model */
+            model: string;
+            /** Monthly Questions */
+            monthly_questions: number | null;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "local" | "claude";
+            /** Providers */
+            providers: ("local" | "claude")[];
+            /**
+             * Resets On
+             * Format: date
+             */
+            resets_on: string;
+            /** Used */
+            used: number;
+        };
+        /** AiSourceOut */
+        AiSourceOut: {
+            /** Id */
+            id: string;
+            /** Link */
+            link: string;
+            /** Tool */
+            tool: string;
+        };
+        /** AiStatementOut */
+        AiStatementOut: {
+            /** Sources */
+            sources: string[];
+            /** Text */
+            text: string;
+        };
+        /** AiStatusOut */
+        AiStatusOut: {
+            /** Cap */
+            cap: number;
+            /** Model */
+            model: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "local" | "claude";
+            /**
+             * Resets On
+             * Format: date
+             */
+            resets_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "ready" | "over_cap";
+            /** Used */
+            used: number;
+        };
+        /** AiTurnOut */
+        AiTurnOut: {
+            answer: components["schemas"]["AiAnswerOut"];
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "answered" | "refused" | "limit" | "too_long" | "unavailable" | "unanswered";
+            /** Question */
+            question: string;
+            /** Sources */
+            sources: components["schemas"]["AiSourceOut"][];
+        };
+        /** AiUsageMonthOut */
+        AiUsageMonthOut: {
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Month */
+            month: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** People */
+            people: number;
+            /** Questions */
+            questions: number;
+            /** Unavailable */
+            unavailable: number;
         };
         /** AllocationIn */
         AllocationIn: {
@@ -11080,6 +11416,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_list_conversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConversationRowOut"][];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_start_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTurnOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_get_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiConversationOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_forget_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contexts_ai_api_routes_ask_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTurnOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_ai_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_save_ai_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_ai_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatusOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_ai_usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageMonthOut"][];
                 };
             };
         };

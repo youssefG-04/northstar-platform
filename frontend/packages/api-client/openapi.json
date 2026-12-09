@@ -1011,6 +1011,441 @@
         "title": "AgreementRowOut",
         "type": "object"
       },
+      "AiAnswerOut": {
+        "properties": {
+          "calculations": {
+            "items": {
+              "$ref": "#/components/schemas/AiCalculationOut"
+            },
+            "title": "Calculations",
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/AiStatementOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "left_out": {
+            "default": 0,
+            "title": "Left Out",
+            "type": "integer"
+          },
+          "not_found": {
+            "default": "",
+            "title": "Not Found",
+            "type": "string"
+          },
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/AiStatementOut"
+            },
+            "title": "Predictions",
+            "type": "array"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/AiStatementOut"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          }
+        },
+        "title": "AiAnswerOut",
+        "type": "object"
+      },
+      "AiCalculationOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "operands": {
+            "items": {
+              "$ref": "#/components/schemas/AiOperandOut"
+            },
+            "title": "Operands",
+            "type": "array"
+          },
+          "operation": {
+            "enum": ["sum", "difference", "ratio", "percent_change", "share"],
+            "title": "Operation",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "unit": {
+            "enum": ["money", "hours", "count", "percent", "number"],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": ["label", "operation", "unit", "result", "operands"],
+        "title": "AiCalculationOut",
+        "type": "object"
+      },
+      "AiConversationOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/AiTurnOut"
+            },
+            "title": "Turns",
+            "type": "array"
+          }
+        },
+        "required": ["id", "title", "turns"],
+        "title": "AiConversationOut",
+        "type": "object"
+      },
+      "AiConversationRowOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "updated_at"],
+        "title": "AiConversationRowOut",
+        "type": "object"
+      },
+      "AiOperandOut": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": ["value", "source"],
+        "title": "AiOperandOut",
+        "type": "object"
+      },
+      "AiQuestionIn": {
+        "properties": {
+          "language": {
+            "default": "en",
+            "enum": ["en", "ar"],
+            "title": "Language",
+            "type": "string"
+          },
+          "page": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^(/[\\w\\-/]*)?$",
+            "title": "Page",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": ["question"],
+        "title": "AiQuestionIn",
+        "type": "object"
+      },
+      "AiSettingsIn": {
+        "properties": {
+          "accept_disclosure": {
+            "default": false,
+            "title": "Accept Disclosure",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "monthly_questions": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Questions"
+          },
+          "provider": {
+            "default": "local",
+            "enum": ["local", "claude"],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": ["enabled"],
+        "title": "AiSettingsIn",
+        "type": "object"
+      },
+      "AiSettingsOut": {
+        "properties": {
+          "allowance": {
+            "title": "Allowance",
+            "type": "integer"
+          },
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "changed_at": {
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "title": "Changed By",
+            "type": "string"
+          },
+          "current_disclosure": {
+            "title": "Current Disclosure",
+            "type": "string"
+          },
+          "disclosure": {
+            "title": "Disclosure",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "monthly_questions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Questions"
+          },
+          "provider": {
+            "enum": ["local", "claude"],
+            "title": "Provider",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "enum": ["local", "claude"],
+              "type": "string"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "resets_on": {
+            "format": "date",
+            "title": "Resets On",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "provider",
+          "providers",
+          "model",
+          "disclosure",
+          "current_disclosure",
+          "monthly_questions",
+          "allowance",
+          "cap",
+          "used",
+          "resets_on",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "AiSettingsOut",
+        "type": "object"
+      },
+      "AiSourceOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": ["id", "tool", "link"],
+        "title": "AiSourceOut",
+        "type": "object"
+      },
+      "AiStatementOut": {
+        "properties": {
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": ["text", "sources"],
+        "title": "AiStatementOut",
+        "type": "object"
+      },
+      "AiStatusOut": {
+        "properties": {
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "enum": ["local", "claude"],
+            "title": "Provider",
+            "type": "string"
+          },
+          "resets_on": {
+            "format": "date",
+            "title": "Resets On",
+            "type": "string"
+          },
+          "state": {
+            "enum": ["off", "ready", "over_cap"],
+            "title": "State",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": ["state", "provider", "model", "used", "cap", "resets_on"],
+        "title": "AiStatusOut",
+        "type": "object"
+      },
+      "AiTurnOut": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/AiAnswerOut"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": ["answered", "refused", "limit", "too_long", "unavailable", "unanswered"],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AiSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": ["id", "conversation_id", "question", "outcome", "answer", "sources", "created_at"],
+        "title": "AiTurnOut",
+        "type": "object"
+      },
+      "AiUsageMonthOut": {
+        "properties": {
+          "cache_read_tokens": {
+            "title": "Cache Read Tokens",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "unavailable": {
+            "title": "Unavailable",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "questions",
+          "unavailable",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "people"
+        ],
+        "title": "AiUsageMonthOut",
+        "type": "object"
+      },
       "AllocationIn": {
         "properties": {
           "amount_minor": {
@@ -16256,6 +16691,292 @@
         ],
         "summary": "Submit Agreement",
         "tags": ["commercial"]
+      }
+    },
+    "/api/v1/ai/conversations": {
+      "get": {
+        "operationId": "contexts_ai_api_routes_list_conversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiConversationRowOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Conversations",
+        "tags": ["ai"]
+      },
+      "post": {
+        "description": "A new conversation with its first question, answered.",
+        "operationId": "contexts_ai_api_routes_start_conversation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTurnOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Start Conversation",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/conversations/{conversation_id}": {
+      "delete": {
+        "operationId": "contexts_ai_api_routes_forget_conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Forget Conversation",
+        "tags": ["ai"]
+      },
+      "get": {
+        "operationId": "contexts_ai_api_routes_get_conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiConversationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Conversation",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/conversations/{conversation_id}/messages": {
+      "post": {
+        "operationId": "contexts_ai_api_routes_ask_again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTurnOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ask Again",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/settings": {
+      "get": {
+        "operationId": "contexts_ai_api_routes_ai_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ai Settings",
+        "tags": ["ai"]
+      },
+      "put": {
+        "description": "Turning it on, or moving it to another provider, needs the Owner and the disclosure accepted.",
+        "operationId": "contexts_ai_api_routes_save_ai_settings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Save Ai Settings",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/status": {
+      "get": {
+        "description": "Whether the assistant can answer now: off, ready, or at this month's cap.",
+        "operationId": "contexts_ai_api_routes_ai_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ai Status",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/usage": {
+      "get": {
+        "operationId": "contexts_ai_api_routes_ai_usage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiUsageMonthOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Ai Usage",
+        "tags": ["ai"]
       }
     },
     "/api/v1/analytics/burn": {

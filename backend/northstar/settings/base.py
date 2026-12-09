@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "contexts.billing",
     "contexts.portal",
     "contexts.analytics",
+    "contexts.ai",
     "allauth",
     "allauth.account",
     "allauth.mfa",
@@ -169,6 +170,18 @@ NS_FILE_ZIP_MAX_ENTRIES = 10_000
 # crashed worker's task is redelivered (tasks are idempotent); one message prefetched at a time.
 # The accredited e-invoicing provider's adapter (ADR-0018). Empty: finance registers documents by hand.
 NS_EINVOICE_PROVIDER = env("NS_EINVOICE_PROVIDER", "")
+
+# The AI assistant (S1.11, ADR-0015, ADR-0043, ADR-0045). "local" is served by NS_AI_LOCAL_PROVIDER: "ollama" (an
+# open-weights model on this machine), "rehearsal" (no model: browser tests and demos) or "scripted" (unit tests).
+# Claude is offered to tenants only when NS_AI_CLAUDE_KEY is set. NS_AI_OFF=1 turns the assistant off everywhere.
+NS_AI_LOCAL_PROVIDER = env("NS_AI_LOCAL_PROVIDER", "ollama")
+NS_AI_LOCAL_URL = env("NS_AI_LOCAL_URL", "http://127.0.0.1:11434")
+NS_AI_LOCAL_MODEL = env("NS_AI_LOCAL_MODEL", "qwen3:8b")
+NS_AI_CLAUDE_KEY = env("NS_AI_CLAUDE_KEY", "")
+NS_AI_CLAUDE_MODEL = env("NS_AI_CLAUDE_MODEL", "claude-opus-5-5")
+NS_AI_TIMEOUT_SECONDS = float(env("NS_AI_TIMEOUT_SECONDS", "120"))
+NS_AI_QUESTIONS_PER_SEAT = int(env("NS_AI_QUESTIONS_PER_SEAT", "40"))  # the monthly fair-use allowance, pooled
+NS_AI_OFF = env("NS_AI_OFF", "0") == "1"
 
 CELERY_BROKER_URL = env("NS_BROKER_URL", "sqs://local:local@127.0.0.1:9324")
 CELERY_BROKER_TRANSPORT_OPTIONS = {

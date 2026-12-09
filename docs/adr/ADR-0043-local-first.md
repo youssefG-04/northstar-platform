@@ -29,7 +29,7 @@
 | Continuous integration | GitHub Actions, within GitHub's free allowance | `make ci` and `make gate` run every gate on the Mac | In use |
 | Error tracking | Sentry | Errors in the terminal logs; GlitchTip (open source, Sentry-compatible) in Docker if needed | Added with S1.13 hardening |
 | Metrics and traces | CloudWatch, OpenTelemetry backend | Grafana `otel-lgtm` image (open source) in Docker | Added with S1.13 hardening |
-| AI assistant and agents (S1.11) | Claude API, paid per token | A local provider behind the same adapter (ADR-0015): Ollama with open-weights models. Claude is used when an API key is configured | Built in S1.11 with both providers |
+| AI assistant and agents (S1.11) | Claude API, paid per token | A local provider behind the same adapter (ADR-0015): Ollama with open-weights models. Claude is used when an API key is configured (`NS_AI_CLAUDE_KEY`) and the Owner chooses it | Assistant built in S1.11 part 1 with both providers (ADR-0045); agents with proposals in part 2 |
 | AI receipt reading | Claude vision | A local vision model through Ollama, with Tesseract OCR (open source) as the fallback | Built in S1.11 |
 | Egyptian e-invoicing submission (N-8) | The tax authority's system through a signing provider and an e-seal (X2) | Registration by hand (S1.8), and a simulated provider for tests and demos | **Genuinely external**: a legally valid submission needs the provider and an e-seal |
 | Online payment of subscriptions | A payment provider | Not needed in R1 (already in R2 by plan). Clients' invoices are settled by recording payments | R2 |
