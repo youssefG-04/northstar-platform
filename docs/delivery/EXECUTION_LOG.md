@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.11 part 3**: receipt reading (a vision model, with Tesseract as the fallback) |
-| Last pushed commit | S1.11 part 2b, the AI evaluation suite (full gate passed: backend 1,120, 59 import contracts, e2e 406 on macOS and 406 on Linux with one browser worker, 18 skipped on each) |
+| Slice in progress | **S1.11 part 4**: built-in automations (FR-AUT-01) |
+| Last pushed commit | S1.11 part 3, receipt reading (full gate passed: backend 1,134, 59 import contracts, e2e 408 on macOS and 408 on Linux with one browser worker, 20 skipped on each) |
 
 ## Slice status
 
@@ -50,7 +50,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
-| S1.11 AI v1 and automations | **in progress**: part 1 (the assistant), part 2a (proposals) and part 2b (evaluation suite) pushed; parts 3 and 4 to come | `7f8a9ee`, `8794fb6`, part 2b (this commit) | [S1.11](slices/S1.11.md) |
+| S1.11 AI v1 and automations | **in progress**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite) and 3 (receipt reading) pushed; part 4 to come | `7f8a9ee`, `8794fb6`, `1ef132e`, part 3 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
@@ -210,6 +210,16 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Fixed from part 2a: the tasks tool returned no task ids, so the model could not name a task to change. A test now checks that the read tools give the ids proposals need.
 - Two decisions to confirm were added to the [slice report](slices/S1.11.md): the set is generated from the seed rather than hand-labelled, and the suite does not run in CI until CI has a model.
 - Gate: backend 1,120 tests and 59 import contracts; 406 browser tests on macOS and 406 on Linux (18 skipped on each), with one browser worker.
+
+## S1.11 part 3: receipt reading (9 Dec 2026)
+
+- On the expense form, with AI on, "Fill in from the receipt" reads an attached photo into the amount, date, currency, category and description (ADR-0045 decision 11). The person checks and saves; the reading saves nothing.
+- The organization's provider reads it first (the local vision model, or Claude); Tesseract reads the printed text on the server when no model does. Code checks every value and leaves out any that fails.
+- Only one's own clean photo, uploaded for an expense, up to 5 MB. A reading counts towards the cap and is metered; the file read is audited.
+- The cap now counts metered usage instead of conversation turns, so forgetting a conversation no longer gives its questions back.
+- The backend image installs Tesseract with Arabic and English. Built and checked by hand on a rendered receipt. No vision model has read a receipt yet (no live local model, no Claude key).
+- Three decisions to confirm were added to the [slice report](slices/S1.11.md): readings count towards the cap, PDFs are not read in R1, Tesseract also runs for tenants on Claude.
+- Gate: backend 1,134 tests and 59 import contracts; 408 browser tests on macOS and 408 on Linux (20 skipped on each), with one browser worker.
 
 ## How to resume
 

@@ -256,6 +256,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/receipts/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Receipt
+         * @description Read one's own receipt into suggested expense fields (S1.11 part 3). Nothing is saved: the form is filled and
+         *     the person checks it. `read_by` is "none" when nothing could be read.
+         */
+        post: operations["contexts_ai_api_routes_read_receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -4894,6 +4915,32 @@ export interface components {
             page?: string;
             /** Question */
             question: string;
+        };
+        /** AiReceiptIn */
+        AiReceiptIn: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+        };
+        /** AiReceiptOut */
+        AiReceiptOut: {
+            /** Amount */
+            amount: string;
+            /** Category */
+            category: string;
+            /** Currency */
+            currency: string;
+            /** Merchant */
+            merchant: string;
+            /**
+             * Read By
+             * @enum {string}
+             */
+            read_by: "model" | "text" | "none";
+            /** Spent On */
+            spent_on: string;
         };
         /** AiSettingsIn */
         AiSettingsIn: {
@@ -11654,6 +11701,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_read_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiReceiptOut"];
                 };
             };
         };

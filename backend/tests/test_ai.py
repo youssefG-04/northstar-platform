@@ -284,7 +284,7 @@ def test_an_answer_shows_what_its_sources_hold_and_links_to_them(world: World, s
     assert "Answer in English" in first.messages[-1].text
     with tenant_context(world.organization_id):
         log = ToolCallLog.objects.get()
-        usage = UsageRow.objects.get()
+        usage = UsageRow.objects.exclude(calls=2, input_tokens=0).get()  # not the test world's
     assert (log.tool, log.source, log.outcome, log.flagged) == ("tasks", "S1", "ok", False)
     assert (usage.calls, usage.input_tokens, usage.outcome) == (2, 100, "answered")
 
@@ -353,7 +353,7 @@ def test_the_monthly_cap_stops_questions_and_unanswered_ones_do_not_count(world:
     assert (response.status_code, problem_code(response)) == (429, "ai.over_cap")
     assert member(world).get("/api/v1/ai/status").json()["state"] == "over_cap"
     usage = owner(world).get("/api/v1/ai/usage").json()
-    assert (usage[0]["questions"], usage[0]["unavailable"], usage[0]["people"]) == (1, 1, 1)
+    assert (usage[0]["questions"], usage[0]["unavailable"], usage[0]["people"]) == (2, 1, 2)  # with the world's
     assert len(usage) == 6
 
 
@@ -383,7 +383,7 @@ def test_conversations_are_deleted_after_a_year(world: World) -> None:
         Conversation.objects.update(updated_at=clock.now() - timedelta(days=assistant.RETENTION_DAYS + 1))
         assert assistant.purge(clock.now().date()) == 5  # two conversations, a turn each, a proposal; usage stays
         assert not Turn.objects.exists()
-        assert UsageRow.objects.count() == 1
+        assert UsageRow.objects.count() == 2  # the test world's and this question's
 
 
 def test_the_home_tool_reports_restricted_and_unknown_figures(world: World) -> None:

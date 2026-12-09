@@ -1240,6 +1240,50 @@
         "title": "AiQuestionIn",
         "type": "object"
       },
+      "AiReceiptIn": {
+        "properties": {
+          "file_id": {
+            "format": "uuid",
+            "title": "File Id",
+            "type": "string"
+          }
+        },
+        "required": ["file_id"],
+        "title": "AiReceiptIn",
+        "type": "object"
+      },
+      "AiReceiptOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "merchant": {
+            "title": "Merchant",
+            "type": "string"
+          },
+          "read_by": {
+            "enum": ["model", "text", "none"],
+            "title": "Read By",
+            "type": "string"
+          },
+          "spent_on": {
+            "title": "Spent On",
+            "type": "string"
+          }
+        },
+        "required": ["read_by", "merchant", "spent_on", "amount", "currency", "category"],
+        "title": "AiReceiptOut",
+        "type": "object"
+      },
       "AiSettingsIn": {
         "properties": {
           "accept_disclosure": {
@@ -17011,6 +17055,42 @@
           }
         ],
         "summary": "Dismiss Proposal",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/receipts/read": {
+      "post": {
+        "description": "Read one's own receipt into suggested expense fields (S1.11 part 3). Nothing is saved: the form is filled and\nthe person checks it. `read_by` is \"none\" when nothing could be read.",
+        "operationId": "contexts_ai_api_routes_read_receipt",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiReceiptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReceiptOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Read Receipt",
         "tags": ["ai"]
       }
     },

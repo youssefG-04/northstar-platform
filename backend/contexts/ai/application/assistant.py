@@ -124,8 +124,13 @@ def _month(today: date) -> tuple[date, date]:
 
 
 def used_this_month() -> int:
+    """Questions and receipts read this month. Counted from usage, which stays when a conversation is forgotten."""
     first, _ = _month(clock.now().date())
-    return Turn.objects.filter(created_at__date__gte=first, outcome__in=COUNTED).count()
+    return Usage.objects.filter(created_at__date__gte=first, outcome__in=COUNTED).count()
+
+
+def chosen_provider() -> str:
+    return _settings().provider
 
 
 def settings_view() -> SettingsView:

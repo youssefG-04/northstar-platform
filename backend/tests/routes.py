@@ -857,6 +857,7 @@ ROUTES: dict[tuple[str, str], Case] = {
     # confirming needs the assistant on (off in these worlds); dismissing works while it is off
     ("POST", "/api/v1/ai/proposals/{proposal_id}/confirm"): Case(params=_ai_proposal, control=False),
     ("POST", "/api/v1/ai/proposals/{proposal_id}/dismiss"): Case(params=_ai_proposal, control=False),
+    ("POST", "/api/v1/ai/receipts/read"): Case(body=lambda w: {"file_id": str(w.file_id)}, control=False),
     ("GET", "/api/v1/expenses"): Case(),
     ("GET", "/api/v1/expenses/options"): Case(),
     ("POST", "/api/v1/expenses"): Case(body=_expense_body, cross_tenant_status=422),

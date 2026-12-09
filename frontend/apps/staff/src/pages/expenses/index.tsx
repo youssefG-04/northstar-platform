@@ -1,6 +1,7 @@
 /**
  * Expenses (S-54): what people spent, with its receipt, sent for approval. Decided in the approvals inbox; what the
- * client pays back goes on their next invoice (N-10).
+ * client pays back goes on their next invoice (N-10). When AI is on, a photo of the receipt can fill the form
+ * (S1.11 part 3): a draft the person checks, never saved by itself.
  */
 import { $api, api, type Schemas } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -28,6 +29,7 @@ import { toMajor, toMinor } from '../pipeline/shared';
 import { today } from '../time/task';
 
 type Expense = Schemas['ExpenseOut'];
+type Receipt = Schemas['AiReceiptOut'];
 const route = getRouteApi('/app/expenses');
 const CATEGORIES = ['travel', 'accommodation', 'meals', 'production', 'software', 'printing', 'other'] as const;
 const TONES: Record<Expense['status'], Tone> = {
@@ -40,6 +42,63 @@ const TONES: Record<Expense['status'], Tone> = {
 function Status({ expense }: { expense: Expense }) {
   const { t } = useI18n();
   return <StatusBadge tone={TONES[expense.status]} label={t(`expenses.status.${expense.status}`)} />;
+}
+
+/** Reads the attached receipt into the form. Shown only while AI is ready; nothing is saved until the person saves. */
+function ReadReceipt({ fileId, onRead }: { fileId: string; onRead: (receipt: Receipt) => void }) {
+  const { t } = useI18n();
+  const { can } = useAuth();
+  const status = $api.useQuery('get', '/api/v1/ai/status', {}, { enabled: can('ai.assistant:use') });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ error: boolean; text: string } | null>(null);
+  if (status.data?.state !== 'ready') return null;
+
+  const read = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const { data } = await api.POST('/api/v1/ai/receipts/read', { body: { file_id: fileId } });
+      if (!data) return;
+      if (data.read_by !== 'none') onRead(data);
+      setNote({
+        error: false,
+        text: t(
+          data.read_by === 'model'
+            ? 'expenses.read.done'
+            : data.read_by === 'text'
+              ? 'expenses.read.doneText'
+              : 'expenses.read.nothing',
+        ),
+      });
+    } catch (error) {
+      const code = (error as { body?: { errors?: { code?: string }[] } } | null)?.body?.errors?.[0]?.code;
+      const text =
+        code === 'not_a_picture'
+          ? t('expenses.read.notPicture')
+          : code === 'too_large'
+            ? t('expenses.read.tooLarge')
+            : problemMessage(error, t('state.error.title'));
+      setNote({ error: true, text });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Button compact busy={busy} disabled={busy} onClick={() => void read()}>
+        <Icon name="sparkles" />
+        {t('expenses.read.action')}
+      </Button>
+      {note ? (
+        <p
+          role={note.error ? 'alert' : 'status'}
+          className={note.error ? 'text-sm text-danger' : 'text-sm text-ink-secondary'}
+        >
+          {note.text}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: () => void }) {
@@ -204,6 +263,21 @@ function ExpenseForm({ expense, onClose }: { expense: Expense | null; onClose: (
         onChange={(receipt) => setForm((f) => ({ ...f, receipt }))}
         onBusy={setUploading}
       />
+      {form.receipt ? (
+        <ReadReceipt
+          fileId={form.receipt}
+          onRead={(r) =>
+            setForm((f) => ({
+              ...f,
+              description: f.description || r.merchant,
+              amount: r.amount || f.amount,
+              currency: r.currency && currencies.includes(r.currency) ? r.currency : f.currency,
+              spent_on: r.spent_on || f.spent_on,
+              category: CATEGORIES.find((c) => c === r.category) ?? f.category,
+            }))
+          }
+        />
+      ) : null}
       {form.receipt ? null : (
         <TextField
           id="expense-reason"

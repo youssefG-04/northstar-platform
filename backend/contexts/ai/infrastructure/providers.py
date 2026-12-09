@@ -3,13 +3,15 @@
 - `OllamaProvider`: an open-weights model served by Ollama on this machine. Free; nothing leaves the machine.
 - `ClaudeProvider`: Claude through the official Anthropic SDK, only when a key is configured. Paid per token.
 - `RehearsalProvider`: a stand-in with no model, for browser tests and demos without a model. It calls one tool and
-  answers with a figure from it, so every screen state can be exercised.
+  answers with a figure from it, so every screen state can be exercised. Shown a receipt, it reads the same one every
+  time (`REHEARSAL_RECEIPT`).
 - `ScriptedProvider`: replies queued by a test.
 
 Model names are configuration (NS_AI_*), never code. No adapter makes up an answer: a provider that cannot be reached
 raises ProviderUnavailable.
 """
 
+import base64
 import json
 import logging
 from collections import deque
@@ -41,6 +43,8 @@ class OllamaProvider:
         if m.role == "tool":
             return {"role": "tool", "content": m.text, "tool_name": m.name}
         body: dict[str, Any] = {"role": m.role, "content": m.text}
+        if m.images:
+            body["images"] = [base64.b64encode(i.data).decode() for i in m.images]
         if m.tool_calls:
             body["tool_calls"] = [{"function": {"name": c.name, "arguments": c.arguments}} for c in m.tool_calls]
         return body
@@ -127,15 +131,20 @@ class ClaudeProvider:
                 else:
                     out.append({"role": "assistant", "content": m.text or "…"})
                 continue
+            pictures = [
+                {"type": "image", "source": {"type": "base64", "media_type": i.media_type,
+                                             "data": base64.b64encode(i.data).decode()}}
+                for i in m.images
+            ]  # fmt: skip
             block: dict[str, Any] = (
                 {"type": "tool_result", "tool_use_id": m.tool_call_id, "content": m.text}
                 if m.role == "tool"
                 else {"type": "text", "text": m.text}
             )
             if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list):
-                out[-1]["content"].append(block)  # tool results and the note after them go in one user turn
+                out[-1]["content"].extend([*pictures, block])  # tool results and the note after them: one user turn
             else:
-                out.append({"role": "user", "content": [block]})
+                out.append({"role": "user", "content": [*pictures, block]})  # pictures first, then the text
         return out
 
     def complete(self, request: Request) -> Completion:
@@ -219,6 +228,8 @@ class ScriptedProvider:
 
 
 EMPTY: dict[str, Any] = {"facts": [], "calculations": [], "predictions": [], "recommendations": [], "not_found": ""}
+REHEARSAL_RECEIPT: dict[str, Any] = {"readable": True, "merchant": "Nile Taxi", "date": "2026-11-19", "total": "245.50",
+                                     "currency": "EGP", "category": "travel"}  # fmt: skip
 
 
 class RehearsalProvider:
@@ -231,6 +242,8 @@ class RehearsalProvider:
     formats_with_tools = True
 
     def complete(self, request: Request) -> Completion:
+        if any(m.images for m in request.messages):
+            return Completion(text=json.dumps(REHEARSAL_RECEIPT, ensure_ascii=False), usage=Usage(1500, 60))
         results = [m for m in request.messages if m.role == "tool"]
         question = next((m.text for m in reversed(request.messages) if m.role == "user"), "").casefold()
         if "urgent" in question or "عاجل" in question:
@@ -280,6 +293,13 @@ def local() -> Provider:
     if kind == "rehearsal":
         return RehearsalProvider()
     return OllamaProvider(settings.NS_AI_LOCAL_URL, settings.NS_AI_LOCAL_MODEL, settings.NS_AI_TIMEOUT_SECONDS)
+
+
+def vision(name: str) -> Provider:
+    """The provider that reads pictures: Claude itself, or the local vision model (NS_AI_LOCAL_VISION_MODEL)."""
+    if name == "claude" or settings.NS_AI_LOCAL_PROVIDER != "ollama":
+        return provider(name)
+    return OllamaProvider(settings.NS_AI_LOCAL_URL, settings.NS_AI_LOCAL_VISION_MODEL, settings.NS_AI_TIMEOUT_SECONDS)
 
 
 def claude_configured() -> bool:

@@ -140,6 +140,21 @@ def download_url(actor: Actor, file_id: uuid.UUID) -> str:
     return _url(actor, readable(actor, file_id))
 
 
+def content(actor: Actor, file_id: uuid.UUID, limit: int, *, purpose: str) -> tuple[bytes, str]:
+    """A file the actor may read, as bytes with its detected type, for a server-side purpose such as reading a receipt.
+    Only a clean file, and at most `limit` bytes: a larger one is refused. Audited like a download."""
+    file = readable(actor, file_id)
+    if file.status in (File.Status.AWAITING_UPLOAD, File.Status.SCANNING):
+        raise Problem("state.invalid_transition", "The file is still being checked. Try again in a moment.")
+    if file.status != File.Status.AVAILABLE:
+        raise Problem("state.invalid_transition", "This file is not available.")
+    data = storage.read(file.storage_key, limit)
+    if len(data) > limit:
+        raise Problem("validation.invalid", errors=[{"field": "file_id", "code": "too_large"}])
+    audit.record("file.read", "file", file.id, {"purpose": purpose}, actor_id=actor.identity_id)
+    return data, file.detected_type
+
+
 def published_url(actor: Actor, file_id: uuid.UUID, *, quiet: bool = False) -> str:
     """For a record its owner published to the actor (the client portal): the caller has checked that. `quiet` is for
     decoration such as a logo, which nobody audits."""

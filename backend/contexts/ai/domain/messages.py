@@ -27,9 +27,16 @@ class ToolCall:
 
 
 @dataclass(frozen=True)
+class Image:
+    media_type: str  # image/png, image/jpeg or image/webp
+    data: bytes
+
+
+@dataclass(frozen=True)
 class Message:
     role: Literal["user", "assistant", "tool"]
     text: str = ""
+    images: tuple[Image, ...] = ()  # on a user message: pictures the model looks at (receipts)
     tool_calls: tuple[ToolCall, ...] = ()
     tool_call_id: str = ""  # on a tool message: the call it answers
     name: str = ""  # on a tool message: the tool

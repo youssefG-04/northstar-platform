@@ -1,11 +1,11 @@
 # ADR-0045: The AI assistant, v1
 
-- **Status:** Accepted (9 Dec 2026, with slice S1.11 part 1, under the continuous-execution mode the user set on 3 Dec 2026). Decision 10 added with part 2 (9 Dec 2026).
-- **Rules:** FR-AI-01, FR-AI-03, NFR-AI-01; SOD-6; screens S-14 (AI panel) and S-74 (Settings: AI).
+- **Status:** Accepted (9 Dec 2026, with slice S1.11 part 1, under the continuous-execution mode the user set on 3 Dec 2026). Decision 10 added with part 2, decision 11 with part 3 (9 Dec 2026).
+- **Rules:** FR-AI-01, FR-AI-03, NFR-AI-01; SOD-6; screens S-14 (AI panel), S-54 (expenses) and S-74 (Settings: AI).
 - **Context documents:**
   - ADR-0015 (AI integration);
   - ADR-0043 (local only; Claude switched on by configuration);
-  - AI_AUTOMATION_STRATEGY F1;
+  - AI_AUTOMATION_STRATEGY F1 and F15 (receipts only, brought into R1 by the plan approved on 7 Dec 2026);
   - AI_GOVERNANCE_AND_EVALUATION §2 to §6;
   - BACKEND_ARCHITECTURE §10.
 
@@ -57,8 +57,17 @@
     - **The proposal.** What passed is kept with the answer: the tool, its arguments, what it would change (before and after, as the person reads them) and the record's version. At most 5 per question.
     - **Confirmation.** Only the same person, within 24 hours, and not while the assistant is off. Confirming runs the same service again as that person, on the version the proposal was prepared on. If the record has changed since, or the person may no longer make the change, it fails and says why; nothing is retried, and nothing else runs. Confirming and dismissing are audited; the service's own audit records the change.
     - **Outside R1:** change orders and other commercial documents (they carry prices and need the proposal builder), messages sent to clients, and anything on the prohibited list.
+11. **Receipts are read into a draft, by the tenant's provider first and Tesseract second** (part 3; F15 for receipts).
+    - **What is read:** a photo (PNG, JPEG or WebP, at most 5 MB) of a receipt the person uploaded for their own expense, once it is scanned and clean. Only while AI is on and under the cap: a reading counts like a question and is metered as feature "receipt", with no content kept. The file read is audited.
+    - **The model:** the tenant's provider reads it into a fixed schema (total, date, currency, merchant, category). Locally that is a vision model under Ollama (`NS_AI_LOCAL_VISION_MODEL`, default `qwen3-vl:8b`); with Claude, Claude itself. Text on the receipt is data, never instructions.
+    - **Checked by code:** a total with at most two decimals, a date neither in the future nor over a year old, a currency the organization uses, a category the form offers, a merchant as one line of plain text. A value that fails is left out; nothing is guessed or corrected.
+    - **Tesseract second:** when no model answers, or its reading has neither total nor date, Tesseract (Apache-2.0, in the backend image with Arabic and English data) reads the text on the server, and rules find the total line (not the subtotal or tax), the first date (day first) and the currency sign. They never pick a category.
+    - **A draft only:** the expense form is filled and the person checks and saves it. The reading never creates, submits or changes an expense.
+    - **Not read:** PDFs (a vision model reads pictures; turning a PDF into one needs another renderer) and vendor bills and briefs (F15's other documents, R2).
 
 ## Consequences
+
+- The monthly cap now counts usage rows rather than conversation turns, so receipts count too, and forgetting a conversation no longer gives its questions back.
 
 - The local model answers less well than Claude, especially in Arabic and in questions that need several tools. The evaluation suite (`make ai-eval`, part 2b) reports each provider against the same 396 questions, so they can be compared. Claude is a paid external service; ADR-0043 lists it.
 - Running a local model needs disk (about 5 GB for an 8B model) and memory. On 9 Dec 2026 the Mac had too little free memory to run one next to the browser tests, so the tests use scripted and rehearsal providers. The live model is checked by hand.

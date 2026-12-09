@@ -22,7 +22,7 @@ from contexts.iam.policy import Actor, can, scope_filter
 from kernel import audit, clock, outbox
 from kernel.problems import Problem
 
-from ..infrastructure.models import Expense
+from ..infrastructure.models import CATEGORIES, Expense
 from ..policies import APPROVE, READ, SUBMIT
 
 REQUEST_TYPE = "expense"
@@ -144,6 +144,18 @@ def _receipt(actor: Actor, file_id: uuid.UUID) -> uuid.UUID:
     if f.status in ("quarantined", "rejected"):
         raise invalid(("receipt_id", "file_blocked"))
     return f.id
+
+
+def receipt_content(actor: Actor, file_id: uuid.UUID, limit: int) -> tuple[bytes, str]:
+    """The person's own receipt, uploaded for an expense, to read it into a draft (S1.11 part 3)."""
+    if not actor.scopes(SUBMIT):
+        raise Problem("policy.forbidden")
+    _receipt(actor, file_id)
+    return files.content(actor, file_id, limit, purpose="receipt_reading")
+
+
+def categories() -> tuple[str, ...]:
+    return CATEGORIES
 
 
 def _apply(actor: Actor, expense: Expense, data: Mapping[str, Any]) -> None:

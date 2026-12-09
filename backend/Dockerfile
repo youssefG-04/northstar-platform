@@ -11,10 +11,12 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 
 FROM python:3.13.18-slim-trixie
-# Pango and HarfBuzz for PDFs (ADR-0030); the fonts are bundled in kernel/assets. Debian security updates apply.
+# Pango and HarfBuzz for PDFs (ADR-0030); the fonts are bundled in kernel/assets. Tesseract with its Arabic and English
+# data reads receipts when no model does (S1.11 part 3; NS_AI_OCR_COMMAND). Debian security updates apply.
 # hadolint ignore=DL3008
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+    tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 northstar \
  && useradd --system --uid 10001 --gid northstar --home-dir /app --shell /usr/sbin/nologin northstar

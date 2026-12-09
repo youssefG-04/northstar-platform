@@ -1,7 +1,8 @@
-"""AI API (S1.11 parts 1 and 2; API_SPECIFICATION §5 "AI"; screens S-14 and S-74).
+"""AI API (S1.11 parts 1 to 3; API_SPECIFICATION §5 "AI"; screens S-14, S-54 and S-74).
 
 Asking needs `ai.assistant:use`; the assistant then reads only through the person's own tools. Settings and usage
 need `org.settings`; only the Owner may turn the assistant on or change its provider (checked in the application).
+Reading a receipt also needs the right to claim expenses, and only reads one's own receipt (checked in expenses).
 """
 
 import uuid
@@ -14,7 +15,7 @@ from ninja import Field, Router, Schema, Status
 
 from contexts.iam import policy
 
-from ..application import assistant
+from ..application import assistant, receipts
 
 router = Router(tags=["ai"])
 USE = "ai.assistant:use"
@@ -221,3 +222,24 @@ def confirm_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
 @policy.permission(USE)
 def dismiss_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
     return asdict(assistant.dismiss(policy.current_actor(request), proposal_id))
+
+
+class AiReceiptIn(Schema):
+    file_id: uuid.UUID
+
+
+class AiReceiptOut(Schema):
+    read_by: Literal["model", "text", "none"]
+    merchant: str
+    spent_on: str
+    amount: str
+    currency: str
+    category: str
+
+
+@router.post("/ai/receipts/read", response=AiReceiptOut)
+@policy.permission(USE)
+def read_receipt(request: HttpRequest, payload: AiReceiptIn) -> Any:
+    """Read one's own receipt into suggested expense fields (S1.11 part 3). Nothing is saved: the form is filled and
+    the person checks it. `read_by` is "none" when nothing could be read."""
+    return asdict(receipts.read(policy.current_actor(request), payload.file_id))

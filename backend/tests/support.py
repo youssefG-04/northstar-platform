@@ -556,12 +556,13 @@ def _portal(actor: Any, made: dict[str, Any], client_id: uuid.UUID, file_id: uui
 
 
 def _ai(owner_id: uuid.UUID, marker: str) -> dict[str, Any]:
-    from contexts.ai.models import Conversation, Proposal, Turn
+    from contexts.ai.models import Conversation, Proposal, Turn, Usage
 
     conversation = Conversation.objects.create(membership_id=owner_id, title=f"Margins of {marker}")
     turn = Turn.objects.create(conversation=conversation, question=f"Margins of {marker}?", outcome="answered",
                         answer={"facts": [{"text": f"Fact {marker}", "sources": ["S1"]}]}, provider="local",
                         model="scripted", sources={"S1": {"tool": "profitability", "link": "/insights"}})  # fmt: skip
+    Usage.objects.create(membership_id=owner_id, provider="local", model="scripted", calls=2, outcome="answered")
     proposal = Proposal.objects.create(
         turn=turn, membership_id=owner_id, tool="change_task", subject=f"Task {marker}",
         arguments={"task_id": str(uuid.uuid4()), "assignee_id": "", "priority": "high", "due_date": ""},
