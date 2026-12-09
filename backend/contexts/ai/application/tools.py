@@ -1,4 +1,4 @@
-"""The assistant's read tools (FR-AI-01; ADR-0015 §2, ADR-0045).
+"""The assistant's tools (FR-AI-01; ADR-0015 §2, ADR-0045).
 
 Each tool is one query of another context's application layer, called as the person asking, so it returns exactly
 what the person could open in the app, and no more. A tool needs the permission its page needs; a person without it
@@ -6,8 +6,10 @@ is never offered the tool, and a call to it is refused. Results are minimized to
 the units people read: money in currency units ("1234.50"), time in hours, shares in percent. Unknown figures are
 null with their reasons, never zero (L-15, N-17); restricted figures say so.
 
-Write tools (proposals) come in S1.11 part 2. Tools that would decide pay, evaluations, hiring, invoices or payments
-are never registered (SOD-6, AI_GOVERNANCE §4).
+Write tools (S1.11 part 2; module `actions`) never change anything when the model calls them. They run the change in
+a savepoint that is rolled back (the dry run), and what it would do becomes a proposal: the person who asked confirms
+it within 24 hours, and only then it runs, with their rights (module `proposals`). Tools that would decide pay,
+evaluations, hiring, invoices or payments are never registered (SOD-6, AI_GOVERNANCE §4).
 """
 
 import calendar
@@ -20,6 +22,8 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from django.db import transaction
+
 from contexts.analytics.application import home as homes
 from contexts.analytics.application import reports
 from contexts.analytics.domain.figures import Figure
@@ -28,8 +32,10 @@ from contexts.billing.application import invoices as billing_invoices
 from contexts.billing.application import payments as billing
 from contexts.crm.application import companies as crm_companies
 from contexts.crm.application import opportunities as crm_opportunities
+from contexts.delivery.application import projects as delivery_projects
 from contexts.delivery.application import tasks as delivery_tasks
 from contexts.iam.policy import Actor
+from contexts.resourcing.application import bookings as resourcing
 from kernel import clock
 from kernel.problems import Problem
 
@@ -66,12 +72,47 @@ TASK_READERS = ("delivery.tasks:read", "delivery.tasks:work", "delivery.tasks:as
 COMPANIES_READ = "crm.companies:read"
 PIPELINE_READ = "crm.pipeline:read"
 SCHEDULE_READ = "resourcing.schedule:read"
+PROJECTS_READ = "delivery.projects:read"
 MONTH = re.compile(r"^(\d{4}-(0[1-9]|1[0-2]))?$")
+ID = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+ID_OR_EMPTY = r"^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
+DAY_OR_EMPTY = r"^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$"
+PREPARED = (
+    "Prepared, not done: nothing has changed. The person sees this proposal under your answer and confirms or "
+    "dismisses it there. Tell them what it would change; never say it is done."
+)
 _CENT = Decimal("0.01")
+
+
+Shown = tuple[str, str]  # (kind, value) of a field as a person reads it: kind tells the panel how to show the value
+
+
+@dataclass(frozen=True)
+class Effect:
+    """What a write tool did (or, in the dry run, would do): the record's fields after it, and where to see it."""
+
+    subject: str  # the record by name: a task's title, the work of a booking
+    fields: dict[str, Shown]
+    link: str
+
+
+@dataclass(frozen=True)
+class Draft:
+    """A write prepared by the dry run, to be kept as a proposal."""
+
+    tool: str
+    subject: str
+    arguments: dict[str, Any]
+    changes: list[dict[str, str]]  # [{"field", "kind", "before", "after"}]
+    lock: int | None
 
 
 @dataclass(frozen=True)
 class Tool:
+    """A read tool's handler is `(actor, **arguments)` and returns data. A write tool's handler is
+    `(actor, lock, **arguments)`, makes the change through the owning context's service and returns an `Effect`;
+    `current`, for changes to an existing record, returns its fields and version before the change."""
+
     name: str
     description: str
     properties: dict[str, dict[str, Any]]
@@ -80,6 +121,8 @@ class Tool:
     permissions: tuple[str, ...] = ()  # any one of them; empty: everyone on the staff
     offered: Callable[[Actor], bool] | None = None  # a further condition, e.g. having a home
     defaults: dict[str, Any] = field(default_factory=dict)
+    writes: bool = False
+    current: Callable[..., tuple[dict[str, Shown], int | None]] | None = None
 
     def spec(self) -> ToolSpec:
         return ToolSpec(
@@ -164,6 +207,8 @@ def execute(actor: Actor, call: ToolCall) -> tuple[ToolResult, str, int]:
         arguments = _validate(tool, call.arguments)
     except Invalid as exc:
         return done(ToolResult(ok=False, error=f"invalid: {exc}"), "invalid")
+    if tool.writes:
+        return done(*_dry_run(actor, tool, arguments))
     try:
         data = tool.handler(actor, **arguments)
     except Problem as exc:
@@ -175,6 +220,51 @@ def execute(actor: Actor, call: ToolCall) -> tuple[ToolResult, str, int]:
     flags: list[str] = []
     clean = sanitize(data, flags)
     return done(ToolResult(ok=True, data=clean, flagged=bool(flags)), "ok")
+
+
+class _Rollback(Exception):
+    pass
+
+
+def refusal(exc: Problem) -> str:
+    """Why a write was refused, in words the model can pass on: the problem's kind and the fields at fault."""
+    kind = {403: "forbidden", 404: "not_found", 409: "conflict", 412: "conflict", 428: "conflict"}.get(
+        exc.status, "invalid"
+    )
+    fields = ", ".join(f"{e.get('field', '')} {e.get('code', '')}".strip() for e in exc.errors)
+    detail = fields or exc.detail
+    return f"{kind}: {detail}"[:300] if detail else kind
+
+
+def _dry_run(actor: Actor, tool: Tool, arguments: dict[str, Any]) -> tuple[ToolResult, str]:
+    """Make the change in a savepoint and roll it back: the service's own checks run, and nothing stays."""
+    try:
+        before, lock = tool.current(actor, **arguments) if tool.current else ({}, None)
+        effects: list[Effect] = []
+        try:
+            with transaction.atomic():
+                effects.append(tool.handler(actor, lock, **arguments))
+                raise _Rollback
+        except _Rollback:
+            pass
+    except Problem as exc:
+        outcome = {403: "forbidden", 404: "not_found"}.get(exc.status, "invalid")
+        return ToolResult(ok=False, error=refusal(exc)), outcome
+    except Exception:
+        log.exception("ai write tool %s failed in its dry run", tool.name)
+        return ToolResult(ok=False, error="failed"), "failed"
+    effect = effects[0]
+    changes = [
+        {"field": name, "kind": kind, "before": before[name][1] if name in before else "", "after": value}
+        for name, (kind, value) in effect.fields.items()
+        if (before[name][1] if name in before else "") != value
+    ]
+    if not changes:
+        return ToolResult(ok=False, error="invalid: nothing would change"), "invalid"
+    flags: list[str] = []
+    data = sanitize({"proposal": PREPARED, "subject": effect.subject, "changes": changes}, flags)
+    draft = Draft(tool.name, effect.subject[:300], arguments, changes, lock)
+    return ToolResult(ok=True, data=data, flagged=bool(flags), proposal=draft), "proposed"
 
 
 # units ----------------------------------------------------------------------------------------------------------------
@@ -318,6 +408,7 @@ def _home(actor: Actor, view: str, start: str, end: str) -> dict[str, Any]:
     if h.tasks is not None:
         out["my_open_tasks"] = [
             {
+                "id": str(t.id),
                 "title": t.title,
                 "project": t.project_name,
                 "due": t.due_date.isoformat() if t.due_date else None,
@@ -541,6 +632,7 @@ def _clients(actor: Actor, text: str) -> dict[str, Any]:
     return {
         "clients": [
             {
+                "id": str(c.id),
                 "name": c.name.en or c.name.ar,
                 "name_ar": c.name.ar,
                 "lifecycle": c.lifecycle,
@@ -572,6 +664,7 @@ def _deals(actor: Actor, outcome: str, text: str) -> dict[str, Any]:
     return {
         "deals": [
             {
+                "id": str(o.id),
                 "name": o.name,
                 "client": o.company.name.en or o.company.name.ar,
                 "stage": o.stage.name.en or o.stage.name.ar,
@@ -662,6 +755,106 @@ register(
         properties={},
         handler=_approvals,
         link="/approvals",
+    )
+)
+
+
+def _people(actor: Actor, text: str) -> dict[str, Any]:
+    words = text.casefold().split()
+    rows = [p for p in delivery_tasks.staffing(actor) if all(w in p.name.casefold() for w in words)]
+    return {"people": [{"id": str(p.membership_id), "name": p.name} for p in rows[:40]], "more": len(rows) > 40}
+
+
+register(
+    Tool(
+        name="people",
+        description="Colleagues the person may plan work for (assign tasks to, book), with their ids, at most 40.",
+        properties={"text": {"type": "string", "maxLength": 100, "description": "Words of the name; empty: any"}},
+        handler=_people,
+        link="/people",
+        permissions=(*TASK_READERS, SCHEDULE_READ),
+    )
+)
+
+
+def _projects(actor: Actor, status: str, text: str) -> dict[str, Any]:
+    rows = delivery_projects.list_projects(actor, status=status, q=text)
+    return {
+        "projects": [
+            {
+                "id": str(p.id),
+                "number": p.number,
+                "name": p.name,
+                "client": p.company_name_en or p.company_name_ar or None,
+                "manager": p.manager_name,
+                "status": p.status,
+                "due": p.due_date.isoformat(),
+                "open_tasks": p.open_tasks,
+                "link": f"/projects/{p.id}",
+            }
+            for p in rows[:40]
+        ],
+        "more": len(rows) > 40,
+    }
+
+
+register(
+    Tool(
+        name="projects",
+        description="Projects the person may see, with ids, at most 40, optionally by status or words of the name.",
+        properties={
+            "status": {"type": "string", "enum": ["", "planning", "active", "on_hold", "closed", "cancelled"]},
+            "text": {"type": "string", "maxLength": 100, "description": "Words of the name; empty: any"},
+        },
+        handler=_projects,
+        link="/projects",
+        permissions=(PROJECTS_READ,),
+    )
+)
+
+
+def _bookings(actor: Actor, week_of: str, text: str) -> dict[str, Any]:
+    day = date.fromisoformat(week_of) if week_of else clock.now().date()
+    words = text.casefold().split()
+    rows = [
+        b
+        for b in resourcing.list_bookings(actor, day, 4)
+        if all(w in f"{b.person_name} {b.work_name}".casefold() for w in words)
+    ]
+    return {
+        "bookings": [
+            {
+                "id": str(b.id),
+                "person": b.person_name or None,
+                "role": (b.job_role.name_en or b.job_role.name_ar) if b.job_role else None,
+                "work": b.work_name or None,
+                "week_of": b.week_start.isoformat(),
+                "hours": hours(b.minutes),
+                "confidence": b.confidence,
+                "may_change": b.can_edit,
+            }
+            for b in rows[:60]
+        ],
+        "more": len(rows) > 60,
+    }
+
+
+register(
+    Tool(
+        name="bookings",
+        description="Booked work (the schedule) for four weeks from a week, with ids, optionally matching a person or "
+        "the work by name.",
+        properties={
+            "week_of": {
+                "type": "string",
+                "pattern": DAY_OR_EMPTY,
+                "description": "A day, YYYY-MM-DD; empty: this week",
+            },
+            "text": {"type": "string", "maxLength": 100, "description": "Words of a person's or work's name"},
+        },
+        handler=_bookings,
+        link="/schedule",
+        permissions=(SCHEDULE_READ,),
     )
 )
 

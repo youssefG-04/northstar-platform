@@ -22,6 +22,7 @@ from contexts.ai.infrastructure.models import Conversation, ToolCallLog, Turn
 from contexts.ai.infrastructure.models import Usage as UsageRow
 from contexts.ai.infrastructure.providers import ClaudeProvider, OllamaProvider, ScriptedProvider
 from contexts.delivery.models import Task
+from contexts.iam.models import Membership
 from kernel import clock
 from kernel.models import AuditEvent
 from kernel.tenancy import tenant_context
@@ -243,6 +244,9 @@ def test_off_by_default_and_only_the_owner_turns_it_on_with_the_disclosure(world
     with tenant_context(world.organization_id):
         event = AuditEvent.objects.get(action="ai.settings_changed")
     assert event.changes["after"] == {"enabled": True, "provider": "local", "monthly_questions": None}
+    with tenant_context(world.organization_id):
+        owner_identity = Membership.objects.get(id=world.owner_membership_id).identity_id
+    assert event.actor_id == owner_identity  # the person (identity), as every audit event names its actor
 
 
 def test_a_global_switch_turns_it_off_everywhere(world: World, settings: Any) -> None:
@@ -377,7 +381,7 @@ def test_conversations_are_deleted_after_a_year(world: World) -> None:
     send(member(world), "POST", ASK, {"question": "Old?"})
     with tenant_context(world.organization_id):
         Conversation.objects.update(updated_at=clock.now() - timedelta(days=assistant.RETENTION_DAYS + 1))
-        assert assistant.purge(clock.now().date()) == 4  # two conversations, each with a turn; usage stays
+        assert assistant.purge(clock.now().date()) == 5  # two conversations, a turn each, a proposal; usage stays
         assert not Turn.objects.exists()
         assert UsageRow.objects.count() == 1
 

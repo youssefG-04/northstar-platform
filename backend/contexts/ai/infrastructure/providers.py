@@ -222,7 +222,9 @@ EMPTY: dict[str, Any] = {"facts": [], "calculations": [], "predictions": [], "re
 
 
 class RehearsalProvider:
-    """No model: calls `home_figures` once, then states the first known figure it returned, citing it."""
+    """No model: calls `home_figures` once, then states the first known figure it returned, citing it. Asked to make
+    something urgent ("urgent", "عاجل"), it rehearses a proposal instead: it reads the tasks, then proposes the first
+    open one that is not urgent yet as urgent, or, when there is none, a new urgent task."""
 
     name = "local"
     model = "rehearsal"
@@ -230,6 +232,9 @@ class RehearsalProvider:
 
     def complete(self, request: Request) -> Completion:
         results = [m for m in request.messages if m.role == "tool"]
+        question = next((m.text for m in reversed(request.messages) if m.role == "user"), "").casefold()
+        if "urgent" in question or "عاجل" in question:
+            return self._propose(results)
         if not results:
             if not any(t.name == "home_figures" for t in request.tools):
                 return Completion(text=json.dumps({**EMPTY, "not_found": "No figures to read."}))
@@ -242,6 +247,29 @@ class RehearsalProvider:
             return Completion(text=json.dumps({**EMPTY, "not_found": "No figure is available."}))
         tile = tiles[0]
         fact = {"text": f"{tile['label']}: {tile['value']}", "sources": [body["source"]]}
+        return Completion(text=json.dumps({**EMPTY, "facts": [fact]}, ensure_ascii=False))
+
+    @staticmethod
+    def _propose(results: list[Message]) -> Completion:
+        if not results:
+            arguments = {"whose": "all", "status": "", "due_within_days": 0, "text": ""}
+            return Completion(
+                text="", tool_calls=(ToolCall(id="r1", name="tasks", arguments=arguments),), stop="tool_use"
+            )
+        body = json.loads(results[-1].text)
+        if len(results) == 1:
+            tasks = [t for t in (body.get("data") or {}).get("tasks", []) if t.get("priority") != "urgent"]
+            if tasks:
+                arguments = {"task_id": tasks[0]["id"], "assignee_id": "", "priority": "urgent", "due_date": ""}
+                call = ToolCall(id="r2", name="change_task", arguments=arguments)
+            else:
+                arguments = {"title": "Urgent follow-up", "project_id": "", "assignee_id": "", "priority": "urgent",
+                             "due_date": ""}  # fmt: skip
+                call = ToolCall(id="r2", name="create_task", arguments=arguments)
+            return Completion(text="", tool_calls=(call,), stop="tool_use")
+        if not body.get("ok"):
+            return Completion(text=json.dumps({**EMPTY, "not_found": "The change could not be prepared."}))
+        fact = {"text": f"Prepared: {body['data']['subject']} at urgent priority.", "sources": [body["source"]]}
         return Completion(text=json.dumps({**EMPTY, "facts": [fact]}, ensure_ascii=False))
 
 

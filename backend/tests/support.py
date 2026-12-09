@@ -40,6 +40,7 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
     "ai_toolcalllog",
+    "ai_proposal",
     "ai_turn",
     "ai_conversation",
     "ai_usage",
@@ -272,8 +273,9 @@ class World:
     client_review_id: uuid.UUID
     sent_proposal_id: uuid.UUID
     portal_user_id: uuid.UUID
-    # S1.11 AI: a conversation of the Owner, with one answered question
+    # S1.11 AI: a conversation of the Owner, with one answered question and a proposal (part 2) waiting
     ai_conversation_id: uuid.UUID
+    ai_proposal_id: uuid.UUID
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -554,13 +556,18 @@ def _portal(actor: Any, made: dict[str, Any], client_id: uuid.UUID, file_id: uui
 
 
 def _ai(owner_id: uuid.UUID, marker: str) -> dict[str, Any]:
-    from contexts.ai.models import Conversation, Turn
+    from contexts.ai.models import Conversation, Proposal, Turn
 
     conversation = Conversation.objects.create(membership_id=owner_id, title=f"Margins of {marker}")
-    Turn.objects.create(conversation=conversation, question=f"Margins of {marker}?", outcome="answered",
+    turn = Turn.objects.create(conversation=conversation, question=f"Margins of {marker}?", outcome="answered",
                         answer={"facts": [{"text": f"Fact {marker}", "sources": ["S1"]}]}, provider="local",
                         model="scripted", sources={"S1": {"tool": "profitability", "link": "/insights"}})  # fmt: skip
-    return {"ai_conversation_id": conversation.id}
+    proposal = Proposal.objects.create(
+        turn=turn, membership_id=owner_id, tool="change_task", subject=f"Task {marker}",
+        arguments={"task_id": str(uuid.uuid4()), "assignee_id": "", "priority": "high", "due_date": ""},
+        changes=[{"field": "priority", "kind": "priority", "before": "medium", "after": "high"}], lock=1,
+    )  # fmt: skip
+    return {"ai_conversation_id": conversation.id, "ai_proposal_id": proposal.id}
 
 
 def join_client(organization_id: uuid.UUID, company_id: uuid.UUID, membership_id: uuid.UUID) -> None:

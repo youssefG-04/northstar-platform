@@ -245,6 +245,17 @@ def capacity(actor: Actor, day: date | None = None, weeks: int = 8) -> CapacityV
                         bool(actor.scopes(SCHEDULE_MANAGE)))  # fmt: skip
 
 
+def get_booking(actor: Actor, booking_id: uuid.UUID) -> BookingView:
+    """One booking one may see (as `list_bookings`)."""
+    scoped = scope_filter(actor, SCHEDULE_READ, Booking)
+    if scoped:
+        scoped |= Q(membership_id=actor.membership_id)
+    found = list(Booking.objects.filter(scoped, id=booking_id))
+    if not found:
+        raise Problem("not_found")
+    return _views(actor, found)[0]
+
+
 def list_bookings(actor: Actor, day: date | None = None, weeks: int = 8) -> list[BookingView]:
     _check_range(weeks)
     shown = shown_weeks(day or clock.now().date(), weeks)

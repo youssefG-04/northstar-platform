@@ -15,7 +15,8 @@ from kernel.models import TenantModel
 
 PROVIDERS = ("local", "claude")
 OUTCOMES = ("answered", "refused", "limit", "too_long", "unavailable", "unanswered")
-TOOL_OUTCOMES = ("ok", "forbidden", "invalid", "not_found", "failed", "unknown_tool")
+TOOL_OUTCOMES = ("ok", "proposed", "forbidden", "invalid", "not_found", "failed", "unknown_tool")
+PROPOSAL_STATUSES = ("proposed", "done", "failed", "dismissed")  # "expired" is worked out: 24 hours unconfirmed
 
 
 def _choices(values: tuple[str, ...]) -> list[tuple[str, str]]:
@@ -80,6 +81,27 @@ class ToolCallLog(TenantModel):
     outcome = models.CharField(max_length=20, choices=_choices(TOOL_OUTCOMES))
     flagged = models.BooleanField(default=False)  # the result held text that reads like an instruction
     duration_ms = models.PositiveIntegerField(default=0)
+
+
+class Proposal(TenantModel):
+    """A change the assistant prepared and nothing has made yet (SOD-6; AI_GOVERNANCE §4).
+
+    The dry run passed when it was prepared. Only the person who asked confirms it, within 24 hours; it then runs
+    with their rights, against the record as it was when prepared (`lock`), or not at all.
+    """
+
+    turn = TenantForeignKey(Turn, on_delete=models.CASCADE, related_name="proposals")
+    membership = TenantForeignKey("iam.Membership", related_name="+")
+    tool = models.CharField(max_length=80)
+    subject = models.CharField(max_length=300)  # what it changes, by name: a task's title, a person's name
+    arguments = models.JSONField(default=dict)
+    changes = models.JSONField(default=list)  # [{"field", "kind", "before", "after"}], as the person saw them
+    lock = models.PositiveIntegerField(null=True, blank=True)  # the record's version when prepared
+    status = models.CharField(max_length=12, choices=_choices(PROPOSAL_STATUSES), default="proposed")
+    error = models.CharField(max_length=80, blank=True, default="")
+    link = models.CharField(max_length=300, blank=True, default="")
+    created_at = models.DateTimeField(default=clock.now)
+    decided_at = models.DateTimeField(null=True, blank=True)
 
 
 class Usage(TenantModel):

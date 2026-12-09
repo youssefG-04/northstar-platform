@@ -80,6 +80,10 @@ def _ai_conversation(w: World) -> dict[str, str]:
     return {"conversation_id": str(w.ai_conversation_id)}
 
 
+def _ai_proposal(w: World) -> dict[str, str]:
+    return {"proposal_id": str(w.ai_proposal_id)}
+
+
 def _agreement(w: World) -> dict[str, str]:
     return {"agreement_id": str(w.agreement_id)}
 
@@ -850,6 +854,9 @@ ROUTES: dict[tuple[str, str], Case] = {
         params=_ai_conversation, body=lambda w: {"question": "And now?"}, control=False
     ),
     ("DELETE", "/api/v1/ai/conversations/{conversation_id}"): Case(params=_ai_conversation, control=False),
+    # confirming needs the assistant on (off in these worlds); dismissing works while it is off
+    ("POST", "/api/v1/ai/proposals/{proposal_id}/confirm"): Case(params=_ai_proposal, control=False),
+    ("POST", "/api/v1/ai/proposals/{proposal_id}/dismiss"): Case(params=_ai_proposal, control=False),
     ("GET", "/api/v1/expenses"): Case(),
     ("GET", "/api/v1/expenses/options"): Case(),
     ("POST", "/api/v1/expenses"): Case(body=_expense_body, cross_tenant_status=422),

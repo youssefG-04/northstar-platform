@@ -218,6 +218,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/proposals/{proposal_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Proposal
+         * @description Make a change the assistant prepared: only the person it was prepared for, within 24 hours, with their rights.
+         *     A refusal (the record changed, the person may no longer do it) is returned on the proposal as failed.
+         */
+        post: operations["contexts_ai_api_routes_confirm_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/proposals/{proposal_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Proposal */
+        post: operations["contexts_ai_api_routes_dismiss_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -4768,6 +4806,20 @@ export interface components {
              */
             unit: "money" | "hours" | "count" | "percent" | "number";
         };
+        /** AiChangeOut */
+        AiChangeOut: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Field */
+            field: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "person" | "date" | "datetime" | "priority" | "category" | "activity" | "money" | "hours";
+        };
         /** AiConversationOut */
         AiConversationOut: {
             /**
@@ -4798,6 +4850,34 @@ export interface components {
             source: string;
             /** Value */
             value: string;
+        };
+        /** AiProposalOut */
+        AiProposalOut: {
+            /** Changes */
+            changes: components["schemas"]["AiChangeOut"][];
+            /**
+             * Error
+             * @enum {string}
+             */
+            error: "" | "changed" | "forbidden" | "gone" | "invalid" | "failed";
+            /** Expires At */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "done" | "failed" | "dismissed" | "expired";
+            /** Subject */
+            subject: string;
+            /** Tool */
+            tool: string;
         };
         /** AiQuestionIn */
         AiQuestionIn: {
@@ -4928,6 +5008,8 @@ export interface components {
              * @enum {string}
              */
             outcome: "answered" | "refused" | "limit" | "too_long" | "unavailable" | "unanswered";
+            /** Proposals */
+            proposals: components["schemas"]["AiProposalOut"][];
             /** Question */
             question: string;
             /** Sources */
@@ -11528,6 +11610,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiTurnOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_confirm_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProposalOut"];
+                };
+            };
+        };
+    };
+    contexts_ai_api_routes_dismiss_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProposalOut"];
                 };
             };
         };

@@ -3,6 +3,9 @@
  * calculations, predictions and recommendations; each statement links to the records it rests on (source chips).
  * Statements whose numbers could not be traced to a source are left out by the server and counted here. When AI is
  * off, at its monthly limit or unreachable, the panel says so; it never shows a made-up answer.
+ *
+ * Part 2: changes the assistant prepared (proposals) appear under its answer with what they would change. Nothing
+ * changes until the person confirms; confirming runs it with their rights, and a refusal says why.
  */
 import { $api, api, type Schemas } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -18,15 +21,18 @@ type Turn = Schemas['AiTurnOut'];
 type Statement = Schemas['AiStatementOut'];
 type Calculation = Schemas['AiCalculationOut'];
 type Source = Schemas['AiSourceOut'];
+type Proposal = Schemas['AiProposalOut'];
+type Change = Schemas['AiChangeOut'];
 
 const USE = 'ai.assistant:use';
 
 interface Panel {
   available: boolean;
   open: (question?: string) => void;
+  close: () => void; // following a link out of the panel closes it; the conversation stays for when it reopens
 }
 
-const PanelContext = createContext<Panel>({ available: false, open: () => undefined });
+const PanelContext = createContext<Panel>({ available: false, open: () => undefined, close: () => undefined });
 
 export const useAiPanel = (): Panel => useContext(PanelContext);
 
@@ -43,6 +49,7 @@ export function AiPanelProvider({ children }: { children: ReactNode }) {
         setDraft(question ?? '');
         setOpen(true);
       },
+      close: () => setOpen(false),
     }),
     [available],
   );
@@ -82,6 +89,51 @@ const TOOL_LABEL: Record<string, MessageKey> = {
   deals: 'ai.tool.deals',
   utilization: 'ai.tool.utilization',
   approvals_waiting: 'ai.tool.approvals_waiting',
+  people: 'ai.tool.people',
+  projects: 'ai.tool.projects',
+  bookings: 'ai.tool.bookings',
+  change_task: 'ai.tool.change_task',
+  create_task: 'ai.tool.create_task',
+  move_booking: 'ai.tool.move_booking',
+  draft_expense: 'ai.tool.draft_expense',
+  plan_follow_up: 'ai.tool.plan_follow_up',
+};
+
+const PROPOSAL_TITLE: Record<string, MessageKey> = {
+  change_task: 'ai.proposal.change_task',
+  create_task: 'ai.proposal.create_task',
+  move_booking: 'ai.proposal.move_booking',
+  draft_expense: 'ai.proposal.draft_expense',
+  plan_follow_up: 'ai.proposal.plan_follow_up',
+};
+
+const FIELD: Record<string, MessageKey> = {
+  title: 'ai.field.title',
+  project: 'ai.field.project',
+  assignee: 'ai.field.assignee',
+  priority: 'ai.field.priority',
+  due: 'ai.field.due',
+  work: 'ai.field.work',
+  person: 'ai.field.person',
+  week_of: 'ai.field.week_of',
+  hours: 'ai.field.hours',
+  description: 'ai.field.description',
+  category: 'ai.field.category',
+  spent_on: 'ai.field.spent_on',
+  amount: 'ai.field.amount',
+  kind: 'ai.field.kind',
+  subject: 'ai.field.subject',
+  owner: 'ai.field.owner',
+  notes: 'ai.field.notes',
+};
+
+const FAILURE: Record<Proposal['error'], MessageKey> = {
+  '': 'ai.proposal.error.failed',
+  changed: 'ai.proposal.error.changed',
+  forbidden: 'ai.proposal.error.forbidden',
+  gone: 'ai.proposal.error.gone',
+  invalid: 'ai.proposal.error.invalid',
+  failed: 'ai.proposal.error.failed',
 };
 
 const OUTCOME: Record<Turn['outcome'], MessageKey | null> = {
@@ -95,6 +147,7 @@ const OUTCOME: Record<Turn['outcome'], MessageKey | null> = {
 
 function SourceChips({ ids, sources }: { ids: string[]; sources: Source[] }) {
   const { t } = useI18n();
+  const panel = useAiPanel();
   const cited = sources.filter((s) => ids.includes(s.id));
   if (!cited.length) return null;
   return (
@@ -105,6 +158,7 @@ function SourceChips({ ids, sources }: { ids: string[]; sources: Source[] }) {
           <Link
             key={s.id}
             to={s.link}
+            onClick={panel.close}
             className="rounded-sm border border-line bg-surface px-1.5 text-xs text-brand-text hover:bg-hover"
             aria-label={t('ai.source', { id: s.id, name: label })}
           >
@@ -203,7 +257,153 @@ function Answer({ turn }: { turn: Turn }) {
   );
 }
 
-function Conversation({ turns, waiting }: { turns: Turn[]; waiting: string | null }) {
+function useShown() {
+  const { t, date, money, number } = useI18n();
+  return (kind: Change['kind'], value: string): string => {
+    if (!value) return t('ai.change.none');
+    switch (kind) {
+      case 'date':
+        return date(value, { dateStyle: 'medium' });
+      case 'datetime':
+        return date(value, { dateStyle: 'medium', timeStyle: 'short' });
+      case 'priority':
+        return t(`task.priority.${value}` as MessageKey);
+      case 'category':
+        return t(`expenses.category.${value}` as MessageKey);
+      case 'activity':
+        return t(`activity.kind.${value}` as MessageKey);
+      case 'hours':
+        return t('ai.change.hours', { hours: number(Number(value)) });
+      case 'money': {
+        const [amount = '0', currency = 'EGP'] = value.split(' ');
+        return money(Math.round(Number(amount) * 100), currency);
+      }
+      default:
+        return value;
+    }
+  };
+}
+
+function ProposalCard({ proposal, onDecided }: { proposal: Proposal; onDecided: (p: Proposal) => void }) {
+  const { t, date } = useI18n();
+  const panel = useAiPanel();
+  const shown = useShown();
+  const [busy, setBusy] = useState<'confirm' | 'dismiss' | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const titleId = `ai-proposal-${proposal.id}`;
+
+  const decide = async (how: 'confirm' | 'dismiss') => {
+    setBusy(how);
+    setFailure(null);
+    try {
+      const path =
+        how === 'confirm' ? '/api/v1/ai/proposals/{proposal_id}/confirm' : '/api/v1/ai/proposals/{proposal_id}/dismiss';
+      const { data } = await api.POST(path, { params: { path: { proposal_id: proposal.id } } });
+      if (data) onDecided(data);
+    } catch (error) {
+      setFailure(problemMessage(error, t('state.error.title')));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-2 rounded-md border border-s-4 border-line border-s-brand bg-surface p-3"
+    >
+      <p className="text-xs font-medium text-ink-secondary">{t('ai.proposal.heading')}</p>
+      <h3 id={titleId} dir="auto" className="font-semibold">
+        {t(PROPOSAL_TITLE[proposal.tool] ?? 'ai.proposal.other', { name: proposal.subject })}
+      </h3>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        {proposal.changes.map((c) => {
+          const label = FIELD[c.field];
+          return (
+            <div key={c.field} className="contents">
+              <dt className="text-ink-secondary">{label ? t(label) : c.field}</dt>
+              <dd dir="auto">
+                {c.before ? (
+                  <>
+                    <del className="text-ink-muted">{shown(c.kind, c.before)}</del>
+                    <Icon name="forward" size={14} className="mx-1 inline align-[-2px]" />
+                  </>
+                ) : null}
+                <ins className="no-underline font-medium">{shown(c.kind, c.after)}</ins>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {proposal.status === 'proposed' ? (
+        <>
+          {failure ? (
+            <p role="alert" className="text-sm text-danger">
+              {failure}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              compact
+              busy={busy === 'confirm'}
+              disabled={!!busy}
+              onClick={() => void decide('confirm')}
+            >
+              {t('ai.proposal.confirm')}
+            </Button>
+            <Button
+              variant="ghost"
+              compact
+              busy={busy === 'dismiss'}
+              disabled={!!busy}
+              onClick={() => void decide('dismiss')}
+            >
+              {t('ai.proposal.dismiss')}
+            </Button>
+            <span className="text-xs text-ink-muted">
+              {t('ai.proposal.expires', {
+                time: date(proposal.expires_at, { dateStyle: 'medium', timeStyle: 'short' }),
+              })}
+            </span>
+          </div>
+        </>
+      ) : (
+        <p
+          role="status"
+          className={proposal.status === 'failed' ? 'text-sm text-danger' : 'text-sm text-ink-secondary'}
+        >
+          {proposal.status === 'done' ? (
+            <>
+              {t('ai.proposal.done')}{' '}
+              {proposal.link ? (
+                <Link to={proposal.link} onClick={panel.close} className="font-medium text-brand-text underline">
+                  {t('ai.proposal.open')}
+                </Link>
+              ) : null}
+            </>
+          ) : proposal.status === 'failed' ? (
+            t(FAILURE[proposal.error])
+          ) : proposal.status === 'dismissed' ? (
+            t('ai.proposal.dismissed')
+          ) : (
+            t('ai.proposal.expired')
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Conversation({
+  turns,
+  waiting,
+  onDecided,
+}: {
+  turns: Turn[];
+  waiting: string | null;
+  onDecided: (p: Proposal) => void;
+}) {
   const { t } = useI18n();
   return (
     <ol className="flex flex-col gap-4" aria-label={t('ai.conversation')}>
@@ -214,6 +414,9 @@ function Conversation({ turns, waiting }: { turns: Turn[]; waiting: string | nul
             {turn.question}
           </p>
           <Answer turn={turn} />
+          {turn.proposals.map((p) => (
+            <ProposalCard key={p.id} proposal={p} onDecided={onDecided} />
+          ))}
         </li>
       ))}
       {waiting ? (
@@ -229,7 +432,7 @@ function Conversation({ turns, waiting }: { turns: Turn[]; waiting: string | nul
 }
 
 function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (o: boolean) => void; draft: string }) {
-  const { t, date, locale } = useI18n();
+  const { t, date, locale, number } = useI18n();
   const { can } = useAuth();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -278,7 +481,9 @@ function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (
   const header = s ? (
     <p className="-mt-2 text-sm text-ink-secondary">
       {t(s.provider === 'claude' ? 'ai.provider.claude' : 'ai.provider.local', { model: s.model })}
-      {can('org.settings:manage') && s.state !== 'off' ? ` · ${t('ai.used', { used: s.used, cap: s.cap })}` : ''}
+      {can('org.settings:manage') && s.state !== 'off' ? (
+        <span className="block">{t('ai.used', { used: number(s.used), cap: number(s.cap) })}</span>
+      ) : null}
     </p>
   ) : null;
 
@@ -309,7 +514,18 @@ function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (
       <>
         <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
           {turns.length || waiting ? (
-            <Conversation turns={turns} waiting={waiting} />
+            <Conversation
+              turns={turns}
+              waiting={waiting}
+              onDecided={(decided) =>
+                setTurns((prev) =>
+                  prev.map((turn) => ({
+                    ...turn,
+                    proposals: turn.proposals.map((p) => (p.id === decided.id ? decided : p)),
+                  })),
+                )
+              }
+            />
           ) : (
             <p className="text-ink-secondary">{t('ai.intro')}</p>
           )}

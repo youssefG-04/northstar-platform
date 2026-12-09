@@ -27,6 +27,7 @@ class ToolResult:
     data: Any = None
     error: str = ""  # a code the model can read: "forbidden", "invalid", "not_found", "failed", "unknown_tool"
     flagged: bool = False  # the result holds text that reads like an instruction
+    proposal: Any = None  # a write tool's prepared change, kept for the person to confirm; never run by the loop
 
 
 @dataclass(frozen=True)

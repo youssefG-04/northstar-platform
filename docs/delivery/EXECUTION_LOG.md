@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.11 part 2**: agents that act (write tools as proposals with preview and confirmation) and the evaluation suite |
-| Last pushed commit | S1.11 part 1, the AI assistant (full gate passed: backend 1,100, 59 import contracts, e2e 398 on macOS and 398 on Linux with one browser worker, 18 skipped on each) |
+| Slice in progress | **S1.11 part 2b**: the AI evaluation suite, and earlier conversations in the panel |
+| Last pushed commit | S1.11 part 2a, AI proposals (full gate passed: backend 1,112, 59 import contracts, e2e 406 on macOS and 406 on Linux with one browser worker, 18 skipped on each) |
 
 ## Slice status
 
@@ -50,7 +50,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
-| S1.11 AI v1 and automations | **in progress**: part 1 (the assistant) pushed; parts 2 to 4 to come | part 1 (this commit) | [S1.11](slices/S1.11.md) |
+| S1.11 AI v1 and automations | **in progress**: part 1 (the assistant) and part 2a (proposals) pushed; parts 2b to 4 to come | `7f8a9ee`, part 2a (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
@@ -190,6 +190,16 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The first gate run stopped at the translation check: three headings were passed to a component as keys, which the checker cannot see. They are now translated where they are used.
 - A live local model was not run: the Mac lacks the memory for an 8B model next to Docker. Seven decisions to confirm are listed in the [slice report](slices/S1.11.md).
 - Gate: backend 1,100 tests and 59 import contracts; 398 browser tests on macOS and 398 on Linux (18 skipped on each), with one browser worker.
+
+## S1.11 part 2a: proposals (9 Dec 2026)
+
+- Write tools that only prepare proposals (ADR-0045 decision 10): change a task, create a task, move booked work, draft one's own expense, plan a sales follow-up. The model's call runs the owning service in a savepoint that is rolled back, so every rule of that service applies; a refusal goes back to the model with its reason.
+- A proposal shows what would change, before and after. Only the person who asked confirms it, within 24 hours, and not while AI is off; it then runs as them on the record as it was, and fails with a reason if the record changed. Confirming and dismissing are audited.
+- Read tools now return record ids, and three read tools help plan: people, projects, bookings.
+- The answer view and a proposal now have screenshots and axe checks in EN/AR × light/dark × desktop/mobile, with the answer stubbed so the screen is the same on every run.
+- Fixed from part 1: the audit event for AI settings named the membership instead of the person; the panel's question count used Western digits in Arabic, and its separator looked like an Arabic zero; a link followed from the panel left it covering the page.
+- Three decisions to confirm were added to the [slice report](slices/S1.11.md): change orders wait for R2, a proposal can be confirmed at the question cap, follow-ups assume Egypt's time.
+- Gate: backend 1,112 tests and 59 import contracts; 406 browser tests on macOS and 406 on Linux (18 skipped on each), with one browser worker.
 
 ## How to resume
 

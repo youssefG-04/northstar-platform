@@ -89,6 +89,16 @@ TITLES: dict[str, tuple[int, str, str]] = {
         "This month's limit of AI questions is reached.",
         "بلغت المؤسسة حد أسئلة الذكاء الاصطناعي لهذا الشهر.",
     ),
+    "ai.proposal_decided": (
+        409,
+        "This proposal was already confirmed or dismissed.",
+        "تم تأكيد هذا الاقتراح أو رفضه من قبل.",
+    ),
+    "ai.proposal_expired": (
+        409,
+        "This proposal expired after 24 hours. Ask again to prepare it with current data.",
+        "انتهت صلاحية هذا الاقتراح بعد ٢٤ ساعة. اسأل مرة أخرى لإعداده ببيانات حالية.",
+    ),
     "validation.invalid": (422, "Some fields are invalid.", "بعض الحقول غير صالحة."),
     "rate_limited": (429, "Too many attempts. Try again later.", "محاولات كثيرة جدًا. حاول لاحقًا."),
     "internal": (500, "Something went wrong.", "حدث خطأ ما."),

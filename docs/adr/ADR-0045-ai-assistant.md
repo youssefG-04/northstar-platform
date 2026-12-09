@@ -1,6 +1,6 @@
 # ADR-0045: The AI assistant, v1
 
-- **Status:** Accepted (9 Dec 2026, with slice S1.11 part 1, under the continuous-execution mode the user set on 3 Dec 2026).
+- **Status:** Accepted (9 Dec 2026, with slice S1.11 part 1, under the continuous-execution mode the user set on 3 Dec 2026). Decision 10 added with part 2 (9 Dec 2026).
 - **Rules:** FR-AI-01, FR-AI-03, NFR-AI-01; SOD-6; screens S-14 (AI panel) and S-74 (Settings: AI).
 - **Context documents:**
   - ADR-0015 (AI integration);
@@ -32,8 +32,7 @@
    - Arguments are checked against the tool's schema; unknown arguments are refused.
    - Results are kept small, and written in the units people read (money in currency units, time in hours, shares in percent). A figure that is restricted, or unavailable, says so, with its reasons.
    - The tools live in the AI context (`contexts/ai/application/tools.py`), not in an `ai_tools.py` per context as BACKEND_ARCHITECTURE §10 sketched. One registry is simpler to review. The import contracts still forbid the AI context from reaching other contexts' models.
-   - The tools only read. Tools that would decide pay, evaluations, hiring, invoices or payments can never be registered (SOD-6).
-   - Proposals for changes (write tools) come in part 2.
+   - Read tools only read. Write tools only prepare proposals (decision 10). Tools that would decide pay, evaluations, hiring, invoices or payments can never be registered (SOD-6).
 4. **The loop is bounded:** at most 4 rounds of tool calls and 12 calls per question. Each result is numbered as a source (S1, S2, ...).
 5. **What an answer may show is decided by code, not by the model.** The answer separates facts, calculations, predictions and recommendations, each citing its sources.
    - Every number in a statement must appear in the sources it cites, or in the question, allowing for rounding. Western and Arabic-Indic digits are both read. A statement that fails is left out, and the panel says how many were left out.
@@ -52,10 +51,17 @@
    - **Conversations:** questions, the answers shown and the tool calls (arguments and outcome, never results) are kept for 12 months after the last question, then deleted by a daily job.
    - Each person sees only their own conversations.
 9. **Answers arrive whole, not streamed.** An answer is shown only after it has been checked (decision 5), so streaming the raw reply would show unchecked text. The panel shows that the records are being read.
+10. **Write tools prepare proposals; only the person who asked makes them** (part 2; AI_GOVERNANCE §4, "record change proposal").
+    - **What they may do in R1:** change a task (assignee, priority, due date), create a task, move booked work (week, person, hours), draft one's own expense claim, and plan a sales call, meeting, email or to-do. They plan work and draft records. They never send anything outside, submit, approve, issue, pay or decide about people.
+    - **The dry run.** When the model calls a write tool, the owning context's own service makes the change in a savepoint that is then rolled back. Every rule of that service applies (assignment D-1, tasks with deliverables D-2, leave N-12, pipeline scope). A refusal goes back to the model with its reason; nothing is kept.
+    - **The proposal.** What passed is kept with the answer: the tool, its arguments, what it would change (before and after, as the person reads them) and the record's version. At most 5 per question.
+    - **Confirmation.** Only the same person, within 24 hours, and not while the assistant is off. Confirming runs the same service again as that person, on the version the proposal was prepared on. If the record has changed since, or the person may no longer make the change, it fails and says why; nothing is retried, and nothing else runs. Confirming and dismissing are audited; the service's own audit records the change.
+    - **Outside R1:** change orders and other commercial documents (they carry prices and need the proposal builder), messages sent to clients, and anything on the prohibited list.
 
 ## Consequences
 
 - The local model answers less well than Claude, especially in Arabic and in questions that need several tools. The evaluation suite reports both side by side; it comes with part 2. Claude is a paid external service; ADR-0043 lists it.
 - Running a local model needs disk (about 5 GB for an 8B model) and memory. On 9 Dec 2026 the Mac had too little free memory to run one next to the browser tests, so the tests use scripted and rehearsal providers. The live model is checked by hand.
+- The model needs record ids to propose a change, so the read tools now return them, and three read tools give them for planning: people, projects and bookings.
 - A question holds one API worker for as long as the model takes, inside the request's transaction. Each tool runs in a savepoint, so a failing query does not spoil the rest of the answer. Background answering, with the panel polling, comes if the latency gate (AI_GOVERNANCE §3.3) needs it.
 - The Anthropic SDK brings its own HTTP client (`httpx2`). The local provider uses `httpx`, which is now a runtime dependency.

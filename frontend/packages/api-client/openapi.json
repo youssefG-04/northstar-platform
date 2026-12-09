@@ -1087,6 +1087,30 @@
         "title": "AiCalculationOut",
         "type": "object"
       },
+      "AiChangeOut": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["text", "person", "date", "datetime", "priority", "category", "activity", "money", "hours"],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": ["field", "kind", "before", "after"],
+        "title": "AiChangeOut",
+        "type": "object"
+      },
       "AiConversationOut": {
         "properties": {
           "id": {
@@ -1143,6 +1167,51 @@
         },
         "required": ["value", "source"],
         "title": "AiOperandOut",
+        "type": "object"
+      },
+      "AiProposalOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/AiChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "error": {
+            "enum": ["", "changed", "forbidden", "gone", "invalid", "failed"],
+            "title": "Error",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["proposed", "done", "failed", "dismissed", "expired"],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": ["id", "tool", "subject", "changes", "status", "error", "link", "expires_at"],
+        "title": "AiProposalOut",
         "type": "object"
       },
       "AiQuestionIn": {
@@ -1387,6 +1456,13 @@
             "title": "Outcome",
             "type": "string"
           },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/AiProposalOut"
+            },
+            "title": "Proposals",
+            "type": "array"
+          },
           "question": {
             "title": "Question",
             "type": "string"
@@ -1399,7 +1475,7 @@
             "type": "array"
           }
         },
-        "required": ["id", "conversation_id", "question", "outcome", "answer", "sources", "created_at"],
+        "required": ["id", "conversation_id", "question", "outcome", "answer", "sources", "proposals", "created_at"],
         "title": "AiTurnOut",
         "type": "object"
       },
@@ -16862,6 +16938,79 @@
           }
         ],
         "summary": "Ask Again",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/proposals/{proposal_id}/confirm": {
+      "post": {
+        "description": "Make a change the assistant prepared: only the person it was prepared for, within 24 hours, with their rights.\nA refusal (the record changed, the person may no longer do it) is returned on the proposal as failed.",
+        "operationId": "contexts_ai_api_routes_confirm_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Confirm Proposal",
+        "tags": ["ai"]
+      }
+    },
+    "/api/v1/ai/proposals/{proposal_id}/dismiss": {
+      "post": {
+        "operationId": "contexts_ai_api_routes_dismiss_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProposalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Dismiss Proposal",
         "tags": ["ai"]
       }
     },

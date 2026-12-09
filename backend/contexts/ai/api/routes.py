@@ -1,4 +1,4 @@
-"""AI API (S1.11 part 1; API_SPECIFICATION §5 "AI"; screens S-14 and S-74).
+"""AI API (S1.11 parts 1 and 2; API_SPECIFICATION §5 "AI"; screens S-14 and S-74).
 
 Asking needs `ai.assistant:use`; the assistant then reads only through the person's own tools. Settings and usage
 need `org.settings`; only the Owner may turn the assistant on or change its provider (checked in the application).
@@ -97,6 +97,24 @@ class AiSourceOut(Schema):
     link: str
 
 
+class AiChangeOut(Schema):
+    field: str
+    kind: Literal["text", "person", "date", "datetime", "priority", "category", "activity", "money", "hours"]
+    before: str
+    after: str
+
+
+class AiProposalOut(Schema):
+    id: uuid.UUID
+    tool: str
+    subject: str
+    changes: list[AiChangeOut]
+    status: Literal["proposed", "done", "failed", "dismissed", "expired"]
+    error: Literal["", "changed", "forbidden", "gone", "invalid", "failed"]
+    link: str
+    expires_at: str
+
+
 class AiTurnOut(Schema):
     id: uuid.UUID
     conversation_id: uuid.UUID
@@ -104,6 +122,7 @@ class AiTurnOut(Schema):
     outcome: Literal["answered", "refused", "limit", "too_long", "unavailable", "unanswered"]
     answer: AiAnswerOut
     sources: list[AiSourceOut]
+    proposals: list[AiProposalOut]
     created_at: str
 
 
@@ -188,3 +207,17 @@ def ask_again(request: HttpRequest, conversation_id: uuid.UUID, payload: AiQuest
 def forget_conversation(request: HttpRequest, conversation_id: uuid.UUID) -> Status[None]:
     assistant.forget(policy.current_actor(request), conversation_id)
     return Status(204, None)
+
+
+@router.post("/ai/proposals/{proposal_id}/confirm", response=AiProposalOut)
+@policy.permission(USE)
+def confirm_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
+    """Make a change the assistant prepared: only the person it was prepared for, within 24 hours, with their rights.
+    A refusal (the record changed, the person may no longer do it) is returned on the proposal as failed."""
+    return asdict(assistant.confirm(policy.current_actor(request), proposal_id))
+
+
+@router.post("/ai/proposals/{proposal_id}/dismiss", response=AiProposalOut)
+@policy.permission(USE)
+def dismiss_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
+    return asdict(assistant.dismiss(policy.current_actor(request), proposal_id))
