@@ -226,7 +226,7 @@ These volumes fit a single Multi-AZ instance with partitioning on the large fact
 
 ## 10. Preconditions for the legacy data migration (Gate 5 input)
 
-- **UUIDv7 keys:** legacy integer IDs map to new UUIDs through `integrations.external_ids` (source = `legacy_northstar`), giving full traceability.
+- **UUIDv7 keys:** legacy integer IDs map to new UUIDs through the importer's external ids (`migration_externalid`, source = `legacy_northstar`; ADR-0051), giving full traceability.
 - **Splitting legacy concepts:**
   - Legacy `contracts` (employment) is not the same as `client_contracts`, which becomes `agreements`.
   - The single legacy `users.role` becomes `membership_roles` plus scopes.

@@ -48,10 +48,10 @@ The **interchange format** (versioned, `format_version 1.0`) decouples extractio
 
 - one NDJSON file per target entity;
 - archives per legacy table, tagged `restricted` or `internal`;
-- `external_ids.ndjson`, which maps each (legacy table, ID) to the new UUID and becomes `integrations.external_ids` on load;
+- `external_ids.ndjson`, which maps each (legacy table, ID) to the new UUID and is kept with the organization on load (`migration_externalid`);
 - `rejects.ndjson`, `review.ndjson`, and a manifest with SHA-256 hashes.
 
-The R1 importer (FR-MIG-01) loads it through the normal application services, under row-level security and audit, then re-runs the reconciliation checks against the database.
+The R1 importer (FR-MIG-01, ADR-0051: `manage.py import_legacy`) checks every file against the manifest and the validator's 25/25 first. It loads a new organization in one transaction, under row-level security, through a legacy loader in each owning context (records keep their history and their interchange ids), and audits the import. It keeps aside, as they were, the records it does not load yet and every archive (restricted ones encrypted), then re-runs the reconciliation against the database; any difference rolls the whole import back. Since S1.12 part 5a it loads the organization and its people; CRM and commercial records follow in part 5b, and delivery, time and finance in part 5c.
 
 ## 4. Test results (executed 30 Nov 2026, on isolated copies)
 
@@ -112,7 +112,7 @@ The full reports are in [reports/](reports/).
    - HR confirms the leave adjustments.
 3. **Freeze (T-0):** stop the legacy app (or put it in maintenance or read-only mode) **and its scheduler**. Hash the database. Final extraction runs from a copy taken after the freeze. This addresses the source drift observed in this phase.
 4. **Final run:** transform, validate (must be 25/25), load into the new tenant, post-load reconciliation.
-5. **Access:** invitations are sent. **Legacy password hashes are never migrated.** All users set a new password and enrol MFA where their role requires it.
+5. **Access:** the agency tells its people they can sign in. **Legacy password hashes are never migrated**, and no e-mail address is taken as verified: everyone chooses a password with "Forgot password", confirms the address, and enrols MFA where their role requires it (ADR-0051).
 6. **Parallel run:**
    - Legacy stays read-only for reference. The new platform is the system of record.
    - One month-end close completed in the new platform is the retirement criterion (PRODUCT_ROADMAP).

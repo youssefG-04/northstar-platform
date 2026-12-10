@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 5**: the legacy importer (FR-MIG-01, N-24) with its reconciliation report |
-| Last pushed commit | S1.12 part 4, the onboarding wizard and template packs (full gate passed: backend 1,200, 75 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 5b**: the legacy importer, continued with CRM and commercial records (FR-MIG-01, N-24) |
+| Last pushed commit | S1.12 part 5a, the legacy importer for the organization and its people (full gate passed: backend 1,210, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access) and 4 (the onboarding wizard and template packs) pushed; part 5 to come | `9fd8e12`, `ce1a531`, `60bec19`, part 4 (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs) and 5a (the legacy importer: the organization and its people) pushed; parts 5b and 5c to come | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, part 5a (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -265,6 +265,16 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - A new `onboarding` context; four new import contracts (75 in all).
 - Eight decisions (20 to 27) were added to the slice report; the user confirmed all eight on 10 Dec 2026.
 - Gate: backend 1,200 tests and 75 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker. The only screenshots added are the wizard's 32 new baselines; no existing screenshot changed.
+
+## S1.12 part 5a: the legacy importer, organization and people (10 Dec 2026)
+
+- `manage.py import_legacy` (FR-MIG-01, N-24; ADR-0051) reads the migration toolkit's output only when every file matches the manifest, the validator passed 25/25 and the review queue was signed off, then loads a new organization in one transaction: legal entity, work week, people with roles (those who left included), the organization tree, catalogues, profiles, pay, skills, leave types, decided requests, the leave ledger and holidays.
+- Each owning context writes its records through a legacy loader, keeping the interchange's ids. Everything else, and every legacy archive, is kept aside as it was, restricted records encrypted; every legacy id is recorded. The reconciliation is re-run against the database and any difference rolls the import back. The import is audited once.
+- No legacy passwords and no verified addresses: people use "Forgot password", confirm their address, and enrol MFA where required (tested end to end).
+- On the legacy demo company (on a throwaway database, since dropped): 50 logins, 49 profiles, 30 units; 7,901 records kept aside; all six checks passed in about 4 seconds. The organization's pages read the imported records.
+- A new `migration` context with no API; four new import contracts (79 in all).
+- Eleven decisions (28 to 38) were added to the slice report; the user confirmed all eleven on 10 Dec 2026.
+- Gate: backend 1,210 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker. No screen changed. The first Linux run stalled when the Mac slept: the saved sessions expired, and four Linux baselines were overwritten with the sign-in page. They were restored, and the Linux run was repeated with sleep prevented.
 
 ## How to resume
 

@@ -728,6 +728,47 @@ source_modules = [
 ]
 forbidden_modules = ["contexts.onboarding"]
 
+# S1.12 part 5a: the legacy importer (FR-MIG-01, N-24; ADR-0051). A management command, not an API: it loads
+# through each context's legacy loader and only the composition root and its command import it.
+[[tool.importlinter.contracts]]
+name = "Migration layers: management -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.migration.management", "contexts.migration.application", "contexts.migration.infrastructure",
+    "contexts.migration.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Migration domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.migration.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.migration.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Migration reaches other contexts only through their legacy loaders and public interfaces"
+type = "forbidden"
+source_modules = ["contexts.migration"]
+forbidden_modules = [
+    "contexts.people.infrastructure", "contexts.people.models", "contexts.people.api",
+    "contexts.org.infrastructure", "contexts.org.models", "contexts.org.api",
+    "contexts.finance.infrastructure", "contexts.finance.models", "contexts.finance.api",
+    "contexts.subscription.infrastructure", "contexts.subscription.models", "contexts.subscription.api",
+    "contexts.tenancy.models",
+    "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No context depends on migration"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
+    "contexts.ai", "contexts.automations", "contexts.subscription", "contexts.lifecycle", "contexts.onboarding",
+]
+forbidden_modules = ["contexts.migration"]
+
 [[tool.importlinter.contracts]]
 name = "No context depends on automations"
 type = "forbidden"
