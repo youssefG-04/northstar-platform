@@ -79,6 +79,16 @@ TITLES: dict[str, tuple[int, str, str]] = {
         "The AI assistant is off for this organization. The Owner can turn it on in Settings.",
         "مساعد الذكاء الاصطناعي متوقف في هذه المؤسسة. يمكن للمالك تشغيله من الإعدادات.",
     ),
+    "entitlement.not_in_plan": (
+        403,
+        "This is not included in your organization's plan.",
+        "هذه الميزة غير مشمولة في خطة مؤسستك.",
+    ),
+    "entitlement.limit_reached": (
+        403,
+        "Your organization's plan has no room for this. Ask the Owner to change the plan.",
+        "لا تتسع خطة مؤسستك لهذا. اطلب من المالك تغيير الخطة.",
+    ),
     "ai.owner_only": (
         403,
         "Only the Owner decides whether and where AI runs.",

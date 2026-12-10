@@ -4191,6 +4191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscription */
+        get: operations["contexts_subscription_api_routes_subscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -8326,6 +8343,8 @@ export interface components {
             capabilities: {
                 [key: string]: string[];
             };
+            /** Features */
+            features?: string[];
             identity: components["schemas"]["IdentityOut"];
             membership: components["schemas"]["MembershipBrief"] | null;
             /** Mfa Required */
@@ -10453,6 +10472,28 @@ export interface components {
              * @default
              */
             note?: string;
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /** Ends On */
+            ends_on: string | null;
+            /** Features */
+            features: ("ai" | "portal")[];
+            /** Plan */
+            plan: string;
+            /** Seats */
+            seats: number;
+            /** Seats Used */
+            seats_used: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "trial" | "active";
+            /** Storage Bytes */
+            storage_bytes: number;
+            /** Storage Used */
+            storage_used: number;
         };
         /** TargetIn */
         TargetIn: {
@@ -18176,6 +18217,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationBrief"];
+                };
+            };
+        };
+    };
+    contexts_subscription_api_routes_subscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
                 };
             };
         };

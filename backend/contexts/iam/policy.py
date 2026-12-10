@@ -17,6 +17,7 @@ from django.core.cache import cache
 from django.db import models
 from django.http import HttpRequest
 
+from kernel import entitlements
 from kernel.problems import Problem
 
 from .catalogue import MFA_CLASSES, PRIVILEGED_ROLES
@@ -217,6 +218,7 @@ def current_actor(request: HttpRequest) -> Actor:
 
 F = Callable[..., Any]
 POLICY_ATTR = "__ns_policy__"
+PORTAL = "portal"  # the plan feature behind every client-portal route (FR-TEN-03)
 
 
 @dataclass(frozen=True)
@@ -226,6 +228,7 @@ class EndpointPolicy:
     step_up: bool = False
     alternatives: tuple[str, ...] = ()  # any one of permission + alternatives admits the caller
     clients: bool = False  # "member": client users too
+    feature: str | None = None  # a feature of the plan the operation needs (FR-TEN-03); the portal's for clients
 
     @property
     def permissions(self) -> tuple[str, ...]:
@@ -237,7 +240,7 @@ def _mark(func: F, policy: EndpointPolicy) -> F:
     return func
 
 
-def permission(perm: str, *alternatives: str, step_up: bool = False) -> Callable[[F], F]:
+def permission(perm: str, *alternatives: str, step_up: bool = False, feature: str | None = None) -> Callable[[F], F]:
     """The operation needs a bound membership holding `perm`, or one of `alternatives` (any scope); the handler
     narrows with scope_filter. Alternatives serve operations shared by two capabilities, such as the structure of
     sales units (`sales.structure`) and of the whole organization (`people.structure`)."""
@@ -254,11 +257,13 @@ def permission(perm: str, *alternatives: str, step_up: bool = False) -> Callable
             actor = current_actor(request)
             if not any(actor.scopes(p) for p in (perm, *alternatives)):
                 raise Problem("policy.forbidden")
+            if feature:
+                entitlements.require(feature)
             if step_up:
                 require_step_up(request)
             return func(request, *args, **kwargs)
 
-        return _mark(wrapper, EndpointPolicy("permission", perm, step_up, tuple(alternatives)))
+        return _mark(wrapper, EndpointPolicy("permission", perm, step_up, tuple(alternatives), feature=feature))
 
     return decorator
 
@@ -296,9 +301,10 @@ def client(capability: str) -> Callable[[F], F]:
             actor = current_actor(request)
             if actor.member_type != "client" or not actor.scopes(perm):
                 raise Problem("policy.forbidden")
+            entitlements.require(PORTAL)
             return func(request, *args, **kwargs)
 
-        return _mark(wrapper, EndpointPolicy("client", perm))
+        return _mark(wrapper, EndpointPolicy("client", perm, feature=PORTAL))
 
     return decorator
 

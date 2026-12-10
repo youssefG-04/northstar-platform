@@ -7,6 +7,7 @@ from django.db.models import Prefetch, QuerySet
 from django.http import HttpRequest
 from ninja import Field, Router, Schema, Status
 
+from kernel import entitlements
 from kernel.pagination import DEFAULT_LIMIT, InvalidCursor, keyset_page
 from kernel.problems import Problem
 from kernel.tenancy import tenant_context
@@ -65,6 +66,8 @@ class MeOut(Schema):
     membership: MembershipBrief | None
     capabilities: dict[str, list[str]]
     mfa_required: bool
+    # the features of the plan this organization has (FR-TEN-03); screens hide the rest
+    features: list[str] = Field(default_factory=list)
 
 
 class OrganizationChoice(Schema):
@@ -173,6 +176,7 @@ def _me(request: HttpRequest) -> MeOut:
         ),
         capabilities={p: sorted(s) for p, s in sorted(actor.grants.items())},
         mfa_required=actor.requires_mfa and not actor.mfa_enabled,
+        features=entitlements.features(),
     )
 
 

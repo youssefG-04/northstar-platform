@@ -730,7 +730,7 @@ def deliverable_client_side(request: HttpRequest, deliverable_id: uuid.UUID) -> 
 
 
 @router.post("/deliverables/{deliverable_id}/client-reviews", response={201: ClientSideOut})
-@policy.permission(CLIENT_APPROVALS)
+@policy.permission(CLIENT_APPROVALS, feature="portal")
 def request_client_review(
     request: HttpRequest, deliverable_id: uuid.UUID, payload: ClientReviewIn
 ) -> Status[ClientSideOut]:

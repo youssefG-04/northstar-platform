@@ -40,6 +40,7 @@ interface NavItem {
     | '/settings/portal'
     | '/settings/ai'
     | '/settings/automations'
+    | '/settings/admin'
     | '/settings/delivery'
     | '/settings/members'
     | '/calendar'
@@ -50,6 +51,7 @@ interface NavItem {
   label: MessageKey;
   icon: IconName;
   permission?: string | string[]; // any of them
+  feature?: 'ai' | 'portal'; // shown only when the plan includes it
   exact?: boolean;
 }
 
@@ -106,18 +108,27 @@ const NAV: NavItem[] = [
     permission: ['delivery.projects:manage', 'org.settings:manage'],
   },
   { to: '/settings/approvals', label: 'shell.nav.chains', icon: 'settings', permission: 'org.settings:manage' },
-  { to: '/settings/portal', label: 'shell.nav.portal', icon: 'globe', permission: 'org.settings:manage' },
-  { to: '/settings/ai', label: 'shell.nav.ai', icon: 'sparkles', permission: 'org.settings:manage' },
+  {
+    to: '/settings/portal',
+    label: 'shell.nav.portal',
+    icon: 'globe',
+    permission: 'org.settings:manage',
+    feature: 'portal',
+  },
+  { to: '/settings/ai', label: 'shell.nav.ai', icon: 'sparkles', permission: 'org.settings:manage', feature: 'ai' },
   { to: '/settings/automations', label: 'shell.nav.automations', icon: 'zap', permission: 'org.settings:manage' },
+  { to: '/settings/admin', label: 'shell.nav.admin', icon: 'shield', permission: 'org.settings:manage' },
   { to: '/settings/members', label: 'shell.nav.members', icon: 'users', permission: 'iam.users:read', exact: true },
 ];
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
-  const { can } = useAuth();
+  const { can, has } = useAuth();
+  const shown = (item: NavItem) =>
+    (!item.permission || [item.permission].flat().some((p) => can(p))) && (!item.feature || has(item.feature));
   return (
     <ul className="flex flex-col gap-1">
-      {NAV.filter((item) => !item.permission || [item.permission].flat().some((p) => can(p))).map((item) => (
+      {NAV.filter(shown).map((item) => (
         <li key={item.to}>
           <Link
             to={item.to}

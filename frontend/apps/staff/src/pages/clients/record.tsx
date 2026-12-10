@@ -183,7 +183,7 @@ export function ClientPage() {
   const { companyId } = route.useParams();
   const [editing, setEditing] = useState(false);
   const [merging, setMerging] = useState(false);
-  const { can } = useAuth();
+  const { can, has } = useAuth();
   const queryClient = useQueryClient();
   const toggleArchive = async () => {
     if (!company.data) return;
@@ -288,7 +288,9 @@ export function ClientPage() {
       <div className="flex flex-col gap-6">
         <Details company={data} />
         <Contacts company={data} />
-        {can('portal.approvals:manage') && !data.merged_into_id ? <PortalUsers company={data} /> : null}
+        {can('portal.approvals:manage') && has('portal') && !data.merged_into_id ? (
+          <PortalUsers company={data} />
+        ) : null}
         {can('crm.pipeline:read') ? <Opportunities company={data} /> : null}
         {can('crm.pipeline:read') ? (
           <ActivitiesPanel links={{ company_id: data.id }} canAdd={data.can_edit && !data.archived} />

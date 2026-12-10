@@ -20,7 +20,7 @@ from django.db.models import QuerySet
 from contexts.files import services as files
 from contexts.iam import directory
 from contexts.iam.policy import Actor, scope_filter
-from kernel import audit, clock, outbox
+from kernel import audit, clock, entitlements, outbox
 from kernel.problems import Problem
 
 from ..infrastructure.models import ClientReview, Deliverable, DeliverableComment, DeliverableVersion
@@ -109,7 +109,7 @@ def client_side(actor: Actor, deliverable_id: uuid.UUID) -> ClientSide:
         [ReviewView(r.id, r.number, r.message, r.due_on, r.status, name(r.requested_by_id), r.requested_at,
                     name(r.decided_by_id), r.decided_at) for r in reviews],
         _comments(DeliverableComment.objects.filter(deliverable=d).order_by("created_at"), staff_email=True),
-        may and d.status == "approved" and d.project.company_id is not None and not sent,
+        may and d.status == "approved" and d.project.company_id is not None and not sent and entitlements.has("portal"),
         may and any(r.status == "open" for r in reviews),
     )  # fmt: skip
 

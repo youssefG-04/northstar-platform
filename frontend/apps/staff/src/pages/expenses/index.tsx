@@ -47,8 +47,8 @@ function Status({ expense }: { expense: Expense }) {
 /** Reads the attached receipt into the form. Shown only while AI is ready; nothing is saved until the person saves. */
 function ReadReceipt({ fileId, onRead }: { fileId: string; onRead: (receipt: Receipt) => void }) {
   const { t } = useI18n();
-  const { can } = useAuth();
-  const status = $api.useQuery('get', '/api/v1/ai/status', {}, { enabled: can('ai.assistant:use') });
+  const { can, has } = useAuth();
+  const status = $api.useQuery('get', '/api/v1/ai/status', {}, { enabled: can('ai.assistant:use') && has('ai') });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ error: boolean; text: string } | null>(null);
   if (status.data?.state !== 'ready') return null;

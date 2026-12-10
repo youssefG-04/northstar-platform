@@ -5,7 +5,9 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from .models import Membership, MembershipRole
+from kernel import clock
+
+from .models import Invitation, Membership, MembershipRole
 
 
 @dataclass(frozen=True)
@@ -91,3 +93,14 @@ def holders_of_permission(permission: str, ids: Iterable[uuid.UUID] | None = Non
     if ids is not None:
         rows = rows.filter(membership_id__in=set(ids))
     return set(rows.values_list("membership_id", flat=True))
+
+
+def seats_taken() -> int:
+    """Seats in use (FR-TEN-03): active staff and contractors, and their invitations still open. Client users are
+    free."""
+    workers = (Membership.Type.STAFF, Membership.Type.CONTRACTOR)
+    active = Membership.objects.filter(status=Membership.Status.ACTIVE, type__in=workers).count()
+    open_invitations = Invitation.objects.filter(
+        member_type__in=workers, accepted_at__isnull=True, expires_at__gt=clock.now()
+    ).count()
+    return active + open_invitations

@@ -45,13 +45,13 @@ def _users(rows: list[access.PortalUserView]) -> list[PortalUserOut]:
 
 
 @router.get("/portal-brand", response=PortalBrandOut)
-@policy.permission(brand.SETTINGS)
+@policy.permission(brand.SETTINGS, feature="portal")
 def get_brand(request: HttpRequest) -> PortalBrandOut:
     return PortalBrandOut.model_validate(asdict(brand.get()))
 
 
 @router.put("/portal-brand", response=PortalBrandOut)
-@policy.permission(brand.SETTINGS)
+@policy.permission(brand.SETTINGS, feature="portal")
 def put_brand(request: HttpRequest, payload: PortalBrandIn) -> PortalBrandOut:
     """The accent is adjusted until it is readable in both themes."""
     view = brand.save(policy.current_actor(request), logo_id=payload.logo_id, colour=payload.accent)
@@ -59,13 +59,13 @@ def put_brand(request: HttpRequest, payload: PortalBrandIn) -> PortalBrandOut:
 
 
 @router.get("/companies/{company_id}/portal-users", response=list[PortalUserOut])
-@policy.permission(access.MANAGE)
+@policy.permission(access.MANAGE, feature="portal")
 def list_portal_users(request: HttpRequest, company_id: uuid.UUID) -> list[PortalUserOut]:
     return _users(access.list_users(policy.current_actor(request), company_id))
 
 
 @router.post("/companies/{company_id}/portal-users", response={201: list[PortalUserOut]})
-@policy.permission(access.MANAGE)
+@policy.permission(access.MANAGE, feature="portal")
 def invite_portal_user(
     request: HttpRequest, company_id: uuid.UUID, payload: PortalInviteIn
 ) -> Status[list[PortalUserOut]]:

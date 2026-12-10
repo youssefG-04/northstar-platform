@@ -150,20 +150,20 @@ def _turn(view: assistant.TurnView) -> AiTurnOut:
 
 
 @router.get("/ai/status", response=AiStatusOut)
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def ai_status(request: HttpRequest) -> Any:
     """Whether the assistant can answer now: off, ready, or at this month's cap."""
     return asdict(assistant.status())
 
 
 @router.get("/ai/settings", response=AiSettingsOut)
-@policy.permission(SETTINGS)
+@policy.permission(SETTINGS, feature="ai")
 def ai_settings(request: HttpRequest) -> Any:
     return asdict(assistant.settings_view())
 
 
 @router.put("/ai/settings", response=AiSettingsOut)
-@policy.permission(SETTINGS)
+@policy.permission(SETTINGS, feature="ai")
 def save_ai_settings(request: HttpRequest, payload: AiSettingsIn) -> Any:
     """Turning it on, or moving it to another provider, needs the Owner and the disclosure accepted."""
     view = assistant.save_settings(policy.current_actor(request), **payload.model_dump())
@@ -171,19 +171,19 @@ def save_ai_settings(request: HttpRequest, payload: AiSettingsIn) -> Any:
 
 
 @router.get("/ai/usage", response=list[AiUsageMonthOut])
-@policy.permission(SETTINGS)
+@policy.permission(SETTINGS, feature="ai")
 def ai_usage(request: HttpRequest) -> Any:
     return [asdict(m) for m in assistant.usage()]
 
 
 @router.get("/ai/conversations", response=list[AiConversationRowOut])
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def list_conversations(request: HttpRequest) -> Any:
     return [asdict(c) for c in assistant.conversations(policy.current_actor(request))]
 
 
 @router.post("/ai/conversations", response={201: AiTurnOut})
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def start_conversation(request: HttpRequest, payload: AiQuestionIn) -> Status[AiTurnOut]:
     """A new conversation with its first question, answered."""
     view = assistant.ask(policy.current_actor(request), **payload.model_dump())
@@ -191,27 +191,27 @@ def start_conversation(request: HttpRequest, payload: AiQuestionIn) -> Status[Ai
 
 
 @router.get("/ai/conversations/{conversation_id}", response=AiConversationOut)
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def get_conversation(request: HttpRequest, conversation_id: uuid.UUID) -> Any:
     return asdict(assistant.conversation(policy.current_actor(request), conversation_id))
 
 
 @router.post("/ai/conversations/{conversation_id}/messages", response={201: AiTurnOut})
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def ask_again(request: HttpRequest, conversation_id: uuid.UUID, payload: AiQuestionIn) -> Status[AiTurnOut]:
     view = assistant.ask(policy.current_actor(request), conversation_id=conversation_id, **payload.model_dump())
     return Status(201, _turn(view))
 
 
 @router.delete("/ai/conversations/{conversation_id}", response={204: None})
-@policy.permission(USE)
+@policy.permission(USE)  # forgetting one's conversation stays possible when AI leaves the plan
 def forget_conversation(request: HttpRequest, conversation_id: uuid.UUID) -> Status[None]:
     assistant.forget(policy.current_actor(request), conversation_id)
     return Status(204, None)
 
 
 @router.post("/ai/proposals/{proposal_id}/confirm", response=AiProposalOut)
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def confirm_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
     """Make a change the assistant prepared: only the person it was prepared for, within 24 hours, with their rights.
     A refusal (the record changed, the person may no longer do it) is returned on the proposal as failed."""
@@ -219,7 +219,7 @@ def confirm_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
 
 
 @router.post("/ai/proposals/{proposal_id}/dismiss", response=AiProposalOut)
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def dismiss_proposal(request: HttpRequest, proposal_id: uuid.UUID) -> Any:
     return asdict(assistant.dismiss(policy.current_actor(request), proposal_id))
 
@@ -238,7 +238,7 @@ class AiReceiptOut(Schema):
 
 
 @router.post("/ai/receipts/read", response=AiReceiptOut)
-@policy.permission(USE)
+@policy.permission(USE, feature="ai")
 def read_receipt(request: HttpRequest, payload: AiReceiptIn) -> Any:
     """Read one's own receipt into suggested expense fields (S1.11 part 3). Nothing is saved: the form is filled and
     the person checks it. `read_by` is "none" when nothing could be read."""

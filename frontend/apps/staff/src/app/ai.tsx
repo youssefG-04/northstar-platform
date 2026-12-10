@@ -39,10 +39,10 @@ export const useAiPanel = (): Panel => useContext(PanelContext);
 
 /** Holds the panel's open state for the whole shell, so any page (the home's "Ask AI") can open it. */
 export function AiPanelProvider({ children }: { children: ReactNode }) {
-  const { can } = useAuth();
+  const { can, has } = useAuth();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const available = can(USE);
+  const available = can(USE) && has('ai'); // the plan may leave AI out (FR-TEN-03)
   const value = useMemo<Panel>(
     () => ({
       available,

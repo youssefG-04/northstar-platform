@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12** Tenant lifecycle and onboarding (FR-TEN-03..05, FR-IAM-06, FR-MIG-01): planning its parts |
-| Last pushed commit | S1.11 part 4, built-in automations (full gate passed: backend 1,151, 64 import contracts, e2e 417 on macOS and 417 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 2**: the organization's export (FR-TEN-05, N-20) |
+| Last pushed commit | S1.12 part 1, subscription and entitlements (full gate passed: backend 1,160, 67 import contracts, e2e 425 on macOS and 425 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | planned | — | — |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: part 1 (subscription and entitlements) pushed; parts 2 to 5 to come | part 1 (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -229,6 +229,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - A new `automations` context reads other contexts through five new public functions; five new import contracts (64 in all). The unused commercial renewal event became `renewals_due`.
 - The user confirmed all S1.11 decisions (1 to 20) on 10 Dec 2026.
 - Gate: backend 1,151 tests and 64 import contracts; 417 browser tests on macOS and 417 on Linux (21 skipped on each), with one browser worker.
+
+## S1.12 part 1: subscription and entitlements (10 Dec 2026)
+
+- S1.12 is planned in five parts (subscription, export, break-glass, onboarding and template packs, the legacy importer); see the [slice report](slices/S1.12.md).
+- One plan in R1, "pilot": AI, the client portal, 25 seats, 50 GB. The operator sets it per organization by hand (`manage.py set_plan`), audited (ADR-0047).
+- Enforced at the API through `kernel/entitlements.py`: features outside the plan give `entitlement.not_in_plan`; invitations, reactivations and uploads past the seats or storage give `entitlement.limit_reached`.
+- `/me` lists the plan's features and screens hide the rest; Settings, Administration shows the plan and its usage.
+- Six decisions were added to the slice report; the user confirmed all six on 10 Dec 2026.
+- Gate: backend 1,160 tests and 67 import contracts; 425 browser tests on macOS and 425 on Linux (21 skipped on each), with one browser worker.
 
 ## How to resume
 

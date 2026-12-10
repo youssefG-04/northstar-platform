@@ -27,6 +27,7 @@ from contexts.people.api import router as people_router
 from contexts.portal.api import client_router as portal_client_router
 from contexts.portal.api import router as portal_router
 from contexts.resourcing.api import router as resourcing_router
+from contexts.subscription.api import router as subscription_router
 from kernel.problems import Problem, problem_response
 
 # Default for every operation: a signed-in session, with CSRF on unsafe methods (API_SPECIFICATION §2).
@@ -96,3 +97,4 @@ api.add_router("/portal", portal_client_router)
 api.add_router("/", analytics_router)
 api.add_router("/", ai_router)
 api.add_router("/", automations_router)
+api.add_router("/", subscription_router)

@@ -21,6 +21,8 @@ export interface AuthApi {
   signOut: () => Promise<void>;
   switchOrganization: (organizationId: string) => Promise<void>;
   can: (permission: string) => boolean;
+  /** Whether the organization's plan includes an optional feature ('ai', 'portal'); the API refuses it otherwise. */
+  has: (feature: string) => boolean;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -88,10 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (permission: string) => state.status === 'signed-in' && (state.me.capabilities[permission]?.length ?? 0) > 0,
     [state],
   );
+  const has = useCallback(
+    (feature: string) => state.status === 'signed-in' && (state.me.features ?? []).includes(feature),
+    [state],
+  );
 
   const value = useMemo<AuthApi>(
-    () => ({ state, refresh: reset, signIn, completeMfa, signOut, switchOrganization, can }),
-    [state, reset, signIn, completeMfa, signOut, switchOrganization, can],
+    () => ({ state, refresh: reset, signIn, completeMfa, signOut, switchOrganization, can, has }),
+    [state, reset, signIn, completeMfa, signOut, switchOrganization, can, has],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

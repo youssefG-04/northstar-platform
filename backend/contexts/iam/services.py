@@ -27,7 +27,7 @@ from django.db.models import F
 
 from contexts.tenancy.models import Organization
 from contexts.tenancy.services import create_organization
-from kernel import audit, clock, outbox
+from kernel import audit, clock, entitlements, outbox
 from kernel.emails import send_templated
 from kernel.problems import Problem
 from kernel.tenancy import as_organization_id, tenant_context
@@ -285,6 +285,9 @@ def set_status(actor: Actor, membership_id: uuid.UUID | str, status: str, *, ste
         _require_step_up_if(True, stepped_up)
     if status != Membership.Status.ACTIVE and "owner" in held and _owner_ids() == [membership.id]:
         raise sod_violation("SOD-9", "The last Owner cannot be suspended.")
+    reactivated = status == Membership.Status.ACTIVE and membership.status != Membership.Status.ACTIVE
+    if reactivated and membership.type != Membership.Type.CLIENT:
+        entitlements.require_room("seats")
     Membership.objects.filter(id=membership.id).update(status=status, authz_version=F("authz_version") + 1)
     audit.record(f"membership.{status}", "membership", membership.id, {}, actor_id=actor.identity_id)
 
@@ -336,6 +339,8 @@ def invite(actor: Actor, email: str, role_keys: list[str], member_type: str) -> 
         if key not in ROLES or ROLES[key].member_type != member_type:
             raise Problem("validation.invalid", errors=[{"field": "roles", "code": "role.member_type_mismatch"}])
         _check_sod3(actor, _template(key))
+    if member_type != Membership.Type.CLIENT:
+        entitlements.require_room("seats")  # an open invitation holds a seat (FR-TEN-03)
     secret = secrets.token_bytes(32)
     invitation = Invitation.objects.create(
         email=email.strip().lower(),

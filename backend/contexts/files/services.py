@@ -13,7 +13,7 @@ from django.conf import settings
 from django.db import transaction
 
 from contexts.iam.policy import Actor
-from kernel import audit, clock, outbox
+from kernel import audit, clock, entitlements, outbox
 from kernel.ids import uuid7
 from kernel.problems import Problem
 
@@ -50,9 +50,10 @@ def create_intent(actor: Actor, name: str, content_type: str, size: int, context
     problem = check_declared(name, content_type)
     if problem:
         raise Problem("validation.invalid", errors=[{"field": "name", "code": problem}])
-    max_bytes = int(settings.NS_FILE_MAX_BYTES)  # per-plan limits arrive with entitlements
+    max_bytes = int(settings.NS_FILE_MAX_BYTES)
     if not 0 < size <= max_bytes:
         raise Problem("validation.invalid", errors=[{"field": "size", "code": "files.too_large"}])
+    entitlements.require_room("storage", size)  # the plan's storage (FR-TEN-03)
     file_id = uuid7()
     file = File(
         id=file_id,
@@ -176,3 +177,11 @@ def described(ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
     """Names and types of files."""
     rows = File.objects.filter(id__in=list(ids)).values_list("id", "original_name", "detected_type")
     return {i: (name, kind) for i, name, kind in rows}
+
+
+def stored_bytes() -> int:
+    """Bytes of the organization's files kept (FR-TEN-03 storage), uploads waiting included at their declared size."""
+    from django.db.models import Sum
+    from django.db.models.functions import Coalesce
+
+    return int(File.objects.aggregate(n=Sum(Coalesce("size_bytes", "max_bytes")))["n"] or 0)

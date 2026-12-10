@@ -9180,6 +9180,13 @@
             "title": "Capabilities",
             "type": "object"
           },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
           "identity": {
             "$ref": "#/components/schemas/IdentityOut"
           },
@@ -14105,6 +14112,58 @@
           }
         },
         "title": "SubmitVersionIn",
+        "type": "object"
+      },
+      "SubscriptionOut": {
+        "properties": {
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "features": {
+            "items": {
+              "enum": ["ai", "portal"],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "seats": {
+            "title": "Seats",
+            "type": "integer"
+          },
+          "seats_used": {
+            "title": "Seats Used",
+            "type": "integer"
+          },
+          "status": {
+            "enum": ["trial", "active"],
+            "title": "Status",
+            "type": "string"
+          },
+          "storage_bytes": {
+            "title": "Storage Bytes",
+            "type": "integer"
+          },
+          "storage_used": {
+            "title": "Storage Used",
+            "type": "integer"
+          }
+        },
+        "required": ["plan", "status", "ends_on", "features", "seats", "seats_used", "storage_bytes", "storage_used"],
+        "title": "SubscriptionOut",
         "type": "object"
       },
       "TargetIn": {
@@ -28781,6 +28840,31 @@
         ],
         "summary": "Bind Organization",
         "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/subscription": {
+      "get": {
+        "operationId": "contexts_subscription_api_routes_subscription",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Subscription",
+        "tags": ["subscription"]
       }
     },
     "/api/v1/tasks": {

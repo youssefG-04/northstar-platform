@@ -619,6 +619,33 @@ forbidden_modules = [
 ]
 allow_indirect_imports = true
 
+# S1.12 part 1: the subscription (plans, seats, storage, features). Other contexts ask the kernel
+# (kernel/entitlements.py); only the composition root imports this context.
+[[tool.importlinter.contracts]]
+name = "Subscription layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.subscription.api", "contexts.subscription.application", "contexts.subscription.infrastructure",
+    "contexts.subscription.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Subscription domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.subscription.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.subscription.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "No context depends on the subscription; they ask the kernel"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
+    "contexts.ai", "contexts.automations",
+]
+forbidden_modules = ["contexts.subscription"]
+
 [[tool.importlinter.contracts]]
 name = "No context depends on automations"
 type = "forbidden"

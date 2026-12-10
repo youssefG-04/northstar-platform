@@ -859,6 +859,7 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("POST", "/api/v1/ai/proposals/{proposal_id}/dismiss"): Case(params=_ai_proposal, control=False),
     ("POST", "/api/v1/ai/receipts/read"): Case(body=lambda w: {"file_id": str(w.file_id)}, control=False),
     ("GET", "/api/v1/automations"): Case(),
+    ("GET", "/api/v1/subscription"): Case(),
     ("PUT", "/api/v1/automations/{key}"): Case(
         params=lambda w: {"key": "stale_deals"}, body=lambda w: {"enabled": True}
     ),
