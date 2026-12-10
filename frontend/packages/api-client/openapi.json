@@ -1,6 +1,25 @@
 {
   "components": {
     "schemas": {
+      "ActivationOut": {
+        "properties": {
+          "agreement_invoice": {
+            "title": "Agreement Invoice",
+            "type": "boolean"
+          },
+          "approved_week": {
+            "title": "Approved Week",
+            "type": "boolean"
+          },
+          "client_approval": {
+            "title": "Client Approval",
+            "type": "boolean"
+          }
+        },
+        "required": ["approved_week", "agreement_invoice", "client_approval"],
+        "title": "ActivationOut",
+        "type": "object"
+      },
       "ActivityIn": {
         "properties": {
           "company_id": {
@@ -4564,6 +4583,42 @@
         },
         "required": ["id", "job_role_id", "currency", "cost_minor", "valid_from"],
         "title": "CostRateOut",
+        "type": "object"
+      },
+      "Created": {
+        "properties": {
+          "deliverable_types": {
+            "default": 0,
+            "title": "Deliverable Types",
+            "type": "integer"
+          },
+          "job_roles": {
+            "default": 0,
+            "title": "Job Roles",
+            "type": "integer"
+          },
+          "positions": {
+            "default": 0,
+            "title": "Positions",
+            "type": "integer"
+          },
+          "services": {
+            "default": 0,
+            "title": "Services",
+            "type": "integer"
+          },
+          "skills": {
+            "default": 0,
+            "title": "Skills",
+            "type": "integer"
+          },
+          "templates": {
+            "default": 0,
+            "title": "Templates",
+            "type": "integer"
+          }
+        },
+        "title": "Created",
         "type": "object"
       },
       "CreditLineIn": {
@@ -9273,6 +9328,18 @@
         "title": "LocaleIn",
         "type": "object"
       },
+      "MarkIn": {
+        "properties": {
+          "mark": {
+            "enum": ["done", "skipped", "open"],
+            "title": "Mark",
+            "type": "string"
+          }
+        },
+        "required": ["mark"],
+        "title": "MarkIn",
+        "type": "object"
+      },
       "MeOut": {
         "properties": {
           "capabilities": {
@@ -9625,6 +9692,21 @@
         "title": "NamePatch",
         "type": "object"
       },
+      "Named": {
+        "properties": {
+          "ar": {
+            "title": "Ar",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "required": ["en", "ar"],
+        "title": "Named",
+        "type": "object"
+      },
       "NotificationOut": {
         "properties": {
           "created_at": {
@@ -9686,6 +9768,74 @@
         },
         "required": ["items", "next_cursor", "unread"],
         "title": "NotificationPage",
+        "type": "object"
+      },
+      "OnboardingOut": {
+        "properties": {
+          "activation": {
+            "$ref": "#/components/schemas/ActivationOut"
+          },
+          "created": {
+            "$ref": "#/components/schemas/Created"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "enum": ["social", "creative", "full"],
+                "type": "string"
+              },
+              {
+                "const": "",
+                "type": "string"
+              }
+            ],
+            "title": "Pack"
+          },
+          "pack_applied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Applied At"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/PackOut"
+            },
+            "title": "Packs",
+            "type": "array"
+          },
+          "steps": {
+            "additionalProperties": {
+              "enum": ["done", "skipped", "open"],
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": ["entity", "pack", "import", "invites", "integrations"]
+            },
+            "title": "Steps",
+            "type": "object"
+          }
+        },
+        "required": ["steps", "pack", "pack_applied_at", "created", "finished_at", "activation", "packs"],
+        "title": "OnboardingOut",
         "type": "object"
       },
       "OpportunityIn": {
@@ -10172,6 +10322,81 @@
         },
         "required": ["name"],
         "title": "OrganizationIn",
+        "type": "object"
+      },
+      "PackIn": {
+        "properties": {
+          "pack": {
+            "enum": ["social", "creative", "full"],
+            "title": "Pack",
+            "type": "string"
+          }
+        },
+        "required": ["pack"],
+        "title": "PackIn",
+        "type": "object"
+      },
+      "PackOut": {
+        "properties": {
+          "deliverable_types": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "title": "Deliverable Types",
+            "type": "array"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "key": {
+            "enum": ["social", "creative", "full"],
+            "title": "Key",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "templates": {
+            "title": "Templates",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name_en",
+          "name_ar",
+          "description_en",
+          "description_ar",
+          "services",
+          "roles",
+          "deliverable_types",
+          "templates"
+        ],
+        "title": "PackOut",
         "type": "object"
       },
       "PaidPartOut": {
@@ -25015,6 +25240,137 @@
         ],
         "summary": "Mark Read",
         "tags": ["notifications"]
+      }
+    },
+    "/api/v1/onboarding": {
+      "get": {
+        "operationId": "contexts_onboarding_api_routes_get_onboarding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Onboarding",
+        "tags": ["onboarding"]
+      }
+    },
+    "/api/v1/onboarding/finish": {
+      "post": {
+        "operationId": "contexts_onboarding_api_routes_finish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Finish",
+        "tags": ["onboarding"]
+      }
+    },
+    "/api/v1/onboarding/pack": {
+      "post": {
+        "operationId": "contexts_onboarding_api_routes_apply_pack",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Apply Pack",
+        "tags": ["onboarding"]
+      }
+    },
+    "/api/v1/onboarding/steps/{step}": {
+      "put": {
+        "operationId": "contexts_onboarding_api_routes_mark_step",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "step",
+            "required": true,
+            "schema": {
+              "enum": ["entity", "pack", "import", "invites", "integrations"],
+              "title": "Step",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Mark Step",
+        "tags": ["onboarding"]
       }
     },
     "/api/v1/opportunities": {

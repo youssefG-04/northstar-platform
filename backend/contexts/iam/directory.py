@@ -123,3 +123,9 @@ def people() -> list[Person]:
         "id", "identity_id", "identity__name", "identity__email", "identity__locale", "type", "status"
     )
     return [Person(*row) for row in rows]
+
+
+def anyone_invited() -> bool:
+    """The onboarding wizard (S-02): someone besides the first Owner was invited or works here."""
+    staff = Membership.objects.filter(type__in=(Membership.Type.STAFF, Membership.Type.CONTRACTOR)).count()
+    return staff > 1 or Invitation.objects.exclude(member_type=Membership.Type.CLIENT).exists()

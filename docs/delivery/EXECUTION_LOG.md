@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 4**: the onboarding wizard (S-02) and template packs (workflow 2.5) |
-| Last pushed commit | S1.12 part 3, break-glass support access (full gate passed: backend 1,186, 71 import contracts, e2e 429 on macOS and 429 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 5**: the legacy importer (FR-MIG-01, N-24) with its reconciliation report |
+| Last pushed commit | S1.12 part 4, the onboarding wizard and template packs (full gate passed: backend 1,200, 75 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export) and 3 (break-glass support access) pushed; parts 4 and 5 to come | `9fd8e12`, `ce1a531`, part 3 (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access) and 4 (the onboarding wizard and template packs) pushed; part 5 to come | `9fd8e12`, `ce1a531`, `60bec19`, part 4 (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -256,6 +256,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Revoking or the end time stops the next request at once; a daily job closes the membership. Every step is audited.
 - Six decisions were added to the slice report; the user confirmed all six on 10 Dec 2026.
 - Gate: backend 1,186 tests and 71 import contracts; 429 browser tests on macOS and 429 on Linux (21 skipped on each), with one browser worker. Before the gate, axe caught a button whose accessible name did not contain its visible words; it was fixed.
+
+## S1.12 part 4: the onboarding wizard and template packs (10 Dec 2026)
+
+- `/onboarding` (S-02), for Owners and Agency Admins: legal entity, template pack, import clients, invite your team, integrations, then a review with the activation checklist (ADR-0050). Each step can be skipped; the legal entity, the pack and the invitations are found done from records. Finishing needs every step done or skipped.
+- Three template packs from the legacy catalogue (social and performance, creative and production, full-service), previewed and applied once. A pack copies skills, positions, job roles, deliverable types with brief fields, services with effort per role and a project template per service, through each context's own use cases, reusing records with the same name. No prices or KPIs are copied.
+- Creating an organization opens the wizard; the home page shows a setup card until setup is finished.
+- A new `onboarding` context; four new import contracts (75 in all).
+- Eight decisions (20 to 27) were added to the slice report; the user confirmed all eight on 10 Dec 2026.
+- Gate: backend 1,200 tests and 75 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker. The only screenshots added are the wizard's 32 new baselines; no existing screenshot changed.
 
 ## How to resume
 

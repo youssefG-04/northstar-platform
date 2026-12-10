@@ -2,7 +2,7 @@
  * Signs each test person in once through the real API (password, and a TOTP code where the role needs one), binds their
  * organization and saves the session. The Owner reads Nile Creative, which is behind the visual baselines; everyone else
  * works in Delta Studio, where tests change data. Lotus Agency is the client portal's (its own agency, so the portal
- * changes no other screenshots).
+ * changes no other screenshots). Papyrus Studio and Scarab Media were just created: the setup wizard's.
  */
 import { request, type FullConfig } from '@playwright/test';
 
@@ -15,8 +15,10 @@ import {
   HR_STATE,
   LOTUS_STATE,
   OWNER_STATE,
+  PAPYRUS_STATE,
   PM_STATE,
   SALES_STATE,
+  SCARAB_STATE,
   seed,
 } from './seed';
 import { totp } from './totp';
@@ -63,4 +65,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   // Lotus Agency and its client's portal user (the portal shares the site's cookies: same host, another port)
   await signIn(data.lotus, data.lotus.organization, LOTUS_STATE);
   await signIn({ email: data.clients.sun }, data.lotus.organization, CLIENT_STATE);
+  // two organizations just created, for the setup wizard
+  await signIn(data.papyrus, data.papyrus.organization, PAPYRUS_STATE);
+  await signIn(data.scarab, data.scarab.organization, SCARAB_STATE);
 }

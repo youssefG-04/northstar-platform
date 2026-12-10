@@ -877,6 +877,14 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("POST", "/api/v1/organization/exports/{export_id}/download"): Case(
         params=lambda w: {"export_id": str(uuid.uuid4())}, cross_tenant_status=404, control=False
     ),
+    # the onboarding wizard (S1.12 part 4): a pack is applied once per organization, so after the first allowed caller
+    # applied it to its own world, later calls are refused; finishing is refused while steps are open
+    ("GET", "/api/v1/onboarding"): Case(),
+    ("POST", "/api/v1/onboarding/pack"): Case(body=lambda w: {"pack": "social"}, control=False),
+    ("PUT", "/api/v1/onboarding/steps/{step}"): Case(
+        params=lambda w: {"step": "import"}, body=lambda w: {"mark": "skipped"}
+    ),
+    ("POST", "/api/v1/onboarding/finish"): Case(control=False),
     ("PUT", "/api/v1/automations/{key}"): Case(
         params=lambda w: {"key": "stale_deals"}, body=lambda w: {"enabled": True}
     ),

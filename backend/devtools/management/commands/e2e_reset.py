@@ -37,6 +37,8 @@ HR_TOTP_SECRET = "NBZCA3LBNZQWOZLSEBSTEZJAN5XGY6JB"  # noqa: S105  # gitleaks:al
 FINANCE_TOTP_SECRET = "MFXGI33ON5XGKIDJNZ2WOZLTEBSTEZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta finance)
 LOTUS_TOTP_SECRET = "KRSXG5DTN5WGSZDJORSWY3DPEB2G6ZLM"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Lotus Agency owner)
 ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta Studio admin)
+PAPYRUS_TOTP_SECRET = "OBQXA6LSOVZS243UOVSGS3ZNN53W4ZLS"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Papyrus Studio owner)
+SCARAB_TOTP_SECRET = "ONRWC4TBMIWW2ZLENFQS233XNZSXEIJB"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Scarab Media owner)
 
 
 def identity(email: str) -> Identity:
@@ -792,6 +794,19 @@ def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
         _agreement(actor, client.id, "Cedar launch", "fixed", terms, 1_140_000)
 
 
+def finished_onboarding(*organization_ids: Any) -> None:
+    """Organizations seeded with their catalogue were set up by hand: their setup wizard is finished, so the home
+    page's setup card stays off their screenshots."""
+    from contexts.onboarding.models import Onboarding
+    from kernel import clock
+
+    for organization_id in organization_ids:
+        with tenant_context(organization_id):
+            Onboarding.objects.create(
+                marks=dict.fromkeys(("import", "integrations"), "skipped"), finished_at=clock.now()
+            )
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e or demo database (development only)."
 
@@ -886,6 +901,16 @@ class Command(BaseCommand):
 
             support.request(operator.email, "Lotus's invoice PDFs have failed to render since Monday.", 24)
 
+        finished_onboarding(nile.id, delta.id, lotus.id)
+        # Two organizations just created, each by its own Owner (onboarding.spec.ts): Papyrus Studio is only looked at
+        # (the wizard's screenshots); Scarab Media goes through the wizard, applying a pack and finishing.
+        papyrus_owner = identity("papyrus@e2e.test")
+        TOTP.activate(papyrus_owner, PAPYRUS_TOTP_SECRET)
+        papyrus, _ = bootstrap_organization("Papyrus Studio", papyrus_owner)
+        scarab_owner = identity("scarab@e2e.test")
+        TOTP.activate(scarab_owner, SCARAB_TOTP_SECRET)
+        scarab, _ = bootstrap_organization("Scarab Media", scarab_owner)
+
         seed = {
             "password": PASSWORD,
             "owner": {"email": "owner@e2e.test", "totp_secret": TOTP_SECRET, "recovery_codes": recovery},
@@ -904,6 +929,12 @@ class Command(BaseCommand):
             "lotus": {"email": "lotus@e2e.test", "totp_secret": LOTUS_TOTP_SECRET, "organization": str(lotus.id)},
             "clients": {"sun": "client@e2e.test", "oasis": "oasis@e2e.test"},
             "portal": portal,
+            "papyrus": {
+                "email": "papyrus@e2e.test",
+                "totp_secret": PAPYRUS_TOTP_SECRET,
+                "organization": str(papyrus.id),
+            },
+            "scarab": {"email": "scarab@e2e.test", "totp_secret": SCARAB_TOTP_SECRET, "organization": str(scarab.id)},
         }
         out = Path(options["out"])
         out.parent.mkdir(parents=True, exist_ok=True)

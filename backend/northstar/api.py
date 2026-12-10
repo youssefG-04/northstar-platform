@@ -23,6 +23,7 @@ from contexts.iam.api import router as iam_router
 from contexts.iam.policy import public
 from contexts.lifecycle.api import router as lifecycle_router
 from contexts.notifications.api import router as notifications_router
+from contexts.onboarding.api import router as onboarding_router
 from contexts.org.api import router as org_router
 from contexts.people.api import router as people_router
 from contexts.portal.api import client_router as portal_client_router
@@ -100,3 +101,4 @@ api.add_router("/", ai_router)
 api.add_router("/", automations_router)
 api.add_router("/", subscription_router)
 api.add_router("/", lifecycle_router)
+api.add_router("/", onboarding_router)

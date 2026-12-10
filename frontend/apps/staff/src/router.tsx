@@ -297,6 +297,11 @@ const adminSettings = createRoute({
   path: '/settings/admin',
   component: lazyRouteComponent(() => import('./pages/settings/admin'), 'AdminSettingsPage'),
 });
+const onboarding = createRoute({
+  getParentRoute: () => app,
+  path: '/onboarding',
+  component: lazyRouteComponent(() => import('./pages/onboarding/index'), 'OnboardingPage'),
+});
 const projects = createRoute({
   getParentRoute: () => app,
   path: '/projects',
@@ -387,6 +392,7 @@ const routeTree = root.addChildren([
     aiSettings,
     automationsSettings,
     adminSettings,
+    onboarding,
     salesSettings,
     structureSettings,
     peopleSettings,

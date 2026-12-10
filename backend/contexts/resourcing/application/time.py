@@ -657,3 +657,8 @@ def stop_timer(actor: Actor, *, discard: bool = False, day: date | None = None) 
         now = clock.now()
         return log_time(actor, task_id=task_id, day=day or now.date(), minutes=elapsed_minutes(started, now), add=True,
                         own=True)  # fmt: skip
+
+
+def any_week_approved() -> bool:
+    """The onboarding activation checklist (workflow 2.5): a first timesheet week approved."""
+    return Timesheet.objects.filter(status="approved").exists()

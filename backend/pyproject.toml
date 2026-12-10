@@ -686,6 +686,48 @@ source_modules = [
 ]
 forbidden_modules = ["contexts.lifecycle"]
 
+# S1.12 part 4: onboarding and template packs. Downstream of the catalogue, people, delivery, finance, resourcing
+# and billing, which it reaches through their application layers; only the composition root imports it.
+[[tool.importlinter.contracts]]
+name = "Onboarding layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.onboarding.api", "contexts.onboarding.application", "contexts.onboarding.infrastructure",
+    "contexts.onboarding.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Onboarding domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.onboarding.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.onboarding.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Onboarding reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.onboarding"]
+forbidden_modules = [
+    "contexts.commercial.infrastructure", "contexts.commercial.models", "contexts.commercial.api",
+    "contexts.people.infrastructure", "contexts.people.models", "contexts.people.api",
+    "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api",
+    "contexts.finance.infrastructure", "contexts.finance.models", "contexts.finance.api",
+    "contexts.resourcing.infrastructure", "contexts.resourcing.models", "contexts.resourcing.api",
+    "contexts.billing.infrastructure", "contexts.billing.models", "contexts.billing.api",
+    "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No context depends on onboarding"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
+    "contexts.ai", "contexts.automations", "contexts.subscription", "contexts.lifecycle",
+]
+forbidden_modules = ["contexts.onboarding"]
+
 [[tool.importlinter.contracts]]
 name = "No context depends on automations"
 type = "forbidden"

@@ -20,7 +20,7 @@ export function OrganizationsPage() {
   const submit = form.handleSubmit(async ({ name }) => {
     await api.POST('/api/v1/organizations', { body: { name } });
     await refresh();
-    await navigate({ to: '/' });
+    await navigate({ to: '/onboarding' }); // a new organization starts with the setup wizard (S-02, journey J1)
   });
   return (
     <div className="flex flex-col gap-8">

@@ -290,3 +290,8 @@ def _tell(event: str, r: ClientReview, actor: Actor) -> None:
         "recipients": sorted({str(r.requested_by_id), str(r.deliverable.contributor_id)}), "status": r.status,
         "title": r.deliverable.title, "deliverable_id": str(r.deliverable_id),
     })  # fmt: skip
+
+
+def any_client_approval() -> bool:
+    """The onboarding activation checklist (workflow 2.5): a first deliverable approved by the client in the portal."""
+    return ClientReview.objects.filter(status="approved").exists()

@@ -11,6 +11,7 @@ import { useI18n, type MessageKey } from '@northstar/i18n';
 import {
   AllowanceMeter,
   BarChart,
+  Button,
   EmptyState,
   ErrorState,
   Icon,
@@ -819,6 +820,35 @@ function Greeting() {
   );
 }
 
+/** While the organization's setup is unfinished, whoever manages its settings is shown the way back to it (S-02). */
+function SetupCard() {
+  const { t, number } = useI18n();
+  const { can } = useAuth();
+  const allowed = can('org.settings:manage');
+  const query = $api.useQuery('get', '/api/v1/onboarding', {}, { enabled: allowed });
+  if (!allowed || !query.data || query.data.finished_at) return null;
+  const steps = Object.values(query.data.steps);
+  const done = steps.filter((s) => s !== 'open').length;
+  return (
+    <section
+      aria-labelledby="home-setup"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface p-4"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="home-setup" className="text-heading-sm font-semibold">
+          {t('home.setup.title')}
+        </h2>
+        <p className="text-ink-secondary">
+          {t('home.setup.progress', { done: number(done), total: number(steps.length) })}
+        </p>
+      </div>
+      <Button asChild variant="primary">
+        <Link to="/onboarding">{t('home.setup.continue')}</Link>
+      </Button>
+    </section>
+  );
+}
+
 export function RoleHomePage() {
   const { t, date } = useI18n();
   const navigate = useNavigate();
@@ -857,6 +887,7 @@ export function RoleHomePage() {
         </div>
         <AskAiButton compact={false} />
       </div>
+      <SetupCard />
       {home.views.length > 1 ? (
         <nav aria-label={t('home.views')} className="-mt-2 flex flex-wrap gap-2 border-b border-line">
           {home.views.map((v) => (

@@ -2810,6 +2810,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Onboarding */
+        get: operations["contexts_onboarding_api_routes_get_onboarding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish */
+        post: operations["contexts_onboarding_api_routes_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Pack */
+        post: operations["contexts_onboarding_api_routes_apply_pack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/steps/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark Step */
+        put: operations["contexts_onboarding_api_routes_mark_step"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/opportunities": {
         parameters: {
             query?: never;
@@ -4637,6 +4705,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivationOut */
+        ActivationOut: {
+            /** Agreement Invoice */
+            agreement_invoice: boolean;
+            /** Approved Week */
+            approved_week: boolean;
+            /** Client Approval */
+            client_approval: boolean;
+        };
         /** ActivityIn */
         ActivityIn: {
             /** Company Id */
@@ -6496,6 +6573,39 @@ export interface components {
              * Format: date
              */
             valid_from: string;
+        };
+        /** Created */
+        Created: {
+            /**
+             * Deliverable Types
+             * @default 0
+             */
+            deliverable_types?: number;
+            /**
+             * Job Roles
+             * @default 0
+             */
+            job_roles?: number;
+            /**
+             * Positions
+             * @default 0
+             */
+            positions?: number;
+            /**
+             * Services
+             * @default 0
+             */
+            services?: number;
+            /**
+             * Skills
+             * @default 0
+             */
+            skills?: number;
+            /**
+             * Templates
+             * @default 0
+             */
+            templates?: number;
         };
         /** CreditLineIn */
         CreditLineIn: {
@@ -8513,6 +8623,14 @@ export interface components {
              */
             locale: "en" | "ar";
         };
+        /** MarkIn */
+        MarkIn: {
+            /**
+             * Mark
+             * @enum {string}
+             */
+            mark: "done" | "skipped" | "open";
+        };
         /** MeOut */
         MeOut: {
             /** Capabilities */
@@ -8675,6 +8793,13 @@ export interface components {
             /** En */
             en?: string | null;
         };
+        /** Named */
+        Named: {
+            /** Ar */
+            ar: string;
+            /** En */
+            en: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -8706,6 +8831,23 @@ export interface components {
             next_cursor: string | null;
             /** Unread */
             unread: number;
+        };
+        /** OnboardingOut */
+        OnboardingOut: {
+            activation: components["schemas"]["ActivationOut"];
+            created: components["schemas"]["Created"];
+            /** Finished At */
+            finished_at: string | null;
+            /** Pack */
+            pack: ("social" | "creative" | "full") | "";
+            /** Pack Applied At */
+            pack_applied_at: string | null;
+            /** Packs */
+            packs: components["schemas"]["PackOut"][];
+            /** Steps */
+            steps: {
+                [key: string]: "done" | "skipped" | "open";
+            };
         };
         /** OpportunityIn */
         OpportunityIn: {
@@ -8875,6 +9017,38 @@ export interface components {
         OrganizationIn: {
             /** Name */
             name: string;
+        };
+        /** PackIn */
+        PackIn: {
+            /**
+             * Pack
+             * @enum {string}
+             */
+            pack: "social" | "creative" | "full";
+        };
+        /** PackOut */
+        PackOut: {
+            /** Deliverable Types */
+            deliverable_types: components["schemas"]["Named"][];
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "social" | "creative" | "full";
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Roles */
+            roles: components["schemas"]["Named"][];
+            /** Services */
+            services: components["schemas"]["Named"][];
+            /** Templates */
+            templates: number;
         };
         /** PaidPartOut */
         PaidPartOut: {
@@ -16185,6 +16359,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    contexts_onboarding_api_routes_get_onboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingOut"];
+                };
+            };
+        };
+    };
+    contexts_onboarding_api_routes_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingOut"];
+                };
+            };
+        };
+    };
+    contexts_onboarding_api_routes_apply_pack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingOut"];
+                };
+            };
+        };
+    };
+    contexts_onboarding_api_routes_mark_step: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step: "entity" | "pack" | "import" | "invites" | "integrations";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingOut"];
+                };
             };
         };
     };

@@ -15,6 +15,8 @@ export const ACCOUNT_STATE = join(AUTH_DIR, 'account.json'); // Nile Creative's 
 export const DESIGNER_STATE = join(AUTH_DIR, 'designer.json'); // Nile Creative's designer, a team member (baselines)
 export const LOTUS_STATE = join(AUTH_DIR, 'lotus.json'); // the owner of Lotus Agency, whose clients use the portal
 export const CLIENT_STATE = join(AUTH_DIR, 'client.json'); // Sun Hotels' portal user (baselines)
+export const PAPYRUS_STATE = join(AUTH_DIR, 'papyrus.json'); // Papyrus Studio's owner: a new organization, only looked at
+export const SCARAB_STATE = join(AUTH_DIR, 'scarab.json'); // Scarab Media's owner: a new organization, set up in tests
 export { PORTAL_PORT };
 export const PORTAL = `http://localhost:${PORTAL_PORT}`;
 
@@ -36,6 +38,8 @@ export interface Seed {
   lotus: { email: string; totp_secret: string; organization: string };
   clients: { sun: string; oasis: string };
   portal: { sun_hotels: string; oasis_water: string; oasis_post: string };
+  papyrus: { email: string; totp_secret: string; organization: string };
+  scarab: { email: string; totp_secret: string; organization: string };
 }
 
 export function seed(): Seed {

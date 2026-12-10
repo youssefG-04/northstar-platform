@@ -587,3 +587,8 @@ def may_decide(actor: Actor, permission: str, invoice_id: uuid.UUID) -> bool:
 
 def version_of(invoice_id: uuid.UUID) -> int | None:
     return Invoice.objects.filter(id=invoice_id).values_list("version", flat=True).first()
+
+
+def any_issued_from_agreement() -> bool:
+    """The onboarding activation checklist (workflow 2.5): a first invoice issued from an agreement."""
+    return Invoice.objects.filter(status="issued", agreement_id__isnull=False).exists()

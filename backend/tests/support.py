@@ -39,6 +39,7 @@ BREACHED_PASSWORD = "Pyramids-breached-1"  # what the fake range API reports as 
 
 # Children first, so composite and organization foreign keys never block cleanup.
 TENANT_TABLES_DELETE_ORDER = (
+    "onboarding_onboarding",
     "lifecycle_export",
     "automations_switch",
     "subscription_subscription",
