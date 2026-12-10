@@ -425,3 +425,28 @@ def past_close(actor: Actor, today: date) -> int:
     return Opportunity.objects.filter(
         scope_filter(actor, PIPELINE_READ, Opportunity), stage__outcome="open", expected_close__lt=today
     ).count()
+
+
+@dataclass(frozen=True)
+class StaleDeal:
+    """An open deal that needs its owner, for the stale-deal automation (FR-AUT-01)."""
+
+    id: uuid.UUID
+    name: str
+    company_id: uuid.UUID
+    owner_id: uuid.UUID
+    expected_close: date | None
+    last_touched: date  # the last change to the deal, or the last activity logged or done on it
+
+
+def stale_deals(today: date, quiet_days: int) -> list[StaleDeal]:
+    """Open deals past their expected close date, or untouched for `quiet_days` or more."""
+    rows = Opportunity.objects.filter(stage__outcome="open").annotate(
+        logged=models.Max("activities__created_at"), done=models.Max("activities__done_at")
+    )
+    out = []
+    for o in rows.order_by("created_at"):
+        touched = max(t for t in (o.updated_at, o.logged, o.done) if t is not None).date()
+        if (o.expected_close and o.expected_close < today) or (today - touched).days >= quiet_days:
+            out.append(StaleDeal(o.id, o.name, o.company_id, o.owner_id, o.expected_close, touched))
+    return out

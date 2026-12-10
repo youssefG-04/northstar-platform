@@ -9,6 +9,7 @@ from ninja.security import SessionAuth
 from contexts.ai.api import router as ai_router
 from contexts.analytics.api import router as analytics_router
 from contexts.approvals.api import router as approvals_router
+from contexts.automations.api import router as automations_router
 from contexts.billing.api import public_router as billing_public_router
 from contexts.billing.api import router as billing_router
 from contexts.commercial.api import public_router as commercial_public_router
@@ -94,3 +95,4 @@ api.add_router("/", portal_router)
 api.add_router("/portal", portal_client_router)
 api.add_router("/", analytics_router)
 api.add_router("/", ai_router)
+api.add_router("/", automations_router)

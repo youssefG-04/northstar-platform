@@ -1,0 +1,5 @@
+{% if reason == "past_close" %}The deal {{ name }} with {{ company_en }} was expected to close on {{ since }}. Give it a new date or record the outcome.{% else %}Nothing has been done on the deal {{ name }} with {{ company_en }} since {{ since }}. Plan the next step.{% endif %}
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

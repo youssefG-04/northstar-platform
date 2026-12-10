@@ -7,12 +7,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from django.db.models import Q, QuerySet
+from django.db.models import Count, Q, QuerySet
 
 from contexts.iam.policy import Actor, scope_filter
 
 from ..domain.rules import OPEN_TASK
-from ..infrastructure.models import ClientReview, Project, ProjectMember, Task
+from ..infrastructure.models import ClientReview, Milestone, Project, ProjectMember, Risk, Task
 from ..policies import PROJECTS_READ, TASKS_READ
 
 RUNNING = ("planning", "active", "on_hold")
@@ -176,3 +176,39 @@ def work_waiting(actor: Actor, today: date) -> WorkWaiting:
         in_review=tasks.filter(status="in_review").count(),
         client_reviews=ClientReview.objects.filter(status="open", deliverable__project__in=projects).count(),
     )
+
+
+@dataclass(frozen=True)
+class ProjectSignals:
+    """What the deadline-risk automation weighs for one project under way (FR-AUT-01): counted facts, no forecast."""
+
+    id: uuid.UUID
+    number: str
+    name: str
+    manager_id: uuid.UUID
+    due_date: date
+    open_tasks: int
+    overdue_tasks: int  # open, past their own due date
+    late_milestones: int  # not done, past their due date
+    high_risks: int  # open risks of high severity
+
+
+def deadline_signals(today: date) -> list[ProjectSignals]:
+    """Projects in planning or under way (on hold is paused on purpose), with what is late in each."""
+    late = Q(tasks__status__in=OPEN_TASK, tasks__due_date__lt=today)
+    rows = Project.objects.filter(status__in=("planning", "active")).annotate(
+        open_n=Count("tasks", filter=Q(tasks__status__in=OPEN_TASK), distinct=True),
+        overdue_n=Count("tasks", filter=late, distinct=True),
+    )
+    milestones = dict(
+        Milestone.objects.filter(done=False, due_date__lt=today).order_by().values_list("project_id")
+        .annotate(n=Count("id"))
+    )  # fmt: skip
+    risks = dict(
+        Risk.objects.filter(closed=False, severity="high").order_by().values_list("project_id").annotate(n=Count("id"))
+    )
+    return [
+        ProjectSignals(p.id, p.number, p.name, p.manager_id, p.due_date, p.open_n, p.overdue_n,
+                       milestones.get(p.id, 0), risks.get(p.id, 0))
+        for p in rows.order_by("number")
+    ]  # fmt: skip

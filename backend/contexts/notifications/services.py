@@ -24,6 +24,11 @@ def notify(
 ) -> int:
     ids = list(dict.fromkeys(str(r) for r in recipients))
     members = list(Membership.objects.select_related("identity").filter(id__in=ids, status=Membership.Status.ACTIVE))
+    told = set(
+        Notification.objects.filter(event_id=event_id, kind=kind, recipient_id__in=[m.id for m in members])
+        .values_list("recipient_id", flat=True)
+    )  # fmt: skip
+    members = [m for m in members if m.id not in told]  # heard already: no second row, no second e-mail
     created = Notification.objects.bulk_create(
         [Notification(recipient=m, kind=kind, params=dict(params), link=link, event_id=event_id) for m in members],
         ignore_conflicts=True,

@@ -575,3 +575,57 @@ source_modules = [
     "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
 ]
 forbidden_modules = ["contexts.ai"]
+
+# S1.11 part 4: the built-in automations, downstream of what they watch; they read other contexts only through their
+# public functions and tell people through notifications (FR-AUT-01).
+[[tool.importlinter.contracts]]
+name = "Automations layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.automations.api", "contexts.automations.application", "contexts.automations.infrastructure",
+    "contexts.automations.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Automations domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.automations.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.automations.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Automations API calls the application layer, never persistence"
+type = "forbidden"
+source_modules = ["contexts.automations.api"]
+forbidden_modules = ["contexts.automations.infrastructure", "contexts.automations.models"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Automations reach other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.automations"]
+forbidden_modules = [
+    "contexts.analytics", "contexts.ai",
+    "contexts.billing.infrastructure", "contexts.billing.models", "contexts.billing.api",
+    "contexts.expenses.infrastructure", "contexts.expenses.models", "contexts.expenses.api",
+    "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api",
+    "contexts.resourcing.infrastructure", "contexts.resourcing.models", "contexts.resourcing.api",
+    "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api", "contexts.commercial.infrastructure",
+    "contexts.commercial.models", "contexts.commercial.api", "contexts.finance.infrastructure",
+    "contexts.finance.models", "contexts.finance.api", "contexts.people.infrastructure", "contexts.people.models",
+    "contexts.people.api", "contexts.org.infrastructure", "contexts.org.models", "contexts.org.api",
+    "contexts.approvals.infrastructure", "contexts.approvals.api", "contexts.portal",
+    "contexts.notifications.models", "contexts.notifications.api",
+    "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No context depends on automations"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
+    "contexts.ai",
+]
+forbidden_modules = ["contexts.automations"]

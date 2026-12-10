@@ -1,0 +1,1 @@
+{% if reason == "past_close" %}تجاوزت موعد إغلاقها{% else %}لا نشاط منذ {{ days }} يومًا{% endif %}: {{ name }}

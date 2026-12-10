@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.11 part 4**: built-in automations (FR-AUT-01) |
-| Last pushed commit | S1.11 part 3, receipt reading (full gate passed: backend 1,134, 59 import contracts, e2e 408 on macOS and 408 on Linux with one browser worker, 20 skipped on each) |
+| Slice in progress | **S1.12** Tenant lifecycle and onboarding (FR-TEN-03..05, FR-IAM-06, FR-MIG-01): planning its parts |
+| Last pushed commit | S1.11 part 4, built-in automations (full gate passed: backend 1,151, 64 import contracts, e2e 417 on macOS and 417 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -50,7 +50,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | CI speed-up (parallel backend tests, `make quick` / `make gate`) | pushed | `471bfc0` | [below](#ci-speed-up-7-dec-2026) |
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
-| S1.11 AI v1 and automations | **in progress**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite) and 3 (receipt reading) pushed; part 4 to come | `7f8a9ee`, `8794fb6`, `1ef132e`, part 3 (this commit) | [S1.11](slices/S1.11.md) |
+| S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | planned | — | — |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
@@ -220,6 +220,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The backend image installs Tesseract with Arabic and English. Built and checked by hand on a rendered receipt. No vision model has read a receipt yet (no live local model, no Claude key).
 - Three decisions to confirm were added to the [slice report](slices/S1.11.md): readings count towards the cap, PDFs are not read in R1, Tesseract also runs for tenants on Claude.
 - Gate: backend 1,134 tests and 59 import contracts; 408 browser tests on macOS and 408 on Linux (20 skipped on each), with one browser worker.
+
+## S1.11 part 4: built-in automations (10 Dec 2026)
+
+- Six automations (ADR-0046), each a daily job per organization: deadline risk to the project manager; last week's missing timesheet to its person; budget and retainer thresholds (moved from notifications so they share the switch); overdue invoices at 1, 15, 30, 60 and 90 days to the issuer and the account manager, finance when neither is here; renewals within the notice period to the agreement's owner and the account manager; deals past their close date or untouched for 14 days to their owner.
+- They only notify, in the app and by e-mail in English or Arabic, and never change a record. Each message has a key; the same key never notifies or e-mails a person twice. Notifications in general now e-mail only people who had not had that notification yet.
+- Settings, Automations: a switch per automation for settings managers, saved at once and audited.
+- A new `automations` context reads other contexts through five new public functions; five new import contracts (64 in all). The unused commercial renewal event became `renewals_due`.
+- The user confirmed all S1.11 decisions (1 to 20) on 10 Dec 2026.
+- Gate: backend 1,151 tests and 64 import contracts; 417 browser tests on macOS and 417 on Linux (21 skipped on each), with one browser worker.
 
 ## How to resume
 

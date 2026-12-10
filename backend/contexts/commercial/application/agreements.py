@@ -507,17 +507,27 @@ def activate(actor: Actor, agreement_id: uuid.UUID, *, lock: int | None) -> Agre
     return get_agreement(actor, a.id)
 
 
-def renewal_reminders(today: date) -> int:
-    """Daily: an event per active agreement whose end is within its notice period (idempotent per end date)."""
-    count = 0
-    for a in Agreement.objects.filter(status="active"):
+@dataclass(frozen=True)
+class RenewalDue:
+    """An active agreement whose end falls within its notice period, for the renewal automation (FR-AUT-01)."""
+
+    id: uuid.UUID
+    number: str
+    name: str
+    company_id: uuid.UUID
+    owner_id: uuid.UUID
+    end_date: date
+    auto_renew: bool
+
+
+def renewals_due(today: date) -> list[RenewalDue]:
+    """Active agreements ending between today and the end of their notice period (ended ones are past reminding)."""
+    due = []
+    for a in Agreement.objects.filter(status="active").order_by("number"):
         v = AgreementVersion.objects.filter(agreement=a, number=a.current_version).first()
         if v and v.end_date and today <= v.end_date <= today + timedelta(days=v.renewal_notice_days):
-            outbox.emit("commercial.agreement_renewal_due",
-                        {"agreement_id": str(a.id), "end_date": v.end_date.isoformat(), "owner_id": str(a.owner_id),
-                         "number": a.number, "auto_renew": v.auto_renew})  # fmt: skip
-            count += 1
-    return count
+            due.append(RenewalDue(a.id, a.number, a.name, a.company_id, a.owner_id, v.end_date, v.auto_renew))
+    return due
 
 
 # change orders (FR-COM-06; workflow 2.2) -------------------------------------------------------------------------

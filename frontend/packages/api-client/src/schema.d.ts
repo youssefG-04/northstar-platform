@@ -492,6 +492,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Automations */
+        get: operations["contexts_automations_api_routes_list_automations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch Automation */
+        put: operations["contexts_automations_api_routes_switch_automation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings": {
         parameters: {
             query?: never;
@@ -5181,6 +5215,25 @@ export interface components {
             rule: string;
             /** Status */
             status: string;
+        };
+        /** AutomationIn */
+        AutomationIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** AutomationOut */
+        AutomationOut: {
+            /** Changed At */
+            changed_at: string;
+            /** Changed By */
+            changed_by: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "deadline_risk" | "timesheet_reminders" | "budget_thresholds" | "overdue_invoices" | "renewal_reminders" | "stale_deals";
         };
         /** BalanceOut */
         BalanceOut: {
@@ -12011,6 +12064,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalOut"];
+                };
+            };
+        };
+    };
+    contexts_automations_api_routes_list_automations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"][];
+                };
+            };
+        };
+    };
+    contexts_automations_api_routes_switch_automation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "deadline_risk" | "timesheet_reminders" | "budget_thresholds" | "overdue_invoices" | "renewal_reminders" | "stale_deals";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
                 };
             };
         };

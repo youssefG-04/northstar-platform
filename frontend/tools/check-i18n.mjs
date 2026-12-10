@@ -7,6 +7,15 @@ import { join } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 // Families built from server values, e.g. t(`members.type.${value}`) or t(`crm.error.${code}`).
 const STAFF_DYNAMIC = [
+  // the automations settings, t(`automations.${key}`) and its .what and .who
+  ...[
+    'deadline_risk',
+    'timesheet_reminders',
+    'budget_thresholds',
+    'overdue_invoices',
+    'renewal_reminders',
+    'stale_deals',
+  ].map((k) => `automations.${k}`),
   'insights.reason.',
   'portalUsers.status.',
   'clientReview.status.',

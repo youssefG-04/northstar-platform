@@ -1,0 +1,5 @@
+Your timesheet for the week starting {{ week }} has not been submitted. Log your time and submit it, so it can be approved and billed.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

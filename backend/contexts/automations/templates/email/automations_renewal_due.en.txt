@@ -1,0 +1,5 @@
+The agreement {{ number }} {{ name }} ends on {{ end_date }}. {% if auto_renew %}It renews automatically unless you act.{% else %}It does not renew automatically: agree the renewal with the client in time.{% endif %}
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

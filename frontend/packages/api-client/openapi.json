@@ -1803,6 +1803,48 @@
         "title": "ApprovalStepOut",
         "type": "object"
       },
+      "AutomationIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": ["enabled"],
+        "title": "AutomationIn",
+        "type": "object"
+      },
+      "AutomationOut": {
+        "properties": {
+          "changed_at": {
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "title": "Changed By",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "deadline_risk",
+              "timesheet_reminders",
+              "budget_thresholds",
+              "overdue_invoices",
+              "renewal_reminders",
+              "stale_deals"
+            ],
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": ["key", "enabled", "changed_by", "changed_at"],
+        "title": "AutomationOut",
+        "type": "object"
+      },
       "BalanceOut": {
         "properties": {
           "available": {
@@ -17585,6 +17627,88 @@
         ],
         "summary": "Decide",
         "tags": ["approvals"]
+      }
+    },
+    "/api/v1/automations": {
+      "get": {
+        "operationId": "contexts_automations_api_routes_list_automations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Automations",
+        "tags": ["automations"]
+      }
+    },
+    "/api/v1/automations/{key}": {
+      "put": {
+        "operationId": "contexts_automations_api_routes_switch_automation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "enum": [
+                "deadline_risk",
+                "timesheet_reminders",
+                "budget_thresholds",
+                "overdue_invoices",
+                "renewal_reminders",
+                "stale_deals"
+              ],
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Switch Automation",
+        "tags": ["automations"]
       }
     },
     "/api/v1/bookings": {

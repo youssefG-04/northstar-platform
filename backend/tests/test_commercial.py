@@ -477,26 +477,20 @@ def test_margin_and_cost_rates_are_visible_only_with_COST(owner: Client, world: 
     assert rep.get("/api/v1/commercial/cost-rates").status_code == 403
 
 
-def test_renewal_reminders_fall_due_within_the_notice_period(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_renewals_fall_due_within_the_notice_period(world: World) -> None:
     from datetime import timedelta
 
     from contexts.commercial.application import agreements
     from contexts.commercial.models import Agreement, AgreementVersion
-    from kernel import outbox
 
-    emitted: list[tuple[str, dict[str, Any]]] = []
-    # The app role may only insert into the outbox (never read it), so the emitted events are captured here.
-    monkeypatch.setattr(outbox, "emit", lambda kind, payload: emitted.append((kind, dict(payload))))
     with tenant_context(world.organization_id):
         Agreement.objects.filter(id=world.agreement_id).update(status="active")
         end = date(2027, 6, 30)
         AgreementVersion.objects.filter(agreement_id=world.agreement_id).update(end_date=end, renewal_notice_days=30)
-        assert agreements.renewal_reminders(end - timedelta(days=31)) == 0  # before the notice period
-        assert agreements.renewal_reminders(end - timedelta(days=30)) == 1  # first day of the notice period
-        assert agreements.renewal_reminders(end) == 1  # still due on the last day
-        assert agreements.renewal_reminders(end + timedelta(days=1)) == 0  # ended: no reminder
+        assert agreements.renewals_due(end - timedelta(days=31)) == []  # before the notice period
+        (due,) = agreements.renewals_due(end - timedelta(days=30))  # first day of the notice period
+        assert (due.id, due.end_date) == (world.agreement_id, end)
+        assert len(agreements.renewals_due(end)) == 1  # still due on the last day
+        assert agreements.renewals_due(end + timedelta(days=1)) == []  # ended: no reminder
         Agreement.objects.filter(id=world.agreement_id).update(status="approved")
-        assert agreements.renewal_reminders(end - timedelta(days=10)) == 0  # only active agreements
-    assert [kind for kind, _ in emitted] == ["commercial.agreement_renewal_due"] * 2
-    assert emitted[0][1]["agreement_id"] == str(world.agreement_id)
-    assert emitted[0][1]["end_date"] == "2027-06-30"
+        assert agreements.renewals_due(end - timedelta(days=10)) == []  # only active agreements

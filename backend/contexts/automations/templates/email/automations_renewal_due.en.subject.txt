@@ -1,0 +1,1 @@
+Agreement {{ number }} ends on {{ end_date }}

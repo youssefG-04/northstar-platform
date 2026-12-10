@@ -1,0 +1,5 @@
+Invoice {{ number }} to {{ company_en }} was due on {{ due_date }}, and {{ currency }} {{ amount }} is still owed ({{ days_late }} days late). Nothing is recorded automatically: follow up with the client.
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

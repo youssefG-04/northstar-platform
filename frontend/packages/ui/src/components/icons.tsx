@@ -54,6 +54,7 @@ import {
   Users,
   X,
   XOctagon,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -113,6 +114,7 @@ export const icons = {
   sun: { component: Sun, mirror: false },
   target: { component: Target, mirror: false },
   trash: { component: Trash2, mirror: false },
+  zap: { component: Zap, mirror: false },
   upload: { component: Upload, mirror: false },
   users: { component: Users, mirror: false },
   xOctagon: { component: XOctagon, mirror: false },

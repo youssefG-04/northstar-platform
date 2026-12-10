@@ -243,3 +243,21 @@ def receivables(actor: Actor) -> list[Receivable]:
     names = crm.company_names([company_id for company_id, _ in keys])
     out = [Receivable(k[0], *names.get(k[0], ("", "")), k[1], owed[k], sum(owed[k]), credit[k]) for k in keys]
     return sorted(out, key=lambda r: (r.company_name_en or r.company_name_ar, r.currency))
+
+
+@dataclass(frozen=True)
+class OverdueInvoice:
+    """An issued invoice still owed after its due date, for the overdue-invoice automation (FR-AUT-01)."""
+
+    id: uuid.UUID
+    number: str
+    company_id: uuid.UUID
+    currency: str
+    owed_minor: int
+    due_date: date
+    issued_by_id: uuid.UUID | None
+
+
+def overdue_invoices(today: date) -> list[OverdueInvoice]:
+    rows = with_owed(Invoice.objects.filter(due_date__lt=today)).filter(owed__gt=0).order_by("due_date", "number")
+    return [OverdueInvoice(i.id, i.number, i.company_id, i.currency, i.owed, i.due_date, i.issued_by_id) for i in rows]
