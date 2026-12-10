@@ -128,6 +128,16 @@ PRIVILEGED_PERMISSIONS = frozenset(
 )
 # SECURITY_ARCHITECTURE §4: MFA is mandatory for privileged roles and for holders of these classes.
 MFA_CLASSES = frozenset({"COMP", "HLTH"})
+# SOD-7: what a Northstar operator with support access may read: the organization's records at organization scope,
+# never a sensitive class (no class is granted), compensation, evaluations, the audit log, the organization's export
+# or the AI assistant (which acts and costs). Nothing that changes data: the session refuses every write
+# (iam/session.py).
+SUPPORT_EXCLUDED = frozenset(
+    {"people.compensation", "people.evaluations", "audit.log", "data.export_org", "ai.assistant"}
+)
+SUPPORT_GRANTS: dict[str, frozenset[str]] = {
+    f"{code}:read": frozenset({"A"}) for code in CAPABILITIES if code not in SUPPORT_EXCLUDED
+}
 
 ROLE_MATRIX: dict[str, dict[str, str]] = {
     "owner": {

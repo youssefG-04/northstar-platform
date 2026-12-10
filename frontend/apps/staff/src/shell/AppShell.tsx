@@ -254,6 +254,24 @@ function AccountMenu({ email }: { email: string }) {
   );
 }
 
+/** SOD-7: a Northstar operator's support session says, on every page, that it is read-only and when it ends. */
+function SupportBanner({ endsAt }: { endsAt: string | null | undefined }) {
+  const { t, date } = useI18n();
+  return (
+    <p
+      role="status"
+      className="mb-4 flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-ink"
+    >
+      <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-warning" />
+      <span>
+        {endsAt
+          ? t('shell.support', { date: date(endsAt, { dateStyle: 'medium', timeStyle: 'short' }) })
+          : t('shell.support.ended')}
+      </span>
+    </p>
+  );
+}
+
 export function AppShell() {
   const { t } = useI18n();
   const { state } = useAuth();
@@ -312,6 +330,7 @@ export function AppShell() {
             </nav>
           </Drawer>
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            {state.me.membership?.type === 'support' ? <SupportBanner endsAt={state.me.support_ends_at} /> : null}
             <Outlet />
           </main>
         </div>

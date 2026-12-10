@@ -32,6 +32,9 @@ class Identity(AbstractBaseUser):
     locale = models.CharField(max_length=5, default="en", choices=[("en", "English"), ("ar", "العربية")])
     is_active = models.BooleanField(default=True)
     date_joined = models.DateTimeField(default=clock.now)
+    # Northstar staff who may be granted support access to an organization (SOD-7). Set with `manage.py
+    # support_operator`; it opens nothing by itself: the organization's Owner approves each access.
+    is_operator = models.BooleanField(default=False)
 
     objects = IdentityManager()
 
@@ -53,6 +56,7 @@ class Membership(TenantModel):
         STAFF = "staff"
         CONTRACTOR = "contractor"
         CLIENT = "client"
+        SUPPORT = "support"  # break-glass (SOD-7): a Northstar operator, read-only, while an approved access lasts
 
     class Status(models.TextChoices):
         ACTIVE = "active"
@@ -181,3 +185,38 @@ class PrivilegedGrantRequest(TenantModel):
 
     def __str__(self) -> str:
         return f"privileged grant {self.id} ({self.status})"
+
+
+class SupportAccess(TenantModel):
+    """Break-glass support access (FR-IAM-06, SOD-7). A Northstar operator asks, with a reason and at most 72 hours;
+    the Owner approves (step-up) or declines; while it lasts the operator holds a read-only support membership and
+    every read is in the organization's audit log. The Owner can revoke it at any time."""
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested"
+        DECLINED = "declined"
+        ACTIVE = "active"
+        REVOKED = "revoked"
+        ENDED = "ended"
+
+    operator = models.ForeignKey(Identity, on_delete=models.PROTECT, related_name="+")
+    reason = models.CharField(max_length=500)
+    hours = models.PositiveSmallIntegerField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
+    requested_at = models.DateTimeField(default=clock.now)
+    decided_by = TenantForeignKey(Membership, null=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    membership = TenantForeignKey(Membership, null=True, related_name="+")
+    closed_by = TenantForeignKey(Membership, null=True, related_name="+")
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar[list[Any]] = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(condition=models.Q(hours__gte=1, hours__lte=72), name="iam_support_access_hours"),
+        ]
+
+    def __str__(self) -> str:
+        return f"support access {self.id} ({self.status})"

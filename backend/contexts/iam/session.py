@@ -11,6 +11,7 @@ identity, so the tenant resolver can trust it; client-supplied organization ids 
 import time
 import uuid
 from collections.abc import Callable
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import logout
@@ -104,6 +105,14 @@ class ActorMiddleware:
             ):
                 logout(request)
                 return problem_response(request, Problem("auth.session_expired"))
+            access = None
+            if membership.type == Membership.Type.SUPPORT:  # break-glass (SOD-7): only while the access lasts
+                from . import support
+
+                access = support.current(membership.id)
+                if access is None:
+                    logout(request)
+                    return problem_response(request, Problem("auth.session_expired"))
             actor = load_actor(membership, mfa_enabled=is_mfa_enabled(request.user))
             request.actor = actor  # type: ignore[attr-defined]
             limit = (
@@ -111,4 +120,18 @@ class ActorMiddleware:
             )
             if request.session.get(IDLE_LIMIT) != limit:
                 request.session[IDLE_LIMIT] = limit
+            if access is not None:
+                return self._support(request, access)
         return self.get_response(request)
+
+    def _support(self, request: HttpRequest, access: Any) -> HttpResponseBase:
+        """Read-only, and every read that returns data goes into the organization's audit log (SOD-7)."""
+        from . import support
+
+        if not support.may_write(request):
+            support.refused_write(access, request)
+            return problem_response(request, Problem("policy.forbidden", "Support access is read-only."))
+        response = self.get_response(request)
+        if response.status_code < 400:  # responses of 400 and above roll the request's transaction back
+            support.record_read(access, request)
+        return response

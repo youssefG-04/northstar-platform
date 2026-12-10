@@ -4,7 +4,8 @@
  *   Plans are set by Northstar during the pilot (R1), so this only reads.
  * - Part 2, the organization's export (FR-TEN-05, N-20): for the Owner only. Preparing and downloading both ask for
  *   the password when the last sign-in is not recent (step-up); the download link lives for minutes.
- * Support access joins the page in a later part.
+ * - Part 3, support access (FR-IAM-06, SOD-7): requests from Northstar support, approved by an Owner (step-up),
+ *   declined or ended at any time, with every page the operator read.
  */
 import { $api, api, type Schemas } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -18,6 +19,7 @@ import { useStepUp } from '../../app/step-up';
 
 type Subscription = Schemas['SubscriptionOut'];
 type Export = Schemas['ExportOut'];
+type Access = Schemas['SupportAccessOut'];
 const GB = 1024 ** 3;
 const EXPORT = 'data.export_org:manage';
 const STATUS = {
@@ -212,6 +214,153 @@ function ExportSection() {
   );
 }
 
+const SUPPORT = 'iam.privileged_grants:manage';
+const ACCESS_STATUS = {
+  requested: 'admin.support.status.requested',
+  declined: 'admin.support.status.declined',
+  revoked: 'admin.support.status.revoked',
+  ended: 'admin.support.status.ended',
+} as const;
+
+function Reads({ id }: { id: string }) {
+  const { t, date } = useI18n();
+  const reads = $api.useQuery('get', '/api/v1/support-access-requests/{access_id}/reads', {
+    params: { path: { access_id: id } },
+  });
+  if (!reads.data) return reads.isError ? <p className="text-danger">{t('state.error.title')}</p> : null;
+  return (
+    <ul className="flex flex-col gap-1 text-sm">
+      {reads.data.map((r, i) => (
+        <li key={i} className="flex flex-wrap gap-x-3">
+          <span className="ns-tabular text-ink-secondary">
+            {date(r.at, { dateStyle: 'short', timeStyle: 'medium' })}
+          </span>
+          <code dir="ltr" className="break-all">
+            {r.path}
+          </code>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AccessRow({ a, onFailure }: { a: Access; onFailure: (message: string) => void }) {
+  const { t, date } = useI18n();
+  const stepUp = useStepUp();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [showReads, setShowReads] = useState(false);
+  const act = async (action: 'approve' | 'revoke') => {
+    setBusy(true);
+    try {
+      const path = { params: { path: { access_id: a.id } } };
+      if (action === 'approve')
+        await stepUp(() => api.POST('/api/v1/support-access-requests/{access_id}/approve', path));
+      else await api.POST('/api/v1/support-access-requests/{access_id}/revoke', path);
+      await queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/support-access-requests'] });
+    } catch (error) {
+      onFailure(problemMessage(error, t('state.error.title')));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const state =
+    a.status === 'active' && a.ends_at
+      ? t('admin.support.status.active', { date: date(a.ends_at, { dateStyle: 'medium', timeStyle: 'short' }) })
+      : t(ACCESS_STATUS[a.status === 'active' ? 'ended' : a.status]);
+  return (
+    <li className="flex flex-col gap-2 border-b border-line py-3 last:border-b-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="font-medium">
+            {a.operator_name} <span className="font-normal text-ink-secondary">({a.operator_email})</span>
+          </span>
+          <span className="text-sm">{t('admin.support.reason', { reason: a.reason })}</span>
+          <span className="text-sm text-ink-secondary">
+            {date(a.requested_at, { dateStyle: 'medium' })}
+            {' · '}
+            {t('admin.support.hours', { count: a.hours })}
+            {' · '}
+            {state}
+          </span>
+          {a.status !== 'requested' && a.status !== 'declined' ? (
+            <span className="text-sm text-ink-secondary">{t('admin.support.reads', { count: a.reads })}</span>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {a.status === 'requested' ? (
+            <>
+              <Button
+                compact
+                variant="primary"
+                busy={busy}
+                onClick={() => void act('approve')}
+                aria-label={t('admin.support.approveLabel', { name: a.operator_name })}
+              >
+                {t('admin.support.approve')}
+              </Button>
+              <Button
+                compact
+                disabled={busy}
+                onClick={() => void act('revoke')}
+                aria-label={t('admin.support.declineLabel', { name: a.operator_name })}
+              >
+                {t('admin.support.decline')}
+              </Button>
+            </>
+          ) : null}
+          {a.status === 'active' ? (
+            <Button
+              compact
+              busy={busy}
+              onClick={() => void act('revoke')}
+              aria-label={t('admin.support.revokeLabel', { name: a.operator_name })}
+            >
+              {t('admin.support.revoke')}
+            </Button>
+          ) : null}
+          {a.reads > 0 ? (
+            <Button compact variant="ghost" aria-expanded={showReads} onClick={() => setShowReads(!showReads)}>
+              {t(showReads ? 'admin.support.hideReads' : 'admin.support.showReads')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {showReads ? <Reads id={a.id} /> : null}
+    </li>
+  );
+}
+
+function SupportSection() {
+  const { t } = useI18n();
+  const [failure, setFailure] = useState<string | null>(null);
+  const list = $api.useQuery('get', '/api/v1/support-access-requests');
+  return (
+    <section aria-labelledby="admin-support" className="flex max-w-3xl flex-col gap-4">
+      <h2 id="admin-support" className="text-heading-sm font-semibold">
+        {t('admin.support')}
+      </h2>
+      <p className="max-w-prose text-ink-secondary">{t('admin.support.help')}</p>
+      <div aria-live="polite">{failure ? <p className="text-danger">{failure}</p> : null}</div>
+      {list.data ? (
+        list.data.length ? (
+          <ul>
+            {list.data.map((a) => (
+              <AccessRow key={a.id} a={a} onFailure={setFailure} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-secondary">{t('admin.support.none')}</p>
+        )
+      ) : list.isError ? (
+        <ErrorState message={t('state.error.title')} onRetry={() => void list.refetch()} />
+      ) : (
+        <LoadingState label={t('admin.support')} />
+      )}
+    </section>
+  );
+}
+
 export function AdminSettingsPage() {
   const { t } = useI18n();
   const { can } = useAuth();
@@ -230,6 +379,7 @@ export function AdminSettingsPage() {
         <LoadingState label={t('admin.title')} />
       )}
       {can(EXPORT) ? <ExportSection /> : null}
+      {can(SUPPORT) ? <SupportSection /> : null}
     </div>
   );
 }

@@ -45,7 +45,8 @@ class Actor:
 
     @property
     def requires_mfa(self) -> bool:
-        return bool(self.roles & PRIVILEGED_ROLES) or bool(self.classes & MFA_CLASSES)
+        support = self.member_type == "support"  # SOD-7: a Northstar operator always signs in with MFA
+        return support or bool(self.roles & PRIVILEGED_ROLES) or bool(self.classes & MFA_CLASSES)
 
     def scopes(self, permission: str) -> frozenset[str]:
         return self.grants.get(permission, frozenset())
@@ -59,6 +60,20 @@ def actor_cache_key(organization_id: uuid.UUID, membership_id: uuid.UUID, authz_
 def load_actor(membership: Any, *, mfa_enabled: bool) -> Actor:
     from .models import MembershipClassGrant, MembershipRole, RoleTemplateGrant
 
+    if membership.type == "support":  # SOD-7: fixed read-only grants, no role, no class
+        from .catalogue import SUPPORT_GRANTS
+
+        return Actor(
+            identity_id=membership.identity_id,
+            membership_id=membership.id,
+            organization_id=membership.organization_id,
+            member_type=membership.type,
+            roles=frozenset(),
+            grants=dict(SUPPORT_GRANTS),
+            classes=frozenset(),
+            authz_version=membership.authz_version,
+            mfa_enabled=mfa_enabled,
+        )
     key = actor_cache_key(membership.organization_id, membership.id, membership.authz_version)
     cached = cache.get(key)
     if cached is None:

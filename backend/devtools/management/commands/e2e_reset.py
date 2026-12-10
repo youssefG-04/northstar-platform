@@ -878,6 +878,13 @@ class Command(BaseCommand):
         portal = seed_portal(lotus.id, lotus_admin)
         client_user(lotus.id, "client@e2e.test", "Salma Hassan", portal["sun_hotels"])
         client_user(lotus.id, "oasis@e2e.test", "Karim Fathy", portal["oasis_water"])
+        operator = identity("support@e2e.test")  # Northstar support asks Lotus for access (SOD-7; admin.spec.ts)
+        operator.name, operator.is_operator = "Mona Adel", True
+        operator.save(update_fields=["name", "is_operator"])
+        with tenant_context(lotus.id):
+            from contexts.iam import support
+
+            support.request(operator.email, "Lotus's invoice PDFs have failed to render since Monday.", 24)
 
         seed = {
             "password": PASSWORD,

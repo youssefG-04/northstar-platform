@@ -9318,6 +9318,18 @@
                 "type": "null"
               }
             ]
+          },
+          "support_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Ends At"
           }
         },
         "required": ["identity", "organization", "membership", "capabilities", "mfa_required"],
@@ -14269,6 +14281,129 @@
         },
         "required": ["plan", "status", "ends_on", "features", "seats", "seats_used", "storage_bytes", "storage_used"],
         "title": "SubscriptionOut",
+        "type": "object"
+      },
+      "SupportAccessOut": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "operator_email": {
+            "title": "Operator Email",
+            "type": "string"
+          },
+          "operator_name": {
+            "title": "Operator Name",
+            "type": "string"
+          },
+          "reads": {
+            "title": "Reads",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "status": {
+            "enum": ["requested", "declined", "active", "revoked", "ended"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "operator_name",
+          "operator_email",
+          "reason",
+          "hours",
+          "status",
+          "requested_at",
+          "decided_at",
+          "starts_at",
+          "ends_at",
+          "closed_at",
+          "reads"
+        ],
+        "title": "SupportAccessOut",
+        "type": "object"
+      },
+      "SupportReadOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": ["at", "method", "path"],
+        "title": "SupportReadOut",
         "type": "object"
       },
       "TargetIn": {
@@ -29060,6 +29195,147 @@
         ],
         "summary": "Subscription",
         "tags": ["subscription"]
+      }
+    },
+    "/api/v1/support-access-requests": {
+      "get": {
+        "operationId": "contexts_iam_api_list_support_access",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupportAccessOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Support Access",
+        "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/support-access-requests/{access_id}/approve": {
+      "post": {
+        "operationId": "contexts_iam_api_approve_support_access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "access_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Access Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportAccessOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Approve Support Access",
+        "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/support-access-requests/{access_id}/reads": {
+      "get": {
+        "operationId": "contexts_iam_api_support_access_reads",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "access_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Access Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupportReadOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Support Access Reads",
+        "tags": ["identity and access"]
+      }
+    },
+    "/api/v1/support-access-requests/{access_id}/revoke": {
+      "post": {
+        "operationId": "contexts_iam_api_revoke_support_access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "access_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Access Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportAccessOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Revoke Support Access",
+        "tags": ["identity and access"]
       }
     },
     "/api/v1/tasks": {

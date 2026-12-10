@@ -7,4 +7,4 @@ class IamConfig(AppConfig):
     verbose_name = "Identity and access"
 
     def ready(self) -> None:
-        from . import signals  # noqa: F401 - connects allauth login handling
+        from . import jobs, signals  # noqa: F401 - allauth login handling; ending support access

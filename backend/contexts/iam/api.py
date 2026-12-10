@@ -1,7 +1,9 @@
 """Identity-and-access API (API_SPECIFICATION §5 "Me / session", "Memberships")."""
 
 import uuid
-from typing import Literal
+from dataclasses import asdict
+from datetime import datetime
+from typing import Any, Literal
 
 from django.db.models import Prefetch, QuerySet
 from django.http import HttpRequest
@@ -12,7 +14,7 @@ from kernel.pagination import DEFAULT_LIMIT, InvalidCursor, keyset_page
 from kernel.problems import Problem
 from kernel.tenancy import tenant_context
 
-from . import policy, services, session
+from . import policy, services, session, support
 from .catalogue import ROLES
 from .models import Identity, Membership, MembershipRole, PrivilegedGrantRequest, RoleTemplate
 
@@ -68,6 +70,8 @@ class MeOut(Schema):
     mfa_required: bool
     # the features of the plan this organization has (FR-TEN-03); screens hide the rest
     features: list[str] = Field(default_factory=list)
+    # a support session (SOD-7): when its read-only access ends
+    support_ends_at: datetime | None = None
 
 
 class OrganizationChoice(Schema):
@@ -177,7 +181,15 @@ def _me(request: HttpRequest) -> MeOut:
         capabilities={p: sorted(s) for p, s in sorted(actor.grants.items())},
         mfa_required=actor.requires_mfa and not actor.mfa_enabled,
         features=entitlements.features(),
+        support_ends_at=_support_ends_at(actor),
     )
+
+
+def _support_ends_at(actor: policy.Actor) -> datetime | None:
+    if actor.member_type != Membership.Type.SUPPORT:
+        return None
+    access = support.current(actor.membership_id)
+    return access.ends_at if access else None
 
 
 @router.get("/me", response=MeOut)
@@ -435,3 +447,53 @@ def reject_privileged_grant(request: HttpRequest, request_id: uuid.UUID) -> Stat
 def transfer_ownership(request: HttpRequest, payload: TransferIn) -> Status[None]:
     services.transfer_ownership(policy.current_actor(request), payload.membership_id, stepped_up=True)
     return Status(204, None)
+
+
+# break-glass support access (FR-IAM-06, SOD-7) -----------------------------------------------------------------------
+
+
+class SupportAccessOut(Schema):
+    id: uuid.UUID
+    operator_name: str
+    operator_email: str
+    reason: str
+    hours: int
+    status: Literal["requested", "declined", "active", "revoked", "ended"]
+    requested_at: datetime
+    decided_at: datetime | None
+    starts_at: datetime | None
+    ends_at: datetime | None
+    closed_at: datetime | None
+    reads: int
+
+
+class SupportReadOut(Schema):
+    at: datetime
+    method: str
+    path: str
+
+
+@router.get("/support-access-requests", response=list[SupportAccessOut])
+@policy.permission("iam.privileged_grants:manage")
+def list_support_access(request: HttpRequest) -> list[dict[str, Any]]:
+    return [asdict(a) for a in support.accesses()]
+
+
+@router.get("/support-access-requests/{access_id}/reads", response=list[SupportReadOut])
+@policy.permission("iam.privileged_grants:manage")
+def support_access_reads(request: HttpRequest, access_id: uuid.UUID) -> list[dict[str, Any]]:
+    return [asdict(r) for r in support.reads(access_id)]
+
+
+@router.post("/support-access-requests/{access_id}/approve", response=SupportAccessOut)
+@policy.permission("iam.privileged_grants:manage", step_up=True)
+def approve_support_access(request: HttpRequest, access_id: uuid.UUID) -> dict[str, Any]:
+    support.approve(policy.current_actor(request), access_id)
+    return asdict(support.view(access_id))
+
+
+@router.post("/support-access-requests/{access_id}/revoke", response=SupportAccessOut)
+@policy.permission("iam.privileged_grants:manage")
+def revoke_support_access(request: HttpRequest, access_id: uuid.UUID) -> dict[str, Any]:
+    support.revoke(policy.current_actor(request), access_id)
+    return asdict(support.view(access_id))

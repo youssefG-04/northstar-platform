@@ -34,6 +34,15 @@ for _event_type in PRIVILEGED:
     subscribe(_event_type)(_owners_alert)
 
 
+@subscribe("iam.support_access_requested")
+def support_access_requested(event: Event) -> None:
+    """SOD-7: every Owner hears of a support request; one of them approves or declines it in Administration."""
+    params = {k: v for k, v in event.payload.items() if k != "notify_membership_ids"}
+    notify(
+        event.payload.get("notify_membership_ids", []), event.type, params, event_id=event.id, link="/settings/admin"
+    )
+
+
 @subscribe("files.file_scanned")
 def file_problem(event: Event) -> None:
     """The uploader hears about files that did not pass; clean files need no message."""

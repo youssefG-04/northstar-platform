@@ -1,0 +1,9 @@
+{{ operator }} from Northstar support asks for read-only access to your organization for {{ hours }} hours.
+
+Reason: {{ reason }}
+
+Nothing is opened until an Owner approves it. Every page they read will be listed for you, and you can end the access at any time.
+
+Review the request: {{ link }}
+
+You received this because of your role in an organization on Northstar.

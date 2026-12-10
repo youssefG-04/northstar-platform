@@ -238,6 +238,17 @@ ROUTES: dict[tuple[str, str], Case] = {
         lambda w: {"request_id": str(w.pending_grant_id)}, cross_tenant_status=404, control=False
     ),
     ("POST", "/api/v1/ownership/transfer"): Case(body=_member, cross_tenant_status=404, control=False),
+    # break-glass support access (S1.12 part 3): no request exists in these worlds, so any id is not found
+    ("GET", "/api/v1/support-access-requests"): Case(),
+    ("GET", "/api/v1/support-access-requests/{access_id}/reads"): Case(
+        params=lambda w: {"access_id": str(uuid.uuid4())}, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/support-access-requests/{access_id}/approve"): Case(
+        params=lambda w: {"access_id": str(uuid.uuid4())}, cross_tenant_status=404, control=False
+    ),
+    ("POST", "/api/v1/support-access-requests/{access_id}/revoke"): Case(
+        params=lambda w: {"access_id": str(uuid.uuid4())}, cross_tenant_status=404, control=False
+    ),
     # files (S0.7)
     ("POST", "/api/v1/files/upload-intents"): Case(
         body=lambda w: {"name": "brief.pdf", "content_type": "application/pdf", "size": 1000}

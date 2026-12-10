@@ -9,6 +9,10 @@
  * screenshots never show an export). The password is asked for when the sign-in is not recent (step-up). No worker
  * runs in browser tests, so the export stays waiting; building, the archive and the download link are covered by
  * backend/tests/test_export.py.
+ *
+ * S1.12 part 3: support access. Lotus Agency's owner approves the request Northstar support made in the seed (with the
+ * password when asked), then ends it. The second project finds it ended. The operator's side (read-only, every read
+ * listed, the end of the access) is covered by backend/tests/test_support_access.py.
  */
 import { expect, test } from '@playwright/test';
 
@@ -81,5 +85,38 @@ test.describe('organization export', () => {
     await expect(section.getByRole('status')).toHaveText('Preparing the export. This page updates when it is ready.');
     await expect(prepare).toBeDisabled();
     await expectAccessible(page);
+  });
+});
+
+test.describe('support access', () => {
+  test.use({ storageState: LOTUS_STATE });
+
+  test('the owner approves a support request, then ends it', async ({ page }) => {
+    await prefer(page, 'en', 'light');
+    await page.goto('/settings/admin');
+    const section = page.getByRole('region', { name: 'Support access' });
+    await expect(section.getByText('Mona Adel')).toBeVisible();
+    await expect(section.getByText("Reason: Lotus's invoice PDFs have failed to render since Monday.")).toBeVisible();
+    const approve = section.getByRole('button', { name: 'Approve support access for Mona Adel' });
+    const ended = section.getByText(/Ended by an Owner/);
+    // The first project approves and ends it; the second finds it ended.
+    await expect(approve.or(ended)).toBeVisible();
+    if (await approve.isVisible()) {
+      await expect(section.getByText(/Waiting for an Owner/)).toBeVisible();
+      await approve.click();
+      const dialog = page.getByRole('dialog', { name: 'Confirm it is you' });
+      const open = section.getByText(/Open until/);
+      await expect(dialog.or(open)).toBeVisible();
+      if (await dialog.isVisible()) {
+        await dialog.getByLabel('Password').fill(seed().password);
+        await dialog.getByRole('button', { name: 'Confirm' }).click();
+      }
+      await expect(open).toBeVisible();
+      await expect(section.getByText('No pages read')).toBeVisible();
+      await expectAccessible(page);
+      await section.getByRole('button', { name: 'End access now for Mona Adel' }).click();
+    }
+    await expect(ended).toBeVisible();
+    await expect(section.getByRole('button', { name: /Approve support access/ })).toHaveCount(0);
   });
 });

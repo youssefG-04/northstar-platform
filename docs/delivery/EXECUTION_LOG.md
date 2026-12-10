@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 3**: break-glass support access (FR-IAM-06, SOD-7) |
-| Last pushed commit | S1.12 part 2, the organization's export (full gate passed: backend 1,171, 71 import contracts, e2e 427 on macOS and 427 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 4**: the onboarding wizard (S-02) and template packs (workflow 2.5) |
+| Last pushed commit | S1.12 part 3, break-glass support access (full gate passed: backend 1,186, 71 import contracts, e2e 429 on macOS and 429 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements) and 2 (the organization's export) pushed; parts 3 to 5 to come | `9fd8e12`, part 2 (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export) and 3 (break-glass support access) pushed; parts 4 and 5 to come | `9fd8e12`, `ce1a531`, part 3 (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -247,6 +247,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - A new `lifecycle` context; four new import contracts (71 in all). Not measured yet: the 100-user timing (NFR-PERF-04), which waits for the importer.
 - Seven decisions were added to the slice report; the user confirmed all seven on 10 Dec 2026.
 - Gate: backend 1,171 tests and 71 import contracts; 427 browser tests on macOS and 427 on Linux (21 skipped on each), with one browser worker. The first run failed on the new browser test only (its second project found the export already waiting); the test was fixed and the whole gate run again.
+
+## S1.12 part 3: break-glass support access (10 Dec 2026)
+
+- A Northstar operator, marked by hand, asks one organization with a reason and at most 72 hours; every Owner is told in the app and by e-mail (ADR-0049).
+- An Owner approves in Settings, Administration (step-up), declines, or ends the access at any time.
+- The operator holds a support membership: MFA required, no seat, no role, no sensitive class, read at organization scope except compensation, evaluations, the audit log, the export and the AI assistant. Every write is refused at the session; every read that returns data is in the organization's audit log and listed for the Owner; the operator's pages carry a read-only banner.
+- Revoking or the end time stops the next request at once; a daily job closes the membership. Every step is audited.
+- Six decisions were added to the slice report; the user confirmed all six on 10 Dec 2026.
+- Gate: backend 1,186 tests and 71 import contracts; 429 browser tests on macOS and 429 on Linux (21 skipped on each), with one browser worker. Before the gate, axe caught a button whose accessible name did not contain its visible words; it was fixed.
 
 ## How to resume
 

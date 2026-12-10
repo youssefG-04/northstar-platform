@@ -147,6 +147,7 @@ TENANT_TABLES_DELETE_ORDER = (
     "kernel_outboxevent",
     "kernel_idempotencykey",
     "kernel_auditevent",
+    "iam_supportaccess",
     "iam_privilegedgrantrequest",
     "iam_invitation",
     "iam_membershipclassgrant",
