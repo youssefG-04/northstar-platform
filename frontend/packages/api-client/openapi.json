@@ -5996,6 +5996,100 @@
         "title": "ExpenseProjectOut",
         "type": "object"
       },
+      "ExportCounts": {
+        "properties": {
+          "files": {
+            "default": 0,
+            "title": "Files",
+            "type": "integer"
+          },
+          "missing_files": {
+            "default": 0,
+            "title": "Missing Files",
+            "type": "integer"
+          },
+          "people": {
+            "default": 0,
+            "title": "People",
+            "type": "integer"
+          },
+          "rows": {
+            "default": 0,
+            "title": "Rows",
+            "type": "integer"
+          },
+          "tables": {
+            "default": 0,
+            "title": "Tables",
+            "type": "integer"
+          }
+        },
+        "title": "ExportCounts",
+        "type": "object"
+      },
+      "ExportOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ExportCounts"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "status": {
+            "enum": ["queued", "running", "ready", "failed", "expired"],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": ["id", "status", "requested_at", "finished_at", "expires_at", "size_bytes", "sha256", "counts"],
+        "title": "ExportOut",
+        "type": "object"
+      },
       "FieldOptionSchema": {
         "properties": {
           "ar": {
@@ -9154,6 +9248,17 @@
         },
         "required": ["lines"],
         "title": "LinesIn",
+        "type": "object"
+      },
+      "LinkOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": ["url"],
+        "title": "LinkOut",
         "type": "object"
       },
       "LocaleIn": {
@@ -25541,6 +25646,96 @@
         ],
         "summary": "Remove Member",
         "tags": ["org"]
+      }
+    },
+    "/api/v1/organization/export": {
+      "post": {
+        "operationId": "contexts_lifecycle_api_routes_request_export",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Request Export",
+        "tags": ["lifecycle"]
+      }
+    },
+    "/api/v1/organization/exports": {
+      "get": {
+        "operationId": "contexts_lifecycle_api_routes_list_exports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Exports",
+        "tags": ["lifecycle"]
+      }
+    },
+    "/api/v1/organization/exports/{export_id}/download": {
+      "post": {
+        "operationId": "contexts_lifecycle_api_routes_download_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Download Export",
+        "tags": ["lifecycle"]
       }
     },
     "/api/v1/organizations": {

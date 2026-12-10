@@ -860,6 +860,12 @@ ROUTES: dict[tuple[str, str], Case] = {
     ("POST", "/api/v1/ai/receipts/read"): Case(body=lambda w: {"file_id": str(w.file_id)}, control=False),
     ("GET", "/api/v1/automations"): Case(),
     ("GET", "/api/v1/subscription"): Case(),
+    ("GET", "/api/v1/organization/exports"): Case(),
+    ("POST", "/api/v1/organization/export"): Case(),
+    # no export exists in these worlds: any id is not found, for B's Owner as for A's
+    ("POST", "/api/v1/organization/exports/{export_id}/download"): Case(
+        params=lambda w: {"export_id": str(uuid.uuid4())}, cross_tenant_status=404, control=False
+    ),
     ("PUT", "/api/v1/automations/{key}"): Case(
         params=lambda w: {"key": "stale_deals"}, body=lambda w: {"enabled": True}
     ),

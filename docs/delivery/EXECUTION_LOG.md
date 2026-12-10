@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 2**: the organization's export (FR-TEN-05, N-20) |
-| Last pushed commit | S1.12 part 1, subscription and entitlements (full gate passed: backend 1,160, 67 import contracts, e2e 425 on macOS and 425 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 3**: break-glass support access (FR-IAM-06, SOD-7) |
+| Last pushed commit | S1.12 part 2, the organization's export (full gate passed: backend 1,171, 71 import contracts, e2e 427 on macOS and 427 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: part 1 (subscription and entitlements) pushed; parts 2 to 5 to come | part 1 (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements) and 2 (the organization's export) pushed; parts 3 to 5 to come | `9fd8e12`, part 2 (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -238,6 +238,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - `/me` lists the plan's features and screens hide the rest; Settings, Administration shows the plan and its usage.
 - Six decisions were added to the slice report; the user confirmed all six on 10 Dec 2026.
 - Gate: backend 1,160 tests and 67 import contracts; 425 browser tests on macOS and 425 on Linux (21 skipped on each), with one browser worker.
+
+## S1.12 part 2: the organization's export (10 Dec 2026)
+
+- The Owner prepares an export in Settings, Administration, confirming the password when the sign-in is older than 5 minutes (ADR-0048). One export at a time.
+- A worker writes one zip: a checksummed manifest, a README in English and Arabic, the organization, everyone with a membership, every tenant table as JSON Lines, binary values (invoice and credit-note PDFs) and every file whose scan passed. Secrets (`*_hash`, `*_encrypted`) and identity numbers are left out.
+- The archive is kept 7 days, then deleted by a daily job; downloading needs the step-up too, through a signed link valid for at most 5 minutes. Every step is audited.
+- A new `lifecycle` context; four new import contracts (71 in all). Not measured yet: the 100-user timing (NFR-PERF-04), which waits for the importer.
+- Seven decisions were added to the slice report; the user confirmed all seven on 10 Dec 2026.
+- Gate: backend 1,171 tests and 71 import contracts; 427 browser tests on macOS and 427 on Linux (21 skipped on each), with one browser worker. The first run failed on the new browser test only (its second project found the export already waiting); the test was fixed and the whole gate run again.
 
 ## How to resume
 

@@ -5,7 +5,7 @@ Download: policy check -> signed URL valid at most 5 minutes, always as an attac
 
 import hashlib
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -185,3 +185,53 @@ def stored_bytes() -> int:
     from django.db.models.functions import Coalesce
 
     return int(File.objects.aggregate(n=Sum(Coalesce("size_bytes", "max_bytes")))["n"] or 0)
+
+
+# The organization's export (S1.12 part 2; FR-TEN-05): the file contents it copies and the archive it keeps.
+
+EXPORT_TYPE = "application/zip"
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    id: uuid.UUID
+    name: str
+    size: int
+
+
+def available_files() -> list[StoredFile]:
+    """Files whose scan passed. Quarantined, rejected and unfinished uploads have no content to hand over."""
+    rows = File.objects.filter(status=File.Status.AVAILABLE).order_by("id")
+    return [StoredFile(f.id, f.original_name, int(f.size_bytes or 0)) for f in rows]
+
+
+def file_chunks(file_id: uuid.UUID, chunk: int = 1024 * 1024) -> Iterator[bytes] | None:
+    """The file's content in chunks, or None when storage no longer holds it."""
+    body = storage.stream(File.objects.get(id=file_id).storage_key)
+    if body is None:
+        return None
+
+    def chunks() -> Iterator[bytes]:
+        try:
+            yield from body.iter_chunks(chunk)
+        finally:
+            body.close()
+
+    return chunks()
+
+
+def export_key(organization_id: uuid.UUID, export_id: uuid.UUID) -> str:
+    return f"org/{organization_id}/exports/{export_id}.zip"
+
+
+def keep_export(key: str, path: str) -> None:
+    storage.upload(key, path, EXPORT_TYPE)
+
+
+def export_url(key: str, filename: str) -> str:
+    """A signed link valid for minutes (ADR-0009), always an attachment."""
+    return storage.presigned_download(key, filename, EXPORT_TYPE, settings.NS_FILE_DOWNLOAD_SECONDS)
+
+
+def drop_export(key: str) -> None:
+    storage.delete(key)

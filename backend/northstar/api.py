@@ -21,6 +21,7 @@ from contexts.files.api import router as files_router
 from contexts.finance.api import router as finance_router
 from contexts.iam.api import router as iam_router
 from contexts.iam.policy import public
+from contexts.lifecycle.api import router as lifecycle_router
 from contexts.notifications.api import router as notifications_router
 from contexts.org.api import router as org_router
 from contexts.people.api import router as people_router
@@ -98,3 +99,4 @@ api.add_router("/", analytics_router)
 api.add_router("/", ai_router)
 api.add_router("/", automations_router)
 api.add_router("/", subscription_router)
+api.add_router("/", lifecycle_router)

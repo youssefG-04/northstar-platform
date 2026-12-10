@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "contexts.ai",
     "contexts.automations",
     "contexts.subscription",
+    "contexts.lifecycle",
     "allauth",
     "allauth.account",
     "allauth.mfa",

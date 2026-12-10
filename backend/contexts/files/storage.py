@@ -91,3 +91,29 @@ def presigned_download(key: str, filename: str, content_type: str, seconds: int)
             ExpiresIn=min(seconds, MAX_DOWNLOAD_SECONDS),
         )
     )
+
+
+def stream(key: str) -> Any | None:
+    """The object's body, read in chunks (iter_chunks), or None when it is missing. Exports copy files this way,
+    without holding them in memory."""
+    try:
+        return client().get_object(Bucket=bucket(), Key=key)["Body"]
+    except client().exceptions.ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+            return None
+        raise
+
+
+def upload(key: str, path: str, content_type: str) -> None:
+    """A file the server built (an organization export), encrypted like the browser's uploads."""
+    extra = {"ContentType": content_type}
+    encryption = _encryption()
+    if encryption:
+        extra["ServerSideEncryption"] = encryption["x-amz-server-side-encryption"]
+        if "x-amz-server-side-encryption-aws-kms-key-id" in encryption:
+            extra["SSEKMSKeyId"] = encryption["x-amz-server-side-encryption-aws-kms-key-id"]
+    client().upload_file(path, bucket(), key, ExtraArgs=extra)
+
+
+def delete(key: str) -> None:
+    client().delete_object(Bucket=bucket(), Key=key)

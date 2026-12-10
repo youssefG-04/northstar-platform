@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED = {"files.scan", "kernel.dispatch_event", "notify.send_email"}
+EXPECTED = {"files.scan", "kernel.dispatch_event", "lifecycle.export", "notify.send_email"}
 
 SCRIPT = """
 import json, django

@@ -4,11 +4,16 @@
  * desktop/mobile (axe). The figures used are masked in the screenshots: other tests upload files and invite people.
  * Plans narrowed by the operator (AI or the portal left out, seats or storage reached) are covered by
  * backend/tests/test_subscription.py.
+ *
+ * S1.12 part 2: the organization's export, asked for by Lotus Agency's owner (another organization, so Nile's
+ * screenshots never show an export). The password is asked for when the sign-in is not recent (step-up). No worker
+ * runs in browser tests, so the export stays waiting; building, the archive and the download link are covered by
+ * backend/tests/test_export.py.
  */
 import { expect, test } from '@playwright/test';
 
 import { expectAccessible, expectDirection, expectNoHorizontalOverflow, prefer } from '../support/fixtures';
-import { LOCALES, OWNER_STATE, SEED_DAY_HEADERS, SEED_NOW, THEMES } from '../support/seed';
+import { LOCALES, LOTUS_STATE, OWNER_STATE, SEED_DAY_HEADERS, SEED_NOW, THEMES, seed } from '../support/seed';
 
 const atSeedDay = { timezoneId: 'Africa/Cairo', extraHTTPHeaders: SEED_DAY_HEADERS };
 const TEXT = {
@@ -51,3 +56,30 @@ for (const locale of LOCALES) {
     });
   }
 }
+
+test.describe('organization export', () => {
+  test.use({ storageState: LOTUS_STATE });
+
+  test('the owner prepares an export, confirming the password when asked', async ({ page }) => {
+    await prefer(page, 'en', 'light');
+    await page.goto('/settings/admin');
+    const section = page.getByRole('region', { name: "Export the organization's data" });
+    const prepare = section.getByRole('button', { name: 'Prepare an export' });
+    const waiting = section.getByText(/^(Waiting|Being prepared)$/).first();
+    // The first project asks; the second finds that export still waiting (one at a time), with the button disabled.
+    await expect(section.getByText('No export yet.').or(waiting)).toBeVisible();
+    if (await prepare.isEnabled()) {
+      await prepare.click();
+      const dialog = page.getByRole('dialog', { name: 'Confirm it is you' });
+      await expect(dialog.or(waiting)).toBeVisible();
+      if (await dialog.isVisible()) {
+        await dialog.getByLabel('Password').fill(seed().password);
+        await dialog.getByRole('button', { name: 'Confirm' }).click();
+      }
+    }
+    await expect(waiting).toBeVisible();
+    await expect(section.getByRole('status')).toHaveText('Preparing the export. This page updates when it is ready.');
+    await expect(prepare).toBeDisabled();
+    await expectAccessible(page);
+  });
+});

@@ -1,14 +1,32 @@
 /**
- * Settings: administration (S-75; S1.12). Part 1: the subscription. The plan, its status and end date, what it
- * includes, and seats and storage used against the plan. Plans are set by Northstar during the pilot (R1), so the
- * page only reads; the organization's export and support access join it in later parts.
+ * Settings: administration (S-75; S1.12).
+ * - Part 1, the subscription: the plan, its status and end date, what it includes, and seats and storage used.
+ *   Plans are set by Northstar during the pilot (R1), so this only reads.
+ * - Part 2, the organization's export (FR-TEN-05, N-20): for the Owner only. Preparing and downloading both ask for
+ *   the password when the last sign-in is not recent (step-up); the download link lives for minutes.
+ * Support access joins the page in a later part.
  */
-import { $api, type Schemas } from '@northstar/api-client';
+import { $api, api, type Schemas } from '@northstar/api-client';
+import { useAuth } from '@northstar/auth';
 import { useI18n } from '@northstar/i18n';
-import { ErrorState, LoadingState } from '@northstar/ui';
+import { Button, ErrorState, LoadingState } from '@northstar/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { problemMessage } from '../../app/forms';
+import { useStepUp } from '../../app/step-up';
 
 type Subscription = Schemas['SubscriptionOut'];
+type Export = Schemas['ExportOut'];
 const GB = 1024 ** 3;
+const EXPORT = 'data.export_org:manage';
+const STATUS = {
+  queued: 'admin.export.status.queued',
+  running: 'admin.export.status.running',
+  ready: 'admin.export.status.ready',
+  failed: 'admin.export.status.failed',
+  expired: 'admin.export.status.expired',
+} as const;
 
 function Usage({
   label,
@@ -81,8 +99,122 @@ function SubscriptionSection({ s }: { s: Subscription }) {
   );
 }
 
+function ExportRow({ e, onFailure }: { e: Export; onFailure: (message: string) => void }) {
+  const { t, number, date } = useI18n();
+  const stepUp = useStepUp();
+  const [busy, setBusy] = useState(false);
+  const requested = date(e.requested_at, { dateStyle: 'medium', timeStyle: 'short' });
+  const download = async () => {
+    setBusy(true);
+    try {
+      const link = await stepUp(() =>
+        api.POST('/api/v1/organization/exports/{export_id}/download', { params: { path: { export_id: e.id } } }),
+      );
+      if (link.data) window.location.assign(link.data.url);
+    } catch (error) {
+      onFailure(problemMessage(error, t('state.error.title')));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
+      <div className="flex flex-col gap-1">
+        <span className="font-medium">{requested}</span>
+        <span className="text-sm text-ink-secondary">
+          {t(STATUS[e.status])}
+          {e.status === 'ready' && e.expires_at
+            ? ` · ${t('admin.export.until', { date: date(e.expires_at, { dateStyle: 'medium' }) })}`
+            : ''}
+        </span>
+        {e.status === 'ready' || e.status === 'expired' ? (
+          <span className="ns-tabular text-sm text-ink-secondary">
+            {t('admin.export.records', { count: e.counts.rows ?? 0 })}
+            {' · '}
+            {t('admin.export.files', { count: e.counts.files ?? 0 })}
+            {e.size_bytes
+              ? ` · ${number(e.size_bytes / 1024 ** 2, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 })}`
+              : ''}
+          </span>
+        ) : null}
+      </div>
+      {e.status === 'ready' ? (
+        <Button
+          compact
+          busy={busy}
+          onClick={() => void download()}
+          aria-label={t('admin.export.downloadLabel', { date: requested })}
+        >
+          {t('admin.export.download')}
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+function ExportSection() {
+  const { t } = useI18n();
+  const stepUp = useStepUp();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const list = $api.useQuery('get', '/api/v1/organization/exports', undefined, {
+    refetchInterval: (query) =>
+      query.state.data?.some((e) => e.status === 'queued' || e.status === 'running') ? 3000 : false,
+  });
+  const building = list.data?.some((e) => e.status === 'queued' || e.status === 'running') ?? false;
+  const prepare = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await stepUp(() => api.POST('/api/v1/organization/export'));
+      await queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/organization/exports'] });
+    } catch (error) {
+      setFailure(problemMessage(error, t('state.error.title')));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-labelledby="admin-export" className="flex max-w-3xl flex-col gap-4">
+      <h2 id="admin-export" className="text-heading-sm font-semibold">
+        {t('admin.export')}
+      </h2>
+      <p className="max-w-prose text-ink-secondary">{t('admin.export.help')}</p>
+      <div>
+        <Button variant="primary" busy={busy} disabled={building} onClick={() => void prepare()}>
+          {t('admin.export.prepare')}
+        </Button>
+      </div>
+      <div aria-live="polite">
+        {building ? <p role="status">{t('admin.export.preparing')}</p> : null}
+        {failure ? <p className="text-danger">{failure}</p> : null}
+      </div>
+      {list.data ? (
+        list.data.length ? (
+          <div className="flex flex-col gap-1">
+            <h3 className="font-medium">{t('admin.export.recent')}</h3>
+            <ul>
+              {list.data.map((e) => (
+                <ExportRow key={e.id} e={e} onFailure={setFailure} />
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-ink-secondary">{t('admin.export.none')}</p>
+        )
+      ) : list.isError ? (
+        <ErrorState message={t('state.error.title')} onRetry={() => void list.refetch()} />
+      ) : (
+        <LoadingState label={t('admin.export')} />
+      )}
+    </section>
+  );
+}
+
 export function AdminSettingsPage() {
   const { t } = useI18n();
+  const { can } = useAuth();
   const subscription = $api.useQuery('get', '/api/v1/subscription');
   return (
     <div className="flex flex-col gap-6">
@@ -97,6 +229,7 @@ export function AdminSettingsPage() {
       ) : (
         <LoadingState label={t('admin.title')} />
       )}
+      {can(EXPORT) ? <ExportSection /> : null}
     </div>
   );
 }

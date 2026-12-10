@@ -115,7 +115,10 @@ module = ["allauth.*", "celery.*", "kombu.*", "boto3.*", "botocore.*", "cffi.*",
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["kernel.events", "kernel.mail", "kernel.jobs", "kernel.schedule", "contexts.files.tasks", "tests.test_worker"]
+module = [
+    "kernel.events", "kernel.mail", "kernel.jobs", "kernel.schedule", "contexts.files.tasks", "contexts.lifecycle.tasks",
+    "tests.test_worker",
+]
 disallow_untyped_decorators = false  # Celery's task decorators are untyped
 
 [tool.django-stubs]
@@ -645,6 +648,43 @@ source_modules = [
     "contexts.ai", "contexts.automations",
 ]
 forbidden_modules = ["contexts.subscription"]
+
+# S1.12 part 2: the organization's export. It reads every tenant table through the app registry and reaches files
+# and people only through their public functions; only the composition root imports it.
+[[tool.importlinter.contracts]]
+name = "Lifecycle layers: api -> application -> infrastructure -> domain"
+type = "layers"
+layers = [
+    "contexts.lifecycle.api", "contexts.lifecycle.application", "contexts.lifecycle.infrastructure",
+    "contexts.lifecycle.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Lifecycle domain is pure Python"
+type = "forbidden"
+source_modules = ["contexts.lifecycle.domain"]
+forbidden_modules = ["django", "ninja", "kernel", "contexts.iam", "contexts.lifecycle.infrastructure"]
+
+[[tool.importlinter.contracts]]
+name = "Lifecycle reaches other contexts only through their public interfaces"
+type = "forbidden"
+source_modules = ["contexts.lifecycle"]
+forbidden_modules = [
+    "contexts.files.models", "contexts.files.api", "contexts.files.storage", "contexts.iam.models",
+    "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No context depends on lifecycle"
+type = "forbidden"
+source_modules = [
+    "contexts.crm", "contexts.org", "contexts.finance", "contexts.iam", "contexts.commercial", "contexts.people",
+    "contexts.approvals", "contexts.files", "contexts.delivery", "contexts.resourcing", "contexts.expenses",
+    "contexts.billing", "contexts.portal", "contexts.notifications", "contexts.analytics", "contexts.tenancy",
+    "contexts.ai", "contexts.automations", "contexts.subscription",
+]
+forbidden_modules = ["contexts.lifecycle"]
 
 [[tool.importlinter.contracts]]
 name = "No context depends on automations"

@@ -104,3 +104,22 @@ def seats_taken() -> int:
         member_type__in=workers, accepted_at__isnull=True, expires_at__gt=clock.now()
     ).count()
     return active + open_invitations
+
+
+@dataclass(frozen=True)
+class Person:
+    membership_id: uuid.UUID
+    identity_id: uuid.UUID
+    name: str
+    email: str
+    locale: str
+    member_type: str
+    status: str
+
+
+def people() -> list[Person]:
+    """Everyone with a membership in the current organization, with the identity it belongs to (the export)."""
+    rows = Membership.objects.order_by("id").values_list(
+        "id", "identity_id", "identity__name", "identity__email", "identity__locale", "type", "status"
+    )
+    return [Person(*row) for row in rows]
