@@ -8,10 +8,13 @@ from typing import Any
 from contexts.migration.application import importer
 from contexts.migration.domain.interchange import (
     AGREEMENTS_ITEM,
+    BUDGETS_ITEM,
     CHECKS,
     LOGINS_ITEM,
+    MEDIA_ITEM,
     PAY_ITEM,
     PROFILES_ITEM,
+    TIME_ITEM,
     sha256,
 )
 from kernel.ids import uuid7
@@ -347,6 +350,7 @@ class Legacy:
             1,
         )
         self._sales()
+        self._work()
         self.archives["payroll"] = [
             {"id": 1, "employee_id": 4, "net_cents": 2_400_000, "month": "2026-10"},
             {"id": 2, "employee_id": 3, "net_cents": 3_600_000, "month": "2026-10"},
@@ -667,6 +671,198 @@ class Legacy:
                 },
             )
 
+    def _work(self) -> None:
+        """Projects, tasks, deliverables, campaigns and time, with the legacy's usual flaws: a member listed twice, a
+        deadline before the start, an agreement of another client, work waiting for review, a review by the
+        contributor, a deliverable kind with no type, an active campaign past its end, time logged twice on a day."""
+        s, p = self.s, self.p
+        w = self.w = ids(
+            "tpl",
+            "dt_design",
+            "pj_nile",
+            "pj_delta",
+            "pj_internal",
+            "pj_blank",
+            "pm_member",
+            "pm_lead",
+            "pm_twice",
+            "pm_nobody",
+            "ms_done",
+            "ms_open",
+            "ms_blank",
+            "rk_open",
+            "rk_mitigated",
+            "tk_done",
+            "tk_review",
+            "tk_blocked",
+            "tk_nobody",
+            "tk_internal",
+            "tk_delta",
+            "tk_blank",
+            "dep_ok",
+            "dep_cross",
+            "dv_review",
+            "dv_approved",
+            "dv_changes",
+            "dv_unknown",
+            "dv_blank",
+            "rv_old",
+            "rv_last",
+            "rv_self",
+            "cp_nile",
+            "cp_old",
+            "cp_blank",
+            "ts_member",
+            "ts_lead",
+            "ts_nobody",
+            "te_1",
+            "te_2",
+            "te_3",
+            "te_4",
+            "te_5",
+            "te_6",
+        )
+        stranger = str(uuid7())  # a profile the interchange does not have
+        self.add(
+            "delivery.project_templates",
+            {
+                "id": w["tpl"],
+                "name_en": "Social Media Management",
+                "milestones": ["Strategy", "Production"],
+                "description_en": "Content and community",
+            },
+            "project_templates",
+            1,
+        )
+        self.add("delivery.deliverable_types", {"id": w["dt_design"], "name_en": "Design draft",
+                                                 "required_fields": ["Design rationale", "Brief compliance"]},
+                 "delivery_workflows", 1)  # fmt: skip
+        projects = (
+            ("pj_nile", s["c_nile"], s["ag_nile"], "lead", "active", "2026-08-20", "2026-12-18", 10_500_000),
+            ("pj_delta", s["c_delta"], s["ag_nile"], "member", "completed", "2026-09-01", "2026-08-01", 2_000_000),
+            ("pj_internal", None, None, None, "on_hold", "2026-10-01", None, 0),
+            ("pj_blank", s["c_blank"], None, "lead", "active", "2026-07-01", "2026-12-31", 300_000),
+        )
+        for key, company, agreement, manager, status, start, deadline, budget in projects:
+            self.add("delivery.projects", {
+                "id": w[key], "name": f"Project {key}", "company_id": company, "agreement_id": agreement,
+                "manager_profile_id": p[manager] if manager else None, "template_id": None, "start_date": start,
+                "deadline": deadline, "budget_minor": budget, "currency": "EGP", "estimated_minutes": 10_800,
+                "status": status, "priority": "high", "notes": "Fees exclude media.", "results": None,
+                "created_at": f"{start}T08:00:00Z",
+            }, "projects", key)  # fmt: skip
+        members = (
+            ("pm_member", "pj_nile", p["member"]),
+            ("pm_lead", "pj_nile", p["lead"]),
+            ("pm_twice", "pj_nile", p["member"]),
+            ("pm_nobody", "pj_nile", stranger),
+        )
+        for key, of, profile in members:
+            self.add("delivery.project_members", {
+                "id": w[key], "project_id": w[of], "employee_profile_id": profile, "responsibility": "Designer",
+                "capabilities": ["campaigns"],
+            }, "project_members", key)  # fmt: skip
+        for key, of, status in (("ms_done", "pj_nile", "completed"), ("ms_open", "pj_nile", "in progress"),
+                                ("ms_blank", "pj_blank", "completed")):  # fmt: skip
+            self.add("delivery.milestones", {"id": w[key], "project_id": w[of], "title": f"Milestone {key}",
+                                              "due": "2026-09-24", "status": status}, "milestones", key)  # fmt: skip
+        for key, owner, severity, status in (("rk_open", "hr", "critical", "open"),
+                                             ("rk_mitigated", "lead", "medium", "mitigated")):  # fmt: skip
+            self.add(
+                "delivery.risks",
+                {
+                    "id": w[key],
+                    "project_id": w["pj_nile"],
+                    "title": f"Risk {key}",
+                    "severity": severity,
+                    "mitigation": "Weekly check-in.",
+                    "owner_profile_id": p[owner],
+                    "status": status,
+                },
+                "project_risks",
+                key,
+            )
+        tasks = (
+            ("tk_done", "pj_nile", "member", "done", None),
+            ("tk_review", "pj_nile", "member", "in_review", None),
+            ("tk_blocked", "pj_nile", "lead", "blocked", "Client review moved by two working days."),
+            ("tk_nobody", "pj_nile", None, "todo", None),
+            ("tk_internal", None, "member", "todo", None),
+            ("tk_delta", "pj_delta", "member", "done", None),
+            ("tk_blank", "pj_blank", "lead", "todo", None),
+        )
+        for key, project, assignee, status, delay in tasks:
+            self.add("delivery.tasks", {
+                "id": w[key], "project_id": w[project] if project else None, "title": f"Task {key}",
+                "assignee_profile_id": p[assignee] if assignee else None, "assigned_by_profile_id": p["lead"],
+                "team_id": self.i["t_design"], "department_id": self.i["d_creative"], "due_date": "2026-11-02",
+                "estimate_minutes": 360, "legacy_actual_minutes": 420, "priority": "urgent", "complexity": 2,
+                "quality_score": 90.0, "approved": False, "delay_context": delay, "required_skills": [],
+                "status": status,
+            }, "tasks", key)  # fmt: skip
+        for key, after, before in (("dep_ok", "tk_review", "tk_done"), ("dep_cross", "tk_review", "tk_delta")):
+            self.add("delivery.task_dependencies", {"id": w[key], "task_id": w[after], "depends_on_task_id": w[before]})
+        deliverables = (
+            ("dv_review", "pj_nile", "tk_review", "Design draft", "member", "in_review"),
+            ("dv_approved", "pj_nile", "tk_done", "Design draft", "member", "approved_internal"),
+            ("dv_changes", "pj_nile", None, "design draft", "lead", "changes_requested"),
+            ("dv_unknown", "pj_nile", None, "Podcast", None, "draft"),
+            ("dv_blank", "pj_blank", None, "Design draft", "lead", "draft"),
+        )
+        for key, project, task, kind, contributor, status in deliverables:
+            self.add("delivery.deliverables", {
+                "id": w[key], "project_id": w[project], "task_id": w[task] if task else None, "type_name": kind,
+                "title": f"Deliverable {key}", "contributor_profile_id": p[contributor] if contributor else None,
+                "brief": "Complete the approved asset.", "asset_url": f"https://assets.example/{key}",
+                "publish_at": "2026-11-25T15:00", "quality_score": None, "version": 1, "revisions": 0,
+                "content_data": {"Design rationale": "Bold.", "Revision notes": "None yet."}, "status": status,
+                "created_at": "2026-11-10T08:00:00Z",
+            }, "deliverables", key)  # fmt: skip
+        reviews = (
+            ("rv_old", "dv_approved", "member", "2026-11-17T08:00:00Z"),
+            ("rv_last", "dv_approved", "lead", "2026-11-18T08:00:00Z"),
+            ("rv_self", "dv_changes", "lead", "2026-11-18T08:00:00Z"),
+        )
+        for key, deliverable, reviewer, when in reviews:
+            self.add("delivery.deliverable_reviews", {
+                "id": w[key], "deliverable_id": w[deliverable], "reviewer_profile_id": p[reviewer],
+                "decision": "Revision Required" if key == "rv_self" else "Approved", "comment": f"Reviewed ({key}).",
+                "quality_score": 91.0, "created_at": when,
+            }, "deliverable_reviews", key)  # fmt: skip
+        campaigns = (
+            ("cp_nile", s["c_nile"], "pj_nile", "2026-12-18", 2_100_000),
+            ("cp_old", s["c_delta"], None, "2026-11-01", 500_000),
+            ("cp_blank", s["c_blank"], None, "2026-12-31", 100_000),
+        )
+        for key, company, project, end, spend in campaigns:
+            self.add("results.campaigns", {
+                "id": w[key], "company_id": company, "project_id": w[project] if project else None,
+                "name": f"Campaign {key}", "channel": "Instagram", "objective": "Qualified reach",
+                "start_date": "2026-08-20", "end_date": end, "currency": "EGP", "media_budget_minor": 3_500_000,
+                "media_spend_minor": spend, "legacy_metrics": {"clicks": 4200}, "status": "active",
+                "extension_reason": None,
+            }, "campaigns", key)  # fmt: skip
+        for key, profile in (("ts_member", p["member"]), ("ts_lead", p["lead"]), ("ts_nobody", stranger)):
+            self.add("resourcing.timesheets", {
+                "id": w[key], "employee_profile_id": profile, "week_start": "2026-11-15", "status": "approved",
+                "approved_by_profile_id": None,
+                "approval_note": "Legacy import: no timesheet approval existed; locked as historical record",
+            })  # fmt: skip
+        entries = (
+            ("te_1", "ts_member", p["member"], "tk_done", "2026-11-16", 180),
+            ("te_2", "ts_member", p["member"], "tk_done", "2026-11-16", 60),  # the same day: added to te_1
+            ("te_3", "ts_member", p["member"], "tk_delta", "2026-11-17", 120),  # billable on a project that is not
+            ("te_4", "ts_lead", p["lead"], "tk_blank", "2026-11-16", 90),  # its task is kept aside
+            ("te_5", "ts_lead", p["lead"], "tk_blocked", "2026-11-17", 1_500),  # more than a day
+            ("te_6", "ts_nobody", stranger, "tk_done", "2026-11-16", 30),  # nobody imported to give it to
+        )
+        for key, sheet, profile, task, day, minutes in entries:
+            self.add("resourcing.time_entries", {
+                "id": w[key], "timesheet_id": w[sheet], "employee_profile_id": profile, "task_id": w[task],
+                "project_id": None, "work_date": day, "minutes": minutes, "billable": True, "billable_inferred": True,
+                "notes": f"Work {key}.",
+            }, "time_records", key)  # fmt: skip
+
     def write(self, *, failed_check: bool = False, tamper: bool = False, version: str = "1.0") -> Path:
         files: dict[str, bytes] = {}
         for entity, rows in self.entities.items():
@@ -706,6 +902,9 @@ class Legacy:
         agreed: dict[str, int] = {}
         for a in self.entities.get("commercial.agreements", []):
             agreed[a["currency"]] = agreed.get(a["currency"], 0) + a["value_minor"]
+        minutes = sum(e["minutes"] for e in self.entities.get("resourcing.time_entries", []))
+        budgets = sum(pj["budget_minor"] for pj in self.entities.get("delivery.projects", []))
+        spend = sum(c["media_spend_minor"] for c in self.entities.get("results.campaigns", []))
         checks = [{"check": f"check {n + 1}", "status": "PASS", "detail": ""} for n in range(CHECKS)]
         if failed_check:
             checks[3]["status"] = "FAIL"
@@ -717,6 +916,9 @@ class Legacy:
                 {"item": LOGINS_ITEM, "source": 6, "migrated": 6, "status": "PASS"},
                 {"item": PAY_ITEM, "source": pay, "migrated": pay, "status": "PASS"},
                 {"item": AGREEMENTS_ITEM, "source": agreed, "migrated": agreed, "status": "PASS"},
+                {"item": TIME_ITEM, "source": minutes, "migrated": minutes, "status": "PASS"},
+                {"item": BUDGETS_ITEM, "source": budgets, "migrated": budgets, "status": "PASS"},
+                {"item": MEDIA_ITEM, "source": spend, "migrated": spend, "status": "PASS"},
             ],
         }
         (self.root / "reconciliation.json").write_text(json.dumps(report))

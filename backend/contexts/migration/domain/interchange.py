@@ -30,6 +30,11 @@ HANDLED = frozenset(
         "crm.lead_sources", "crm.lead_statuses", "crm.stages", "crm.companies", "crm.contacts", "crm.leads",
         "crm.opportunities", "crm.activities", "crm.sales_targets", "commercial.services", "commercial.proposals",
         "commercial.proposal_lines", "commercial.agreements",
+        # part 5c: delivery and time (legacy deliverable reviews are kept aside whole; each decided deliverable shows
+        # its last one)
+        "delivery.project_templates", "delivery.deliverable_types", "delivery.projects", "delivery.project_members",
+        "delivery.milestones", "delivery.risks", "delivery.tasks", "delivery.task_dependencies",
+        "delivery.deliverables", "results.campaigns", "resourcing.timesheets", "resourcing.time_entries",
     }
 )  # fmt: skip
 # Loaded entities whose every record is loaded or kept aside, counted after loading (part 5b).
@@ -38,7 +43,16 @@ ACCOUNTED = (
     "crm.sales_targets", "commercial.services", "commercial.proposals", "commercial.proposal_lines",
     "commercial.agreements",
 )  # fmt: skip
+# Part 5c: delivery and time records, each found in Northstar by its interchange id or kept aside.
+WORK_ACCOUNTED = (
+    "delivery.project_templates", "delivery.deliverable_types", "delivery.projects", "delivery.project_members",
+    "delivery.milestones", "delivery.risks", "delivery.tasks", "delivery.task_dependencies", "delivery.deliverables",
+    "results.campaigns", "resourcing.timesheets", "resourcing.time_entries",
+)  # fmt: skip
 AGREEMENTS_ITEM = "agreement value by currency"
+TIME_ITEM = "time logged (minutes)"
+BUDGETS_ITEM = "project budgets total"
+MEDIA_ITEM = "client media spend total (kept out of revenue)"
 # The validator's reconciliation items checked again after loading: the post-load value must equal its source.
 PROFILES_ITEM = "employee profiles (excluding legacy admin placeholder rows)"
 LOGINS_ITEM = "login identities"
@@ -106,6 +120,26 @@ PROPOSAL_STATUSES = {
     "sent": "sent",
 }  # fmt: skip
 CLIENT_DECISIONS = {"accepted": "accepted", "declined": "declined", "rejected": "declined"}  # the client's answer wins
+# Delivery and time (ENTITY_AND_FIELD_MAPPING §6). The toolkit has already lowercased the legacy values.
+PROJECT_STATUSES = {
+    "planning": "planning", "planned": "planning", "not_started": "planning", "active": "active",
+    "in_progress": "active", "on_hold": "on_hold", "paused": "on_hold", "completed": "closed", "closed": "closed",
+    "done": "closed", "cancelled": "cancelled", "canceled": "cancelled",
+}  # fmt: skip
+TASK_STATUSES = {
+    "todo": "to_do", "in_progress": "in_progress", "in_review": "in_review", "changes_requested": "in_progress",
+    "blocked": "in_progress", "done": "done", "cancelled": "cancelled",
+}  # fmt: skip
+MILESTONE_DONE = frozenset({"completed", "done", "achieved"})
+RISK_CLOSED = frozenset({"closed", "mitigated", "resolved"})
+SEVERITIES = {"low": "low", "medium": "medium", "high": "high", "critical": "high"}
+DELIVERABLE_STATUSES = {
+    "draft": "draft", "in_review": "in_review", "changes_requested": "changes_requested",
+    "approved_internal": "approved", "approved": "approved",
+}  # fmt: skip
+CAMPAIGN_STATUSES = {
+    "planned": "planned", "active": "active", "paused": "paused", "ended": "ended", "completed": "ended",
+}  # fmt: skip
 
 
 class InterchangeError(ValueError):

@@ -7,7 +7,8 @@ and validates it. This reads that output and loads it into a new organization, i
    of the validator passed, the review queue signed off, the organization new, its people within the plan's seats.
 2. Loads the organization, its legal entity and work week, its people (identities, memberships and roles), the
    organization tree, the skill, position and seniority catalogues, profiles, pay, leave types, requests and
-   balances, and holidays, each through its context's legacy loader, keeping the interchange's ids.
+   balances, and holidays; then the CRM and commercial records (part 5b); then delivery and time (part 5c). Each
+   goes through its context's legacy loader, keeping the interchange's ids.
 3. Keeps aside, as they were, every record Northstar has nowhere for yet and the legacy archives (restricted ones
    encrypted), and records which legacy row each record came from.
 4. Reconciles again against the database. Any difference rolls the whole import back.
@@ -16,7 +17,7 @@ and validates it. This reads that output and loads it into a new organization, i
 import json
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -27,10 +28,12 @@ from django.db import transaction
 
 from contexts.commercial.application import legacy as commercial_legacy
 from contexts.crm.application import legacy as crm_legacy
+from contexts.delivery.application import legacy as delivery_legacy
 from contexts.finance.application import legacy as finance_legacy
 from contexts.iam import legacy as iam_legacy
 from contexts.org.application import legacy as org_legacy
 from contexts.people.application import legacy as people_legacy
+from contexts.resourcing.application import legacy as time_legacy
 from contexts.subscription.application import entitlements
 from contexts.tenancy import services as tenancy
 from kernel import audit, fieldcrypt
@@ -41,12 +44,14 @@ from ..domain import interchange as ic
 from ..domain.interchange import InterchangeError
 from ..infrastructure.models import ExternalId, HeldRecord, LegacyImport
 from . import sales as sales_part
+from . import work as work_part
 from .reading import Interchange
 from .reading import date_or_none as _date
 from .reading import note as _note
 from .reading import uuid_or_none as _uuid
 
 Row = Mapping[str, Any]
+Aside = crm_legacy.Aside | commercial_legacy.Aside | delivery_legacy.Aside | time_legacy.Aside
 
 
 @dataclass
@@ -95,6 +100,7 @@ class Plan:
     review: list[dict[str, Any]]
     derived: dict[str, int]
     sales: sales_part.SalesPlan
+    work: work_part.WorkPlan
 
 
 def plan(src: Interchange, *, country: str = "") -> Plan:
@@ -352,7 +358,12 @@ def plan(src: Interchange, *, country: str = "") -> Plan:
         migration_date=date.fromisoformat(src.manifest.migration_date), legal_entity_id=uuid.UUID(str(entity["id"])),
         review=review,
     )  # fmt: skip
-    return Plan(name, entity, people, owner, units, placements, leaders, records, held, review, derived, sales_plan)
+    work_plan = work_part.plan_work(
+        src, by=owner, member_of_profile=member_of_profile, unit_ids=unit_ids,
+        migration_date=date.fromisoformat(src.manifest.migration_date), review=review,
+    )  # fmt: skip
+    return Plan(name, entity, people, owner, units, placements, leaders, records, held, review, derived, sales_plan,
+                work_plan)  # fmt: skip
 
 
 # loading -------------------------------------------------------------------------------------------------------------
@@ -378,29 +389,35 @@ def _hold(organization_id: uuid.UUID, held: list[tuple[str, Row]]) -> None:
 
 
 def _set_aside(
-    p: Plan,
-    aside: list[crm_legacy.Aside | commercial_legacy.Aside],
-    crm: crm_legacy.Loaded,
-    commercial: commercial_legacy.Loaded,
+    p: Plan, aside: Sequence[Aside], cleared: Sequence[crm_legacy.Cleared], notes: Iterable[tuple[str, str]]
 ) -> tuple[list[tuple[str, Row]], list[dict[str, Any]]]:
-    """The records to keep aside (the plan's and those the loaders could not load) and the review items saying why
-    and what was changed."""
+    """The records to keep aside (the plan's, those the loaders could not load, and what a loaded record has no field
+    for) and the review items saying why and what was changed."""
     held_rows = list(p.held)
     review: list[dict[str, Any]] = []
+    rows = p.sales.rows | p.work.rows
     for a in aside:
-        held_rows.append((a.entity, p.sales.rows[(a.entity, a.id)]))
+        held_rows.append((a.entity, rows[(a.entity, a.id)]))
         if a.entity == "commercial.proposals":
             held_rows.extend(("commercial.proposal_lines", li) for li in p.sales.lines_of.get(a.id, []))
         _note(review, a.entity, "kept_aside", f"kept aside: {a.reason}", a.id)
-    for c in crm.cleared:
+    out = {a.id for a in aside}
+    held_rows.extend((entity, row) for entity, row in p.work.details if uuid.UUID(str(row["id"])) not in out)
+    for c in cleared:
         why = "is held by another record" if c.reason == "duplicate" else "is not valid"
         _note(review, c.entity, "confirm", f"{c.field} {c.value!r} {why}: left empty", c.id)
-    for text in (*crm.notes, *commercial.notes):
-        _note(review, "crm" if text in crm.notes else "commercial", "confirm", text)
+    for context, text in notes:
+        _note(review, context, "confirm", text)
     return held_rows, review
 
 
-def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]]) -> list[dict[str, Any]]:
+def _held_total(entities: Iterable[str], key: str) -> int:
+    """A total over records kept aside, read back from the database (none of these is encrypted)."""
+    payloads = HeldRecord.objects.filter(entity__in=list(entities), restricted=False).values_list("payload", flat=True)
+    return sum(int(json.loads(payload).get(key) or 0) for payload in payloads)
+
+
+def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]], *, merged: int) -> list[dict[str, Any]]:
     after = people_legacy.totals()
     held = Counter(entity for entity, _ in held_rows)
     commercial = commercial_legacy.totals()
@@ -416,6 +433,9 @@ def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]]) -> l
     for e in p.records.ledger:
         expected[(e.membership_id, e.year)] += e.units
     loaded_held = Counter(HeldRecord.objects.values_list("entity", flat=True))
+    found = delivery_legacy.present(p.work.ids) | time_legacy.present(p.work.ids)
+    work = {e: found.get(e, 0) + loaded_held.get(e, 0) for e in ic.WORK_ACCOUNTED}
+    work["resourcing.time_entries"] += merged  # added to another record of the same person, task and day
     items = [
         (ic.PROFILES_ITEM, ic.source_value(src.report, ic.PROFILES_ITEM), after.profiles),
         (ic.LOGINS_ITEM, ic.source_value(src.report, ic.LOGINS_ITEM), iam_legacy.staff_memberships()),
@@ -429,6 +449,14 @@ def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]]) -> l
          {e: src.manifest.entity_counts.get(e, 0) for e in ic.ACCOUNTED}, accounted),
         (ic.AGREEMENTS_ITEM, ic.source_value(src.report, ic.AGREEMENTS_ITEM), dict(sorted(agreements.items()))),
         ("proposal totals = legacy totals (count of mismatches)", 0, mismatched),
+        ("delivery and time records loaded or kept aside, by entity",
+         {e: src.manifest.entity_counts.get(e, 0) for e in ic.WORK_ACCOUNTED}, work),
+        (ic.TIME_ITEM, ic.source_value(src.report, ic.TIME_ITEM),
+         time_legacy.minutes_logged() + _held_total(("resourcing.time_entries",), "minutes")),
+        (ic.BUDGETS_ITEM, ic.source_value(src.report, ic.BUDGETS_ITEM),
+         _held_total((work_part.BUDGETS, "delivery.projects"), "budget_minor")),
+        (ic.MEDIA_ITEM, ic.source_value(src.report, ic.MEDIA_ITEM),
+         _held_total((work_part.RESULTS, "results.campaigns"), "media_spend_minor")),
     ]  # fmt: skip
     return [{"item": i, "before": b, "after": a, "status": "PASS" if a == b else "FAIL"} for i, b, a in items]
 
@@ -460,8 +488,17 @@ def _load(src: Interchange, p: Plan, *, signed_off_by: str, seats: int | None) -
         commercial_in, commercial_aside = sales_part.commercial_records(p.sales, crm)
         commercial = commercial_legacy.load(commercial_in, by=p.owner)
         crm_legacy.converted(commercial.converted)
-        counts |= crm.counts | commercial.counts
-        held_rows, kept = _set_aside(p, [*crm.aside, *commercial_aside, *commercial.aside], crm, commercial)
+        companies = {c.id for c in p.sales.crm.companies} - crm.kept_aside(crm_legacy.COMPANIES)
+        delivery = delivery_legacy.load(p.work.delivery, by=p.owner, companies=companies,
+                                        migration_date=date.fromisoformat(src.manifest.migration_date))  # fmt: skip
+        time = time_legacy.load(p.work.sheets, p.work.entries, by=p.owner, tasks=delivery.tasks,
+                                billable=delivery.billable)  # fmt: skip
+        counts |= crm.counts | commercial.counts | delivery.counts | time.counts
+        notes = [*(("crm", t) for t in crm.notes), *(("commercial", t) for t in commercial.notes),
+                 *(("delivery", t) for t in delivery.notes), *(("resourcing", t) for t in time.notes)]  # fmt: skip
+        aside: list[Aside] = [*crm.aside, *commercial_aside, *commercial.aside, *p.work.aside, *delivery.aside,
+                              *time.aside]  # fmt: skip
+        held_rows, kept = _set_aside(p, aside, crm.cleared, notes)
         _hold(organization_id, held_rows)
         ExternalId.objects.bulk_create(
             [ExternalId(source=str(e.get("source") or "legacy_northstar")[:40], legacy_table=str(e["table"])[:80],
@@ -471,7 +508,7 @@ def _load(src: Interchange, p: Plan, *, signed_off_by: str, seats: int | None) -
         held = Counter(entity for entity, _ in held_rows)
         review = [{**r, "source": "interchange"} for r in src.rows("review.ndjson")] + p.review + kept
         outcome.counts, outcome.held, outcome.review = counts, dict(sorted(held.items())), review
-        outcome.reconciliation = _reconcile(src, p, held_rows)
+        outcome.reconciliation = _reconcile(src, p, held_rows, merged=len(time.merged))
         if not outcome.reconciled:
             raise ReconciliationFailed(outcome)
         record = LegacyImport(

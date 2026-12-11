@@ -343,7 +343,7 @@ def run(c):
                'agreement_id': c.ref('client_contracts', r['contract_id']), 'manager_profile_id': c.ref('employees', r['manager_id']), 'template_id': c.ref('project_templates', r['template_id']),
                'start_date': c.d(r['start'], 'projects', r['id'], 'start'), 'deadline': c.d(r['deadline'], 'projects', r['id'], 'deadline'), 'budget_minor': r['budget_cents'],
                'currency': contract_cur.get(r['contract_id'], c.currency), 'estimated_minutes': int(round(r['estimated_hours'] * 60)), 'status': (r['status'] or '').lower().replace(' ', '_'),
-               'priority': (r['priority'] or '').lower(), 'notes': r['notes'] or None, 'results': r['results'] or None}, 'projects', r['id'])
+               'priority': (r['priority'] or '').lower(), 'notes': r['notes'] or None, 'results': r['results'] or None, 'created_at': c.ts(r.get('created_at'))}, 'projects', r['id'])
     for r in c.rows('project_members'):
         c.emit('delivery.project_members', {'id': c.nid('project_members', r['id']), 'project_id': c.ref('projects', r['project_id']), 'employee_profile_id': c.ref('employees', r['employee_id']),
                'responsibility': r['responsibility'] or None, 'capabilities': json_list(r.get('capabilities', '[]'))}, 'project_members', r['id'])
@@ -381,7 +381,7 @@ def run(c):
         c.emit('delivery.deliverables', {'id': c.nid('deliverables', r['id'], c.when(r, 'created_at')), 'project_id': c.ref('projects', r['project_id']), 'task_id': c.ref('tasks', r['task_id']),
                'contributor_profile_id': c.ref('employees', r['employee_id']), 'title': r['title'], 'type_name': r['kind'], 'brief': r['brief'], 'asset_url': r['asset_url'] or None,
                'publish_at': r['publish_at'], 'status': d_status.get(r['status'], (r['status'] or '').lower()), 'version': r['version'], 'quality_score': r['quality_score'],
-               'revisions': r['revisions'], 'content_data': json.loads(r.get('content_data') or '{}')}, 'deliverables', r['id'])
+               'revisions': r['revisions'], 'content_data': json.loads(r.get('content_data') or '{}'), 'created_at': c.ts(r.get('created_at'))}, 'deliverables', r['id'])
     for r in c.rows('deliverable_reviews'):
         c.emit('delivery.deliverable_reviews', {'id': c.nid('deliverable_reviews', r['id']), 'deliverable_id': c.ref('deliverables', r['deliverable_id']), 'reviewer_profile_id': c.ref('employees', r['reviewer_id']),
                'decision': r['decision'], 'comment': r['comment'], 'quality_score': r['quality_score'], 'created_at': c.ts(r['created_at'])}, 'deliverable_reviews', r['id'])

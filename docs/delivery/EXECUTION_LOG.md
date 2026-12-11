@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 5c**: the legacy importer, continued with delivery, time, invoices, payments and costs, and the final reconciliation report (FR-MIG-01, N-24) |
-| Last pushed commit | S1.12 part 5b, the legacy importer for CRM and commercial records (full gate passed: backend 1,213, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 5d**: the legacy importer, finished with invoices, payments and costs, billing schedules settled against invoices, and the final reconciliation report (FR-MIG-01, N-24) |
+| Last pushed commit | S1.12 part 5c, the legacy importer for delivery and time (full gate passed: backend 1,216, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people) and 5b (CRM and commercial records) pushed; part 5c to come | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, part 5b (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records) and 5c (delivery and time) pushed; part 5d to come | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, part 5c (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -285,6 +285,17 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - On the legacy demo company: everything loaded, nine checks passed, about 5 seconds; the CRM, proposals, agreements and sales reports read the imported records (throwaway database, since dropped).
 - Ten decisions (39 to 48) were added to the slice report; the user confirmed all ten on 10 Dec 2026.
 - Gate: backend 1,213 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker. No screen changed. The first macOS browser run broke when the Mac slept on battery (sessions expired; no screenshot changed); the browser, semgrep and catalogue stages and the Linux run were repeated on mains power on unchanged code, after every earlier stage had passed.
+
+## S1.12 part 5c: the legacy importer, delivery and time (11 Dec 2026)
+
+- The importer now loads project templates, deliverable types, projects with their members, milestones and risks, tasks and their dependencies, deliverables and campaigns through a delivery legacy loader, and timesheets and time entries through a resourcing one (ADR-0051, points 19 to 27).
+- Nothing re-runs a workflow, so the import notifies nobody. Work waiting for a review comes in one step back: tasks in progress, deliverables as drafts keeping their link. Projects are numbered PJ-year-number in start order and billable only on an imported agreement of their own client. Legacy weeks are approved by nobody, with the legacy note, so their time is locked.
+- Kept aside next to the loaded record: project money budgets, campaign media spend and legacy results, and every legacy deliverable review. The reconciliation adds every delivery and time record found by its interchange id or kept aside, and the time logged, project budgets and client media spend against the validator's totals.
+- The toolkit's interchange keeps creation dates on projects and deliverables; the demo output still passes 25/25 and the legacy originals are unchanged.
+- On the legacy demo company: everything loaded, 13 checks passed, 74 review items, about 5 seconds; the projects, tasks, deliverables, campaigns, timesheets, calendar and reports read the imported records (throwaway database, since dropped).
+- Part 5 gained a fourth step: invoices, payments and costs move to part 5d.
+- Eleven decisions (49 to 59) were added to the slice report; the user confirmed 49 to 53 on 10 Dec 2026, and 54 to 59 are listed for confirmation.
+- Gate: backend 1,216 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker, on mains power with the Mac kept awake. No screen changed.
 
 ## How to resume
 

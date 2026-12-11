@@ -245,7 +245,7 @@ def plan_sales(
     if schedule := len(src.entity("commercial.billing_schedule_items")):
         _note(review, "commercial.billing_schedule_items", "confirm",
               f"{schedule} billing schedule items are kept aside: what was already billed is settled with the "
-              "invoices (part 5c)")  # fmt: skip
+              "invoices (part 5d)")  # fmt: skip
     for detail, n in sorted(mapped.items()):
         _note(review, "crm", "confirm", f"{detail} ({n} records)")
 

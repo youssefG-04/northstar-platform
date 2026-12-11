@@ -1,6 +1,6 @@
 # ADR-0051: The legacy importer
 
-- **Status:** Accepted (10 Dec 2026, with slice S1.12 part 5a, under the continuous-execution mode the user set on 3 Dec 2026). Its design decisions (S1.12 decisions 28 to 38) were confirmed by the user on 10 Dec 2026. Part 5b's (points 10 to 18; S1.12 decisions 39 to 48) were confirmed on the same day.
+- **Status:** Accepted (10 Dec 2026, with slice S1.12 part 5a, under the continuous-execution mode the user set on 3 Dec 2026). Its design decisions (S1.12 decisions 28 to 38) were confirmed by the user on 10 Dec 2026. Part 5b's (points 10 to 18; S1.12 decisions 39 to 48) were confirmed on the same day. Of part 5c's (points 19 to 27; S1.12 decisions 49 to 59), 49 to 53 were confirmed on the same day and 54 to 59 are listed for confirmation.
 - **Rules:** FR-MIG-01 (import an agency from the legacy platform); N-24 (only an interchange that passed all 25 validator checks, with its review queue signed off, is loaded, and the load is reconciled again); MIGRATION_STRATEGY §3 (the interchange format) and §7 (the cutover plan); SECURITY_ARCHITECTURE §4 (MFA) and §5 (restricted data).
 - **Context documents:**
   - the migration toolkit (`docs/migration/tools`: `transform.py`, `validate.py`) and its interchange format 1.0;
@@ -48,14 +48,37 @@
 13. **Proposals keep their versions under one number**, and proposals and agreements are numbered in the legal entity's series (PR, AG) in the order they were created. A proposal's issue date is its creation date; its status is the client's answer when there was one. A legacy discount is spread over the lines so the total is the legacy total to the minor unit.
 14. **Legacy lines carry no tax**: proposals and agreements are imported without tax for finance to confirm.
 15. **An agreement gets one approved version** (a draft one when it was a draft), with the accepted proposal's lines when they add up to its value, otherwise one line for its value. Retainers come without a monthly fee. Opportunities with an agreement are converted (L-5).
-16. **Billing schedules are kept aside** until invoices (part 5c) show what was already billed, so nothing is billed twice.
+16. **Billing schedules are kept aside** until invoices (part 5d) show what was already billed, so nothing is billed twice.
 17. **Activity due times** were the agency's local time and are converted with the organization's time zone.
 18. **The reconciliation after loading** adds: every CRM and commercial record of the interchange is loaded or kept aside, by entity; agreement value by currency, loaded plus kept aside, equals the validator's; every proposal's total equals its legacy total.
+
+### Part 5c: delivery and time (S1.12 decisions 49 to 59)
+
+19. **The delivery and resourcing contexts each gain a legacy loader** (`delivery.application.legacy`, `resourcing.application.legacy`), called after the commercial records. They write history as it was and re-run no workflow. An imported project does not build its template's phases and tasks. Nothing opens an approval request, so the import notifies nobody before cutover.
+20. **Work waiting for a review is imported one step back.** A task waiting for its quality approval is in progress, and a deliverable in review is a draft that keeps its link; their people send them again. Northstar decides a review through its approval request: opening one during the import would notify approvers before cutover, and would fail when nobody can approve.
+21. **Projects** are numbered PJ-year-number in the order they started. A project is billable only on an imported agreement of its own client that was approved at some time (L-11); otherwise it is imported as not billable and listed. It keeps its legacy manager, who is listed when their imported role cannot manage projects; with none, the importing Owner manages it. The manager, and any risk owner who was not a member, become members. A template's workflow steps become its phases.
+22. **Tasks** keep their assignee, team, priority and dates:
+    - Blocked and Revision Required become in progress, with the legacy status in the description;
+    - an open task with nobody assigned goes to the backlog;
+    - a done task has no completion date, since the legacy platform kept none.
+
+    Legacy-only facts (complexity, quality score, actual hours, delay, required skills) go in the description. Dependencies load only between two tasks of one project, without loops.
+23. **A deliverable keeps one version**: the legacy's current asset, with its brief, publish date and legacy version in the version's note. A decided one shows its last legacy review's reviewer and comment, never its contributor's own; requested changes open version 2. Every legacy review is also kept aside as it was. A deliverable type's legacy fields become required long-text fields; a field a deliverable filled that its type lacked is added as optional; a kind with no type gets a type of that name.
+24. **Campaigns** keep their client, project, channel, dates, status and media budget. An active campaign past its end date stays active and gives the reason "Still active in the legacy platform on <migration date>" (D-10).
+25. **What Northstar has no place for yet is kept aside next to the loaded record**: a project's money budget (Northstar budgets hours by job role), and a campaign's media spend and legacy results (campaign results come in R2).
+26. **Time**:
+    - every legacy week is imported approved, by nobody, with the legacy note, so its time is locked (N-3);
+    - entries carry no cost or sell rate, as for any task without a job role (legacy tasks had none);
+    - an entry is billable only on a billable project;
+    - records of the same person, task and day are added together while they fit in a day; the rest are kept aside, with time whose task or person was not imported.
+27. **The reconciliation after loading** adds:
+    - every delivery and time record, by entity, found in Northstar by its interchange id or kept aside (a record added to another counts with it);
+    - the time logged, the project budgets total and the client media spend total, against the validator's figures, with kept-aside records read back from the database.
 
 ## Consequences
 
 - MIGRATION_STRATEGY §3 said the importer would use "the normal application services". Point 4 replaces that: history cannot pass through use cases that create today's records. The loaders are short, sit with the records they write, and are covered by the import tests.
 - The interchange's ids are kept, so a record's legacy id, its interchange id and its Northstar id stay linked, and running the same import twice is refused.
-- Records kept aside are not visible in the product yet. Part 5c loads delivery, time and finance from the same interchange format; the archives stay as encrypted history.
-- No e-mail is sent by the import. Telling people they can sign in is part of the agency's cutover (MIGRATION_STRATEGY §7); an invitation step may come with part 5c.
+- Records kept aside are not visible in the product yet. Part 5d loads invoices, payments and costs from the same interchange format; the archives stay as encrypted history.
+- No e-mail is sent by the import. Telling people they can sign in is part of the agency's cutover (MIGRATION_STRATEGY §7); an invitation step may come with part 5d.
 - Imported people confirm their e-mail address after choosing a password: two e-mails instead of one, so no address is trusted without proof.
