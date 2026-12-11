@@ -1,0 +1,740 @@
+"""A small legacy agency in the migration toolkit's interchange format (docs/migration/tools/transform.py), for the
+legacy importer's tests (FR-MIG-01, N-24; ADR-0051)."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from contexts.migration.application import importer
+from contexts.migration.domain.interchange import (
+    AGREEMENTS_ITEM,
+    CHECKS,
+    LOGINS_ITEM,
+    PAY_ITEM,
+    PROFILES_ITEM,
+    sha256,
+)
+from kernel.ids import uuid7
+
+SIGNED = "Mariam Fawzy (Owner) and Omar Nabil (Finance), 9 Dec 2026"
+
+
+def ids(*names: str) -> dict[str, str]:
+    return {n: str(uuid7()) for n in names}
+
+
+class Legacy:
+    """A small legacy agency in the interchange format: six logins (one an ended employee, one the legacy admin's
+    placeholder), two departments and two teams, pay, skills, leave of three kinds and two archived tables."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.org = str(uuid7())
+        self.i = ids(
+            "le",
+            "d_creative",
+            "d_sales",
+            "t_design",
+            "t_sales",
+            "pos",
+            "sen_jr",
+            "sen_sr",
+            "lt_annual",
+            "lt_sick",
+            "lt_emergency",
+            "lt_late",
+            "r_approved",
+            "r_emergency",
+            "r_pending",
+            "r_rejected",
+        )
+        people = ("owner", "hr", "lead", "member", "gone", "admin")
+        self.m = ids(*people)  # memberships
+        self.p = ids(*people[:5])  # profiles (the admin placeholder has none)
+        self.who = ids(*people)  # identities
+        self.entities: dict[str, list[dict[str, Any]]] = {}
+        self.archives: dict[str, list[dict[str, Any]]] = {}
+        self._build()
+
+    def add(self, entity: str, row: dict[str, Any], table: str = "", legacy_id: Any = None) -> None:
+        row = {"entity": entity, "organization_id": self.org, **row}
+        if table:
+            row["legacy"] = {"table": table, "id": legacy_id}
+        self.entities.setdefault(entity, []).append(row)
+
+    def _build(self) -> None:
+        i, m, p = self.i, self.m, self.p
+        self.add(
+            "iam.organizations",
+            {
+                "id": self.org,
+                "name": "Cairo Media",
+                "default_currency": "EGP",
+                "timezone": "Africa/Cairo",
+                "status": "migrating",
+            },
+            "settings",
+            "company",
+        )
+        self.add(
+            "iam.legal_entities",
+            {
+                "id": i["le"],
+                "legal_name_en": "Cairo Media LLC",
+                "legal_name_ar": None,
+                "country": "EG",
+                "base_currency": "EGP",
+                "tax_registration": None,
+            },
+        )
+        week = {"workdays_python_weekday": [6, 0, 1, 2, 3], "first_day": 6, "hours_per_day": 8}
+        for kind, value in (
+            ("work_week", week),
+            ("leave", {"count_mode": "workdays"}),
+            ("approvals", {"leave_chain": ["leader"]}),
+        ):
+            self.add(
+                "tenancy.policies", {"id": str(uuid7()), "kind": kind, "effective_from": "2020-01-05", "value": value}
+            )
+        self.add(
+            "people.departments", {"id": i["d_creative"], "name_en": "Creative", "name_ar": None}, "departments", 1
+        )
+        self.add("people.departments", {"id": i["d_sales"], "name_en": "Sales", "name_ar": None}, "departments", 2)
+        self.add(
+            "people.teams",
+            {
+                "id": i["t_design"],
+                "name_en": "Design",
+                "department_id": i["d_creative"],
+                "team_lead_id": p["lead"],
+                "manager_id": None,
+            },
+            "teams",
+            1,
+        )
+        self.add(
+            "people.teams",
+            {
+                "id": i["t_sales"],
+                "name_en": "Field sales",
+                "department_id": i["d_sales"],
+                "team_lead_id": None,
+                "manager_id": None,
+            },
+            "teams",
+            2,
+        )
+        self.add("people.positions", {"id": i["pos"], "title_en": "Designer", "title_ar": None}, "positions", 1)
+        for skill in ("Figma", "Branding"):
+            self.add("people.position_skills", {"id": str(uuid7()), "position_id": i["pos"], "skill": skill})
+        self.add("people.seniorities", {"id": i["sen_sr"], "name_en": "Senior", "target_factor": 1.2}, "seniorities", 2)
+        self.add("people.seniorities", {"id": i["sen_jr"], "name_en": "Junior", "target_factor": 0.8}, "seniorities", 1)
+
+        roles = {
+            "owner": ("organization_owner", "organization", None, ["COMP", "COST"]),
+            "hr": ("hr_manager", "organization", None, ["COMP", "PERS", "HLTH", "PERF"]),
+            "lead": ("team_lead", "team", i["t_design"], []),
+            "member": ("team_member", "own", None, ["PERS"]),
+            "gone": ("team_member", "own", None, []),
+            "admin": ("agency_admin", "organization", None, []),
+        }
+        salaries = {"owner": 9_000_000, "hr": 4_500_000, "lead": 3_800_000, "member": 2_500_000, "gone": 2_000_000}
+        for n, (template, scope, target, classes) in roles.items():
+            email = f"{n}@cairo.test"
+            self.add(
+                "iam.identities",
+                {"id": self.who[n], "email": email, "password_migrated": False, "status": "invitation_required"},
+                "users",
+                n,
+            )
+            self.add(
+                "iam.memberships",
+                {
+                    "id": m[n],
+                    "identity_id": self.who[n],
+                    "type": "staff",
+                    "status": "deactivated" if n == "gone" else "invited",
+                    "employee_profile_id": p.get(n),
+                },
+            )
+            self.add(
+                "iam.membership_roles",
+                {
+                    "id": str(uuid7()),
+                    "membership_id": m[n],
+                    "role_template": template,
+                    "scope": scope,
+                    "scope_target_id": target,
+                    "sensitive_classes": classes,
+                    "legacy_role": n,
+                },
+            )
+            if n == "admin":
+                continue
+            team = {"lead": i["t_design"], "member": i["t_design"]}.get(n)
+            self.add(
+                "people.employee_profiles",
+                {
+                    "id": p[n],
+                    "membership_id": m[n],
+                    "employee_number": f"CM-{len(self.entities['iam.memberships'])}",
+                    "full_name_en": n.title() + " Person",
+                    "full_name_ar": None,
+                    "department_id": i["d_creative"],
+                    "team_id": team,
+                    "position_id": i["pos"] if n in ("lead", "member") else None,
+                    "seniority_id": i["sen_jr"] if n == "member" else None,
+                    "manager_id": p["lead"] if n == "member" else None,
+                    "team_lead_id": None,
+                    "employment_type": "Full time",
+                    "work_mode": "flexible" if n == "member" else "office",
+                    "start_date": "2021-02-01",
+                    "status": "ended" if n == "gone" else "active",
+                    "weekly_capacity_minutes": 2400,
+                    "annual_leave_days": 21.0,
+                },
+                "employees",
+                n,
+            )
+            self.add(
+                "people.compensation_records",
+                {
+                    "id": str(uuid7()),
+                    "employee_profile_id": p[n],
+                    "class": "COMP",
+                    "amount_minor": salaries[n],
+                    "currency": "EGP",
+                    "period": "monthly",
+                    "effective_from": "2021-02-01",
+                    "source_note": "current salary at migration",
+                },
+            )
+            self.add(
+                "people.personal_details",
+                {
+                    "id": str(uuid7()),
+                    "employee_profile_id": p[n],
+                    "class": "PERS",
+                    "work_email": email,
+                    "phone": f"+20 100 000 00{len(n)}",
+                    "certifications": "CIPD" if n == "hr" else None,
+                },
+            )
+            self.add(
+                "people.leave_ledger_entries",
+                {
+                    "id": str(uuid7()),
+                    "employee_profile_id": p[n],
+                    "leave_type_id": i["lt_annual"],
+                    "year": 2026,
+                    "kind": "entitlement",
+                    "days": 21.0,
+                },
+            )
+        self.add(
+            "people.skill_assessments",
+            {
+                "id": str(uuid7()),
+                "employee_profile_id": p["member"],
+                "skill": "Figma",
+                "level": 4,
+                "assessed_at": "2026-05-01",
+            },
+            "employee_skills",
+            1,
+        )
+        self.add(
+            "people.skill_assessments",
+            {
+                "id": str(uuid7()),
+                "employee_profile_id": p["member"],
+                "skill": "Motion",
+                "level": None,
+                "assessed_at": None,
+            },
+        )
+
+        for key, name, unit, deducts, unpaid in (
+            ("lt_annual", "Annual leave", "days", True, 0.0),
+            ("lt_sick", "Sick leave", "days", False, 0.0),
+            ("lt_emergency", "Emergency leave", "days", True, 0.0),
+            ("lt_late", "Late arrival permission", "hours", False, 0.0),
+        ):
+            self.add(
+                "people.leave_types",
+                {"id": i[key], "name_en": name, "unit": unit, "deducts_balance": deducts, "unpaid_fraction": unpaid},
+                "leave_types",
+                key,
+            )
+        for key, who, kind, start, end, units, status in (
+            ("r_approved", "member", "lt_annual", "2026-03-01", "2026-03-02", 2.0, "approved"),
+            ("r_emergency", "member", "lt_emergency", "2026-04-05", "2026-04-05", 1.0, "approved"),
+            ("r_pending", "member", "lt_annual", "2026-12-20", "2026-12-20", 1.0, "pending"),
+            ("r_rejected", "hr", "lt_sick", "2026-02-10", "2026-02-10", 1.0, "rejected"),
+        ):
+            self.add(
+                "people.leave_requests",
+                {
+                    "id": i[key],
+                    "employee_profile_id": p[who],
+                    "leave_type_id": i[kind],
+                    "start_date": start,
+                    "end_date": end,
+                    "units": units,
+                    "unit": "days",
+                    "status": status,
+                    "reason": "Family",
+                    "decision_reason": None,
+                    "class": "HLTH" if kind == "lt_sick" else None,
+                },
+                "leave_requests",
+                key,
+            )
+            self.add(
+                "people.leave_request_days",
+                {"id": str(uuid7()), "leave_request_id": i[key], "day": start, "part": "full", "minutes": None},
+            )
+        for key, who, kind, days in (
+            ("r_approved", "member", "lt_annual", -2.0),
+            ("r_emergency", "member", "lt_emergency", -1.0),
+        ):
+            self.add(
+                "people.leave_ledger_entries",
+                {
+                    "id": str(uuid7()),
+                    "employee_profile_id": p[who],
+                    "leave_type_id": i[kind],
+                    "year": 2026,
+                    "kind": "usage",
+                    "days": days,
+                    "leave_request_id": i[key],
+                },
+            )
+        self.add(
+            "people.leave_ledger_entries",
+            {
+                "id": str(uuid7()),
+                "employee_profile_id": p["lead"],
+                "leave_type_id": i["lt_annual"],
+                "year": 2026,
+                "kind": "legacy_adjustment",
+                "days": -0.5,
+            },
+        )
+        self.add(
+            "people.holidays",
+            {
+                "id": str(uuid7()),
+                "name_en": "Revolution Day",
+                "day": "2026-07-23",
+                "paid": True,
+                "legal_entity_id": i["le"],
+            },
+            "holidays",
+            1,
+        )
+        self.add(
+            "people.employment_terms",
+            {
+                "id": str(uuid7()),
+                "employee_profile_id": p["member"],
+                "title": "Employment agreement",
+                "start_date": "2021-02-01",
+                "end_date": None,
+                "notice_days": 30,
+            },
+            "contracts",
+            1,
+        )
+        self._sales()
+        self.archives["payroll"] = [
+            {"id": 1, "employee_id": 4, "net_cents": 2_400_000, "month": "2026-10"},
+            {"id": 2, "employee_id": 3, "net_cents": 3_600_000, "month": "2026-10"},
+        ]
+        self.archives["announcements"] = [{"id": 1, "title": "Office closed on Thursday"}]
+
+    def _sales(self) -> None:
+        """Clients, a pipeline, leads, opportunities, activities, targets, services, proposals and agreements, with
+        the legacy's usual flaws: an invalid e-mail, an e-mail on two contacts, a company entered twice, one with no
+        name, a discount that rounds on a half."""
+        s = self.s = ids(
+            "src_ref",
+            "src_web",
+            "st_new",
+            "st_meeting",
+            "st_lost",
+            "stage_q",
+            "stage_p",
+            "stage_won",
+            "stage_lost",
+            "c_nile",
+            "c_delta",
+            "c_nile2",
+            "c_blank",
+            "k_hana",
+            "k_omar",
+            "k_blank",
+            "l_won",
+            "l_meeting",
+            "l_lost",
+            "o_won",
+            "o_open",
+            "o_lost",
+            "a_meet",
+            "a_chat",
+            "a_blank",
+            "svc_social",
+            "svc_brand",
+            "p_v1",
+            "p_v2",
+            "ag_nile",
+            "ag_delta",
+        )
+        m, team = self.m, self.i["t_sales"]
+        for key, name in (("src_ref", "Referral"), ("src_web", "Website")):
+            self.add("crm.lead_sources", {"id": s[key], "name_en": name}, "lead_sources", key)
+        for n, (key, name) in enumerate((("st_new", "New"), ("st_meeting", "Meeting Scheduled"), ("st_lost", "Lost"))):
+            self.add("crm.lead_statuses", {"id": s[key], "name_en": name, "position": n + 1}, "lead_statuses", key)
+        stages = (
+            ("stage_q", "Qualification", "open", 20.0),
+            ("stage_p", "Proposal", "open", 60.0),
+            ("stage_won", "Won", "won", 100.0),
+            ("stage_lost", "Lost", "lost", 0.0),
+        )
+        for n, (key, name, outcome, probability) in enumerate(stages):
+            self.add(
+                "crm.stages",
+                {"id": s[key], "name_en": name, "outcome": outcome, "position": n + 1, "probability": probability},
+                "pipeline_stages",
+                key,
+            )
+        companies = (
+            ("c_nile", "Nile Foods", "client", "https://nilefoods.example", "info@nilefoods.example", "lead"),
+            ("c_delta", "Delta Bank", "prospect", None, "not-an-email", "member"),
+            ("c_nile2", "Nile Foods", "client", None, None, "member"),
+            ("c_blank", "", "prospect", None, None, "member"),
+        )
+        for key, name, lifecycle, website, email, owner in companies:
+            self.add(
+                "crm.companies",
+                {
+                    "id": s[key],
+                    "name_en": name,
+                    "name_ar": None,
+                    "lifecycle": lifecycle,
+                    "industry": "Food",
+                    "website": website,
+                    "email": email,
+                    "phone": "+20 2 2345 6789" if key == "c_nile" else None,
+                    "notes": None,
+                    "owner_membership_id": m[owner],
+                    "team_id": team,
+                    "created_at": "2026-03-01T08:00:00Z",
+                },
+                "accounts",
+                key,
+            )
+        contacts = (
+            ("k_hana", "c_nile", "Hana Adel", "hana@nilefoods.example"),
+            ("k_omar", "c_delta", "Omar Saleh", "hana@nilefoods.example"),
+            ("k_blank", "c_blank", "Someone", None),
+        )
+        for key, company, name, email in contacts:
+            self.add(
+                "crm.contacts",
+                {
+                    "id": s[key],
+                    "company_id": s[company],
+                    "name": name,
+                    "job_title": "Marketing Director",
+                    "email": email,
+                    "phone": None,
+                    "preferred_channel": "email" if email else None,
+                    "role": "Primary campaign contact",
+                    "notes": None,
+                    "owner_membership_id": m["lead"],
+                    "created_at": "2026-03-02T08:00:00Z",
+                },
+                "contacts",
+                key,
+            )
+        leads = (
+            ("l_won", "st_meeting", "o_won", "lead"),
+            ("l_meeting", "st_meeting", None, "member"),
+            ("l_lost", "st_lost", None, "gone"),
+        )
+        for key, status, converted, owner in leads:
+            self.add(
+                "crm.leads",
+                {
+                    "id": s[key],
+                    "name": f"Inquiry {key}",
+                    "company_name": "Nile Foods",
+                    "contact_name": None,
+                    "email": f"{key}@inquiries.example",
+                    "phone": None,
+                    "industry": "Food",
+                    "source_id": s["src_ref"],
+                    "owner_membership_id": m[owner],
+                    "team_id": team,
+                    "expected_value_minor": 5_000_000,
+                    "currency": "EGP",
+                    "interested_services": ["Social media"],
+                    "status_id": s[status],
+                    "priority": "urgent",
+                    "qualification": "Qualified",
+                    "score": 72.0,
+                    "next_followup": None,
+                    "converted_opportunity_id": s[converted] if converted else None,
+                    "notes": "Referred by a client.",
+                    "created_at": "2026-03-03T08:00:00Z",
+                },
+                "leads",
+                key,
+            )
+        opportunities = (
+            ("o_won", "c_nile", "k_hana", "stage_won", 100.0, "2026-04-01", None),
+            ("o_open", "c_delta", "k_omar", "stage_p", 60.4, None, None),
+            ("o_lost", "c_delta", None, "stage_lost", 0.0, "2026-05-01", "Chose an incumbent"),
+        )
+        for key, company, contact, stage, probability, closed, reason in opportunities:
+            self.add(
+                "crm.opportunities",
+                {
+                    "id": s[key],
+                    "name": f"Deal {key}",
+                    "company_id": s[company],
+                    "contact_id": s[contact] if contact else None,
+                    "owner_membership_id": m["lead"],
+                    "team_id": team,
+                    "stage_id": s[stage],
+                    "probability": probability,
+                    "value_minor": 5_000_000,
+                    "currency": "EGP",
+                    "expected_close": "2026-04-01",
+                    "actual_close": closed,
+                    "services": ["Social media"],
+                    "competitors": None,
+                    "lost_reason": reason,
+                    "converted_agreement_id": s["ag_nile"] if key == "o_won" else None,
+                    "outcome": {"stage_won": "won", "stage_lost": "lost"}.get(stage, "open"),
+                    "notes": "Two phases.",
+                    "created_at": "2026-03-04T08:00:00Z",
+                },
+                "deals",
+                key,
+            )
+        activities = (
+            ("a_meet", "meeting", "planned", {"opportunity_id": s["o_open"]}),
+            ("a_chat", "whatsapp", "completed", {"company_id": s["c_nile"]}),
+            ("a_blank", "call", "planned", {"company_id": s["c_blank"]}),
+        )
+        for key, kind, status, links in activities:
+            self.add(
+                "crm.activities",
+                {
+                    "id": s[key],
+                    "title": f"Follow up {key}",
+                    "kind": kind,
+                    "lead_id": None,
+                    "contact_id": None,
+                    "company_id": None,
+                    "opportunity_id": None,
+                    **links,
+                    "owner_membership_id": m["lead"],
+                    "due": "2026-11-20T11:00",
+                    "status": status,
+                    "outcome": None,
+                    "notes": None,
+                    "created_at": "2026-03-05T08:00:00Z",
+                },
+                "activities",
+                key,
+            )
+        for n, (profile, unit, amount) in enumerate(((None, team, 10_000_000), (self.p["lead"], None, 4_000_000))):
+            self.add(
+                "crm.sales_targets",
+                {
+                    "id": str(uuid7()),
+                    "title": "Target",
+                    "employee_profile_id": profile,
+                    "team_id": unit,
+                    "month": "2026-11",
+                    "target_minor": amount,
+                    "currency": "EGP",
+                },
+                "sales_targets",
+                n + 1,
+            )
+        for key, name, active in (("svc_social", "Social media", True), ("svc_brand", "Branding", False)):
+            self.add(
+                "commercial.services",
+                {
+                    "id": s[key],
+                    "name_en": name,
+                    "name_ar": None,
+                    "description_en": None,
+                    "unit": None,
+                    "active": active,
+                },
+                "services",
+                key,
+            )
+        proposals = (
+            ("p_v1", 1, None, "approved", "declined", "2026-03-10T08:00:00Z"),
+            ("p_v2", 2, "p_v1", "approved", "accepted", "2026-03-20T08:00:00Z"),
+        )
+        for key, version, parent, status, client, created in proposals:
+            self.add(
+                "commercial.proposals",
+                {
+                    "id": s[key],
+                    "title": "Nile Foods campaign",
+                    "opportunity_id": s["o_won"],
+                    "legal_entity_id": self.i["le"],
+                    "version": version,
+                    "parent_id": s[parent] if parent else None,
+                    "kind": "proposal",
+                    "valid_until": "2026-04-30",
+                    "discount_bp": 1000,
+                    "status": status,
+                    "client_status": client,
+                    "currency": "EGP",
+                    "legacy_total_minor": 5_000_000,
+                    "owner_membership_id": m["lead"],
+                    "notes": "Fees exclude media spend.",
+                    "created_at": created,
+                },
+                "quotations",
+                key,
+            )
+            for n, (service, price) in enumerate((("svc_social", 3_000_000), ("svc_brand", 2_555_555))):
+                self.add(
+                    "commercial.proposal_lines",
+                    {
+                        "id": str(uuid7()),
+                        "proposal_id": s[key],
+                        "service_id": s[service],
+                        "description_en": f"Line {n}",
+                        "quantity": 1.0,
+                        "unit_price_minor": price,
+                        "tax_code": "LEGACY_UNSPECIFIED",
+                    },
+                    "quotation_lines",
+                    f"{key}-{n}",
+                )
+        agreements = (
+            ("ag_nile", "c_nile", "o_won", "p_v2", "fixed", 5_000_000, "50% on approval; 50% on delivery."),
+            ("ag_delta", "c_delta", None, None, "retainer", 1_200_000, "Monthly."),
+        )
+        for key, company, opportunity, proposal, kind, value, terms in agreements:
+            self.add(
+                "commercial.agreements",
+                {
+                    "id": s[key],
+                    "name": f"Agreement {key}",
+                    "company_id": s[company],
+                    "legal_entity_id": self.i["le"],
+                    "opportunity_id": s[opportunity] if opportunity else None,
+                    "proposal_id": s[proposal] if proposal else None,
+                    "owner_membership_id": m["lead"],
+                    "type": kind,
+                    "currency": "EGP",
+                    "value_minor": value,
+                    "start_date": "2026-04-01",
+                    "end_date": "2027-03-31",
+                    "renewal_date": "2027-03-01",
+                    "payment_terms_text": terms,
+                    "services": ["Social media"],
+                    "status": "active",
+                    "notes": None,
+                    "created_at": "2026-04-01T08:00:00Z",
+                },
+                "client_contracts",
+                key,
+            )
+        for n in (1, 2):
+            self.add(
+                "commercial.billing_schedule_items",
+                {
+                    "id": str(uuid7()),
+                    "agreement_id": s["ag_nile"],
+                    "sequence": n,
+                    "percent": 50,
+                    "amount_minor": 2_500_000,
+                    "trigger": "approval" if n == 1 else "delivery",
+                    "status": "legacy_unknown",
+                },
+            )
+
+    def write(self, *, failed_check: bool = False, tamper: bool = False, version: str = "1.0") -> Path:
+        files: dict[str, bytes] = {}
+        for entity, rows in self.entities.items():
+            files[f"entities/{entity}.ndjson"] = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows).encode()
+        for table, rows in self.archives.items():
+            tagged = [{**r, "_classification": "restricted" if table == "payroll" else "internal"} for r in rows]
+            files[f"archive/{table}.ndjson"] = "".join(json.dumps(r, sort_keys=True) + "\n" for r in tagged).encode()
+        external = [
+            {
+                "entity": e,
+                "id": r["id"],
+                "legacy_id": r["legacy"]["id"],
+                "table": r["legacy"]["table"],
+                "source": "legacy_northstar",
+            }
+            for e, rows in self.entities.items()
+            for r in rows
+            if "legacy" in r
+        ]
+        files["external_ids.ndjson"] = "".join(json.dumps(x, sort_keys=True) + "\n" for x in external).encode()
+        files["review.ndjson"] = (
+            json.dumps(
+                {
+                    "entity": "iam.legal_entities",
+                    "id": self.i["le"],
+                    "kind": "needs_input",
+                    "detail": "tax registration required",
+                }
+            )
+            + "\n"
+        ).encode()
+        self.root.mkdir(parents=True, exist_ok=True)
+        for name, data in files.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_bytes(data)
+        pay = sum(r["amount_minor"] for r in self.entities["people.compensation_records"])
+        agreed: dict[str, int] = {}
+        for a in self.entities.get("commercial.agreements", []):
+            agreed[a["currency"]] = agreed.get(a["currency"], 0) + a["value_minor"]
+        checks = [{"check": f"check {n + 1}", "status": "PASS", "detail": ""} for n in range(CHECKS)]
+        if failed_check:
+            checks[3]["status"] = "FAIL"
+        report = {
+            "summary": {"passed": CHECKS - failed_check, "failed": int(failed_check)},
+            "checks": checks,
+            "reconciliation": [
+                {"item": PROFILES_ITEM, "source": 5, "migrated": 5, "status": "PASS"},
+                {"item": LOGINS_ITEM, "source": 6, "migrated": 6, "status": "PASS"},
+                {"item": PAY_ITEM, "source": pay, "migrated": pay, "status": "PASS"},
+                {"item": AGREEMENTS_ITEM, "source": agreed, "migrated": agreed, "status": "PASS"},
+            ],
+        }
+        (self.root / "reconciliation.json").write_text(json.dumps(report))
+        manifest = {
+            "format_version": version,
+            "tenant_slug": "cairo-media",
+            "organization_id": self.org,
+            "migration_date": "2026-12-09",
+            "source_sha256": "ab" * 32,
+            "entity_counts": {e: len(r) for e, r in self.entities.items()},
+            "files": {name: sha256(data) for name, data in files.items()},
+        }
+        (self.root / "manifest.json").write_text(json.dumps(manifest))
+        if tamper:
+            path = self.root / "entities/people.compensation_records.ndjson"
+            path.write_text(path.read_text().replace("9000000", "9900000"))
+        return self.root
+
+
+def imported(legacy: Legacy, **options: Any) -> importer.Outcome:
+    return importer.run(legacy.write(), signed_off_by=SIGNED, **options)

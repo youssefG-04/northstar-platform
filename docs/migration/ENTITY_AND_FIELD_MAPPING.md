@@ -13,6 +13,7 @@
 | Money | Legacy `*_cents` → `*_minor`, unchanged. Currency comes from the agreement (finance and delivery records) or from `settings.currency` |
 | Business dates | ISO `date`. Invalid values → reject |
 | Timestamps | Legacy `CURRENT_TIMESTAMP` values are UTC → `timestamptz`. Naive local times (check-in style) are interpreted in `settings.timezone` and converted to UTC |
+| Creation dates | Companies, contacts, leads, opportunities, activities, proposals and agreements keep their legacy `created_at` (UTC); a proposal's issue date is its creation date (added for S1.12 part 5b, with opportunity notes) |
 | Durations | Legacy hours (REAL) → integer minutes, `round(hours × 60)` |
 | JSON-in-text lists | Parsed into arrays. Duplicate or blank values are removed, with a review item. Invalid JSON → review |
 | Bilingual names | Legacy names → `*_en`. `*_ar` left empty and requested in review (legacy stored one language) |

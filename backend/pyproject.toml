@@ -753,6 +753,8 @@ forbidden_modules = [
     "contexts.org.infrastructure", "contexts.org.models", "contexts.org.api",
     "contexts.finance.infrastructure", "contexts.finance.models", "contexts.finance.api",
     "contexts.subscription.infrastructure", "contexts.subscription.models", "contexts.subscription.api",
+    "contexts.crm.infrastructure", "contexts.crm.models", "contexts.crm.api",
+    "contexts.commercial.infrastructure", "contexts.commercial.models", "contexts.commercial.api",
     "contexts.tenancy.models",
     "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
 ]

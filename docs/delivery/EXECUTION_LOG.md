@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 5b**: the legacy importer, continued with CRM and commercial records (FR-MIG-01, N-24) |
-| Last pushed commit | S1.12 part 5a, the legacy importer for the organization and its people (full gate passed: backend 1,210, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.12 part 5c**: the legacy importer, continued with delivery, time, invoices, payments and costs, and the final reconciliation report (FR-MIG-01, N-24) |
+| Last pushed commit | S1.12 part 5b, the legacy importer for CRM and commercial records (full gate passed: backend 1,213, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs) and 5a (the legacy importer: the organization and its people) pushed; parts 5b and 5c to come | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, part 5a (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people) and 5b (CRM and commercial records) pushed; part 5c to come | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, part 5b (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -275,6 +275,16 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - A new `migration` context with no API; four new import contracts (79 in all).
 - Eleven decisions (28 to 38) were added to the slice report; the user confirmed all eleven on 10 Dec 2026.
 - Gate: backend 1,210 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker. No screen changed. The first Linux run stalled when the Mac slept: the saved sessions expired, and four Linux baselines were overwritten with the sign-in page. They were restored, and the Linux run was repeated with sleep prevented.
+
+## S1.12 part 5b: the legacy importer, CRM and commercial (10 Dec 2026)
+
+- The importer now loads lead sources, the pipeline, companies, contacts, leads, opportunities, activities and sales targets through a CRM legacy loader, and services, proposals and agreements through a commercial one (ADR-0051, points 10 to 18).
+- CRM records pass the CRM's own field rules: refused optional values are left empty and listed for review; records that cannot exist are kept aside with their dependants; a company entered twice is told apart for merging. Proposals and agreements are numbered in the legal entity's series, priced as Northstar prices, without tax; billing schedules are kept aside until invoices.
+- The reconciliation adds every CRM and commercial record loaded or kept aside, agreement value by currency and every proposal's total.
+- The toolkit's interchange keeps creation dates and opportunity notes; the demo output still passes 25/25 and the legacy originals are unchanged.
+- On the legacy demo company: everything loaded, nine checks passed, about 5 seconds; the CRM, proposals, agreements and sales reports read the imported records (throwaway database, since dropped).
+- Ten decisions (39 to 48) were added to the slice report; the user confirmed all ten on 10 Dec 2026.
+- Gate: backend 1,213 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker. No screen changed. The first macOS browser run broke when the Mac slept on battery (sessions expired; no screenshot changed); the browser, semgrep and catalogue stages and the Linux run were repeated on mains power on unchanged code, after every earlier stage had passed.
 
 ## How to resume
 

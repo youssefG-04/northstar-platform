@@ -26,8 +26,19 @@ HANDLED = frozenset(
         "people.seniorities", "people.employee_profiles", "people.compensation_records", "people.personal_details",
         "people.skill_assessments", "people.leave_types", "people.leave_requests", "people.leave_request_days",
         "people.leave_ledger_entries", "people.holidays",
+        # part 5b: CRM and commercial
+        "crm.lead_sources", "crm.lead_statuses", "crm.stages", "crm.companies", "crm.contacts", "crm.leads",
+        "crm.opportunities", "crm.activities", "crm.sales_targets", "commercial.services", "commercial.proposals",
+        "commercial.proposal_lines", "commercial.agreements",
     }
 )  # fmt: skip
+# Loaded entities whose every record is loaded or kept aside, counted after loading (part 5b).
+ACCOUNTED = (
+    "crm.lead_sources", "crm.companies", "crm.contacts", "crm.leads", "crm.opportunities", "crm.activities",
+    "crm.sales_targets", "commercial.services", "commercial.proposals", "commercial.proposal_lines",
+    "commercial.agreements",
+)  # fmt: skip
+AGREEMENTS_ITEM = "agreement value by currency"
 # The validator's reconciliation items checked again after loading: the post-load value must equal its source.
 PROFILES_ITEM = "employee profiles (excluding legacy admin placeholder rows)"
 LOGINS_ITEM = "login identities"
@@ -70,6 +81,31 @@ PROFILE_STATUSES = {"active": "active", "onboarding": "active", "notice": "activ
 LEAVE_STATUSES = {"pending": "pending", "approved": "approved", "rejected": "rejected"}
 LEDGER_KINDS = {"entitlement": "accrual", "usage": "usage", "legacy_adjustment": "adjustment"}
 LEAVE_COUNTS = {"calendar": "calendar", "workdays": "working"}
+# CRM and commercial (ENTITY_AND_FIELD_MAPPING §4-§5). Legacy lead statuses were the agency's own list: every one past
+# first contact is "qualified" until the lead becomes an opportunity, which makes it "converted".
+LIFECYCLES = {
+    "client": "client",
+    "prospect": "prospect",
+    "former": "former",
+    "inactive": "former",
+    "archived": "former",
+}
+LEAD_STATUSES = {
+    "new": "new", "contacted": "contacted", "qualified": "qualified", "meeting scheduled": "qualified",
+    "proposal sent": "qualified", "negotiation": "qualified", "won": "qualified", "lost": "disqualified",
+    "disqualified": "disqualified", "unqualified": "disqualified",
+}  # fmt: skip
+PRIORITIES = {"low": "low", "medium": "medium", "normal": "medium", "high": "high", "urgent": "high"}
+ACTIVITY_KINDS = {"call": "call", "meeting": "meeting", "email": "email", "task": "task"}  # anything else: a task
+ACTIVITY_STATUSES = {
+    "planned": "open", "open": "open", "pending": "open", "scheduled": "open", "done": "done", "completed": "done",
+    "cancelled": "cancelled", "canceled": "cancelled",
+}  # fmt: skip
+PROPOSAL_STATUSES = {
+    "draft": "draft", "submitted": "submitted", "approved": "approved", "returned": "returned", "rejected": "returned",
+    "sent": "sent",
+}  # fmt: skip
+CLIENT_DECISIONS = {"accepted": "accepted", "declined": "declined", "rejected": "declined"}  # the client's answer wins
 
 
 class InterchangeError(ValueError):

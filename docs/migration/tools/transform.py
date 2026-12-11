@@ -249,7 +249,7 @@ def run(c):
     for r in c.rows('contacts'):
         c.emit('crm.contacts', {'id': c.nid('contacts', r['id'], c.when(r, 'created_at')), 'company_id': c.ref('accounts', r['account_id']), 'name': r['name'], 'job_title': r['job_title'] or None,
                'email': norm_email(r['email']), 'phone': r['phone'] or None, 'preferred_channel': (r['preference'] or '').lower() or None, 'role': r['contact_role'] or None,
-               'owner_membership_id': c.ref('memberships', r['owner_id']), 'notes': r['notes'] or None}, 'contacts', r['id'])
+               'owner_membership_id': c.ref('memberships', r['owner_id']), 'notes': r['notes'] or None, 'created_at': c.ts(r.get('created_at'))}, 'contacts', r['id'])
     status_ids = {r['name']: c.nid('lead_statuses', r['id']) for r in c.rows('lead_statuses')}
     for r in c.rows('leads'):
         lid = c.nid('leads', r['id'], c.when(r, 'created_at'))
@@ -257,7 +257,8 @@ def run(c):
                'phone': r['phone'] or None, 'industry': r['industry'] or None, 'source_id': c.ref('lead_sources', r['source_id']), 'owner_membership_id': c.ref('memberships', r['owner_id']),
                'team_id': c.ref('teams', r['team_id']), 'expected_value_minor': r['expected_cents'], 'currency': c.currency, 'interested_services': json_list(r['interested_services']),
                'status_id': status_ids.get(r['status']), 'priority': (r['priority'] or '').lower(), 'qualification': r['qualification'], 'score': r['score'],
-               'next_followup': r['next_followup'], 'converted_opportunity_id': c.ref('deals', r['converted_deal_id']), 'notes': r['notes'] or None}, 'leads', r['id'])
+               'next_followup': r['next_followup'], 'converted_opportunity_id': c.ref('deals', r['converted_deal_id']), 'notes': r['notes'] or None,
+               'created_at': c.ts(r.get('created_at'))}, 'leads', r['id'])
         if r['status'] not in status_ids: c.review('crm.leads', lid, 'data_quality', f'lead status {r["status"]!r} not in configured statuses')
     stage_outcome = {r['id']: r['outcome'] for r in c.rows('pipeline_stages')}
     for r in c.rows('deals'):
@@ -265,11 +266,13 @@ def run(c):
                'owner_membership_id': c.ref('memberships', r['owner_id']), 'team_id': c.ref('teams', r['team_id']), 'stage_id': c.ref('pipeline_stages', r['stage_id']),
                'probability': r['probability'], 'value_minor': r['value_cents'], 'currency': r['currency'], 'expected_close': c.d(r['expected_close'], 'deals', r['id'], 'expected_close'),
                'actual_close': c.d(r['actual_close'], 'deals', r['id'], 'actual_close'), 'services': json_list(r['services']), 'competitors': r['competitors'] or None,
-               'lost_reason': r['lost_reason'] or None, 'converted_agreement_id': c.ref('client_contracts', r['converted_contract_id']), 'outcome': stage_outcome[r['stage_id']].lower()}, 'deals', r['id'])
+               'lost_reason': r['lost_reason'] or None, 'converted_agreement_id': c.ref('client_contracts', r['converted_contract_id']), 'outcome': stage_outcome[r['stage_id']].lower(),
+               'notes': r['notes'] or None, 'created_at': c.ts(r.get('created_at'))}, 'deals', r['id'])
     for r in c.rows('activities'):
         c.emit('crm.activities', {'id': c.nid('activities', r['id'], c.when(r, 'created_at')), 'title': r['title'], 'kind': (r['kind'] or '').lower(), 'lead_id': c.ref('leads', r['lead_id']),
                'contact_id': c.ref('contacts', r['contact_id']), 'company_id': c.ref('accounts', r['account_id']), 'opportunity_id': c.ref('deals', r['deal_id']),
-               'owner_membership_id': c.ref('memberships', r['owner_id']), 'due': r['due'], 'status': (r['status'] or '').lower(), 'outcome': r['outcome'] or None, 'notes': r['notes'] or None}, 'activities', r['id'])
+               'owner_membership_id': c.ref('memberships', r['owner_id']), 'due': r['due'], 'status': (r['status'] or '').lower(), 'outcome': r['outcome'] or None, 'notes': r['notes'] or None,
+               'created_at': c.ts(r.get('created_at'))}, 'activities', r['id'])
     for r in c.rows('sales_targets'):
         c.emit('crm.sales_targets', {'id': c.nid('sales_targets', r['id']), 'title': r['title'], 'employee_profile_id': c.ref('employees', r['employee_id']), 'team_id': c.ref('teams', r['team_id']),
                'month': r['month'], 'target_minor': r['target_cents'], 'currency': c.currency}, 'sales_targets', r['id'])
@@ -298,7 +301,8 @@ def run(c):
         c.emit('commercial.proposals', {'id': qid, 'title': r['title'], 'opportunity_id': c.ref('deals', r['deal_id']), 'legal_entity_id': le, 'version': r['version'],
                'parent_id': c.ref('quotations', r['parent_id']), 'kind': (r['kind'] or '').lower(), 'valid_until': c.d(r['expires'], 'quotations', r['id'], 'expires'),
                'discount_bp': int(round(r['discount_percent'] * 100)), 'status': q_status.get(r['status'], 'draft'), 'client_status': (r['client_status'] or '').lower().replace(' ', '_'),
-               'currency': deal_cur.get(r['deal_id'], c.currency), 'legacy_total_minor': r['total_cents'], 'owner_membership_id': c.ref('memberships', r['owner_id']), 'notes': r['notes'] or None}, 'quotations', r['id'])
+               'currency': deal_cur.get(r['deal_id'], c.currency), 'legacy_total_minor': r['total_cents'], 'owner_membership_id': c.ref('memberships', r['owner_id']), 'notes': r['notes'] or None,
+               'created_at': c.ts(r.get('created_at'))}, 'quotations', r['id'])
     for r in c.rows('quotation_lines'):
         c.emit('commercial.proposal_lines', {'id': c.nid('quotation_lines', r['id']), 'proposal_id': c.ref('quotations', r['quotation_id']), 'service_id': c.ref('services', r['service_id']),
                'description_en': r['description'], 'quantity': r['quantity'], 'unit_price_minor': r['price_cents'], 'tax_code': 'LEGACY_UNSPECIFIED'}, 'quotation_lines', r['id'])
@@ -314,7 +318,8 @@ def run(c):
         c.emit('commercial.agreements', {'id': aid, 'name': r['name'], 'company_id': c.ref('accounts', r['account_id']), 'legal_entity_id': le, 'opportunity_id': c.ref('deals', r['deal_id']),
                'proposal_id': c.ref('quotations', r['quotation_id']), 'owner_membership_id': c.ref('memberships', r['owner_id']), 'type': a_type, 'currency': r['currency'],
                'value_minor': r['value_cents'], 'start_date': c.d(r['start'], 'client_contracts', r['id'], 'start'), 'end_date': end, 'renewal_date': r['renewal'],
-               'payment_terms_text': terms, 'services': json_list(r['services']), 'status': status, 'notes': r['notes'] or None}, 'client_contracts', r['id'])
+               'payment_terms_text': terms, 'services': json_list(r['services']), 'status': status, 'notes': r['notes'] or None,
+               'created_at': c.ts(r.get('created_at'))}, 'client_contracts', r['id'])
         c.review('commercial.agreements', aid, 'confirm', f'type inferred as {a_type!r} from payment terms; confirm (legacy had no agreement type)')
         if pcts and sum(p for p, _ in pcts) == 100:
             alloc = 0

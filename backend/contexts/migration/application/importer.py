@@ -25,6 +25,8 @@ from typing import Any
 
 from django.db import transaction
 
+from contexts.commercial.application import legacy as commercial_legacy
+from contexts.crm.application import legacy as crm_legacy
 from contexts.finance.application import legacy as finance_legacy
 from contexts.iam import legacy as iam_legacy
 from contexts.org.application import legacy as org_legacy
@@ -38,6 +40,11 @@ from kernel.tenancy import tenant_context
 from ..domain import interchange as ic
 from ..domain.interchange import InterchangeError
 from ..infrastructure.models import ExternalId, HeldRecord, LegacyImport
+from . import sales as sales_part
+from .reading import Interchange
+from .reading import date_or_none as _date
+from .reading import note as _note
+from .reading import uuid_or_none as _uuid
 
 Row = Mapping[str, Any]
 
@@ -69,62 +76,6 @@ class _DryRun(Exception):
         self.outcome = outcome
 
 
-# reading -------------------------------------------------------------------------------------------------------------
-
-
-class Interchange:
-    """An interchange directory whose files are checked against the manifest as they are read."""
-
-    def __init__(self, root: Path) -> None:
-        self.root = root
-        try:
-            raw = (root / "manifest.json").read_bytes()
-            self.manifest_sha256 = ic.sha256(raw)
-            self.manifest = ic.manifest(json.loads(raw))
-            self.report: dict[str, Any] = json.loads((root / "reconciliation.json").read_bytes())
-        except (OSError, json.JSONDecodeError) as error:
-            raise InterchangeError(f"cannot read the interchange: {error}") from None
-        ic.validated(self.report)
-        for name, digest in self.manifest.files.items():
-            if ic.sha256(self._bytes(name)) != digest:
-                raise InterchangeError(f"{name} does not match the manifest (changed after validation)")
-        self.organization_id = uuid.UUID(self.manifest.organization_id)
-
-    def _bytes(self, name: str) -> bytes:
-        path = (self.root / name).resolve()
-        if self.root.resolve() not in path.parents:
-            raise InterchangeError(f"{name}: outside the interchange directory")
-        try:
-            return path.read_bytes()
-        except OSError as error:
-            raise InterchangeError(f"{name}: {error}") from None
-
-    def rows(self, name: str) -> list[dict[str, Any]]:
-        """Only files listed in the manifest are read, so every row read was hashed."""
-        if name not in self.manifest.files:
-            return []
-        return ic.lines(self._bytes(name))
-
-    def entity(self, entity: str) -> list[dict[str, Any]]:
-        return self.rows(f"entities/{entity}.ndjson")
-
-    def entities(self) -> list[str]:
-        return sorted(n.removeprefix("entities/").removesuffix(".ndjson") for n in self.manifest.files
-                      if n.startswith("entities/"))  # fmt: skip
-
-    def archives(self) -> list[str]:
-        return sorted(n.removeprefix("archive/").removesuffix(".ndjson") for n in self.manifest.files
-                      if n.startswith("archive/"))  # fmt: skip
-
-
-def _uuid(value: Any) -> uuid.UUID | None:
-    return uuid.UUID(str(value)) if value else None
-
-
-def _date(value: Any) -> date | None:
-    return date.fromisoformat(str(value)) if value else None
-
-
 # mapping -------------------------------------------------------------------------------------------------------------
 
 
@@ -143,11 +94,7 @@ class Plan:
     held: list[tuple[str, Row]]
     review: list[dict[str, Any]]
     derived: dict[str, int]
-
-
-def _note(review: list[dict[str, Any]], entity: str, kind: str, detail: str, record_id: Any = None) -> None:
-    review.append({"entity": entity, "id": str(record_id) if record_id else None, "kind": kind, "detail": detail,
-                   "source": "importer"})  # fmt: skip
+    sales: sales_part.SalesPlan
 
 
 def plan(src: Interchange, *, country: str = "") -> Plan:
@@ -399,7 +346,13 @@ def plan(src: Interchange, *, country: str = "") -> Plan:
         held.extend((f"archive:{table}", r) for r in src.rows(f"archive/{table}.ndjson"))
     derived = {"leave request days (Northstar counts them from each request's dates)":
                len(src.entity("people.leave_request_days"))}  # fmt: skip
-    return Plan(name, entity, people, owner, units, placements, leaders, records, held, review, derived)
+    sales_plan = sales_part.plan_sales(
+        src, by=owner, member_of_profile=member_of_profile, unit_ids=unit_ids,
+        timezone=str(organization.get("timezone") or ""),
+        migration_date=date.fromisoformat(src.manifest.migration_date), legal_entity_id=uuid.UUID(str(entity["id"])),
+        review=review,
+    )  # fmt: skip
+    return Plan(name, entity, people, owner, units, placements, leaders, records, held, review, derived, sales_plan)
 
 
 # loading -------------------------------------------------------------------------------------------------------------
@@ -424,8 +377,41 @@ def _hold(organization_id: uuid.UUID, held: list[tuple[str, Row]]) -> None:
     HeldRecord.objects.bulk_create(rows, batch_size=1000)
 
 
-def _reconcile(src: Interchange, p: Plan, held: Counter[str]) -> list[dict[str, Any]]:
+def _set_aside(
+    p: Plan,
+    aside: list[crm_legacy.Aside | commercial_legacy.Aside],
+    crm: crm_legacy.Loaded,
+    commercial: commercial_legacy.Loaded,
+) -> tuple[list[tuple[str, Row]], list[dict[str, Any]]]:
+    """The records to keep aside (the plan's and those the loaders could not load) and the review items saying why
+    and what was changed."""
+    held_rows = list(p.held)
+    review: list[dict[str, Any]] = []
+    for a in aside:
+        held_rows.append((a.entity, p.sales.rows[(a.entity, a.id)]))
+        if a.entity == "commercial.proposals":
+            held_rows.extend(("commercial.proposal_lines", li) for li in p.sales.lines_of.get(a.id, []))
+        _note(review, a.entity, "kept_aside", f"kept aside: {a.reason}", a.id)
+    for c in crm.cleared:
+        why = "is held by another record" if c.reason == "duplicate" else "is not valid"
+        _note(review, c.entity, "confirm", f"{c.field} {c.value!r} {why}: left empty", c.id)
+    for text in (*crm.notes, *commercial.notes):
+        _note(review, "crm" if text in crm.notes else "commercial", "confirm", text)
+    return held_rows, review
+
+
+def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]]) -> list[dict[str, Any]]:
     after = people_legacy.totals()
+    held = Counter(entity for entity, _ in held_rows)
+    commercial = commercial_legacy.totals()
+    present = crm_legacy.totals() | commercial.counts
+    accounted = {e: present.get(e, 0) + held.get(e, 0) for e in ic.ACCOUNTED}
+    agreements: Counter[str] = Counter(commercial.agreement_value)
+    for entity, row in held_rows:
+        if entity == "commercial.agreements":
+            currency, value = p.sales.agreement_values[uuid.UUID(str(row["id"]))]
+            agreements[currency] += value
+    mismatched = sum(total != p.sales.legacy_totals.get(i) for i, total in commercial.proposal_totals.items())
     expected: dict[tuple[uuid.UUID, int], Decimal] = defaultdict(Decimal)
     for e in p.records.ledger:
         expected[(e.membership_id, e.year)] += e.units
@@ -439,6 +425,10 @@ def _reconcile(src: Interchange, p: Plan, held: Counter[str]) -> list[dict[str, 
          {f"{m}:{y}": str(v) for (m, y), v in sorted(after.balances.items())}),
         ("records kept aside, by entity", dict(sorted(held.items())), dict(sorted(loaded_held.items()))),
         ("legacy ids recorded", len(src.rows("external_ids.ndjson")), ExternalId.objects.count()),
+        ("CRM and commercial records loaded or kept aside, by entity",
+         {e: src.manifest.entity_counts.get(e, 0) for e in ic.ACCOUNTED}, accounted),
+        (ic.AGREEMENTS_ITEM, ic.source_value(src.report, ic.AGREEMENTS_ITEM), dict(sorted(agreements.items()))),
+        ("proposal totals = legacy totals (count of mismatches)", 0, mismatched),
     ]  # fmt: skip
     return [{"item": i, "before": b, "after": a, "status": "PASS" if a == b else "FAIL"} for i, b, a in items]
 
@@ -466,16 +456,22 @@ def _load(src: Interchange, p: Plan, *, signed_off_by: str, seats: int | None) -
             "placements": tree.placements, "leaders": tree.leaders,
             **people_legacy.load(p.records, by=p.owner, legal_entity_id=legal_entity),
         }  # fmt: skip
-        _hold(organization_id, p.held)
+        crm = crm_legacy.load(p.sales.crm, by=p.owner)
+        commercial_in, commercial_aside = sales_part.commercial_records(p.sales, crm)
+        commercial = commercial_legacy.load(commercial_in, by=p.owner)
+        crm_legacy.converted(commercial.converted)
+        counts |= crm.counts | commercial.counts
+        held_rows, kept = _set_aside(p, [*crm.aside, *commercial_aside, *commercial.aside], crm, commercial)
+        _hold(organization_id, held_rows)
         ExternalId.objects.bulk_create(
             [ExternalId(source=str(e.get("source") or "legacy_northstar")[:40], legacy_table=str(e["table"])[:80],
                         legacy_id=str(e["legacy_id"])[:120], entity=str(e["entity"])[:80], record_id=e["id"])
              for e in src.rows("external_ids.ndjson")], batch_size=1000,
         )  # fmt: skip
-        held = Counter(entity for entity, _ in p.held)
-        review = [{**r, "source": "interchange"} for r in src.rows("review.ndjson")] + p.review
+        held = Counter(entity for entity, _ in held_rows)
+        review = [{**r, "source": "interchange"} for r in src.rows("review.ndjson")] + p.review + kept
         outcome.counts, outcome.held, outcome.review = counts, dict(sorted(held.items())), review
-        outcome.reconciliation = _reconcile(src, p, held)
+        outcome.reconciliation = _reconcile(src, p, held_rows)
         if not outcome.reconciled:
             raise ReconciliationFailed(outcome)
         record = LegacyImport(

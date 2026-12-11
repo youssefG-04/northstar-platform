@@ -1,6 +1,6 @@
 # ADR-0051: The legacy importer
 
-- **Status:** Accepted (10 Dec 2026, with slice S1.12 part 5a, under the continuous-execution mode the user set on 3 Dec 2026). Its design decisions (S1.12 decisions 28 to 38) were confirmed by the user on 10 Dec 2026.
+- **Status:** Accepted (10 Dec 2026, with slice S1.12 part 5a, under the continuous-execution mode the user set on 3 Dec 2026). Its design decisions (S1.12 decisions 28 to 38) were confirmed by the user on 10 Dec 2026. Part 5b's (points 10 to 18; S1.12 decisions 39 to 48) were confirmed on the same day.
 - **Rules:** FR-MIG-01 (import an agency from the legacy platform); N-24 (only an interchange that passed all 25 validator checks, with its review queue signed off, is loaded, and the load is reconciled again); MIGRATION_STRATEGY §3 (the interchange format) and §7 (the cutover plan); SECURITY_ARCHITECTURE §4 (MFA) and §5 (restricted data).
 - **Context documents:**
   - the migration toolkit (`docs/migration/tools`: `transform.py`, `validate.py`) and its interchange format 1.0;
@@ -32,15 +32,30 @@
    - the leave type that carries the yearly entitlements becomes the balance; other legacy types that deducted days draw from it; leave types counted in hours, pending requests and skills declared without a level are kept aside;
    - the legacy ledger is kept as it was (entitlements as accruals, usage, unexplained differences as adjustments); imported leave types have no yearly policy, so HR sets next year's;
    - the legacy phone, the only one the legacy kept per person, becomes the protected personal phone.
-6. **Everything else is kept aside, as it was**, in `HeldRecord`: every entity Northstar does not load yet (CRM, commercial, delivery, time and finance until parts 5b and 5c; employment terms, KPIs, evaluations), and every legacy archive. Restricted ones (payroll, cases, candidates, attendance, HR history, performance, personal and health data) are encrypted with the field keys. `ExternalId` records which legacy row each record came from.
+6. **Everything else is kept aside, as it was**, in `HeldRecord`: every entity Northstar does not load yet (delivery, time and finance until part 5c; billing schedules, legacy list prices and CRM custom fields; employment terms, KPIs, evaluations), and every legacy archive. Restricted ones (payroll, cases, candidates, attendance, HR history, performance, personal and health data) are encrypted with the field keys. `ExternalId` records which legacy row each record came from.
 7. **No legacy password and no verified e-mail address.** People choose a password with "Forgot password", confirm their address at the first sign-in, and enrol MFA where their role or data classes require it.
 8. **Seats:** an import whose current people exceed the plan's seats is refused; the operator passes `--seats`, as with `set_plan`.
 9. **The reconciliation after loading** compares, with the validator's own figures where it has them: employee profiles, logins, the monthly pay total, every person's leave balance per year, the records kept aside per entity, and the legacy ids recorded. The outcome, the counts, what was kept aside and the review queue (the interchange's and the importer's own items) are stored in `LegacyImport`, one per organization.
+
+### Part 5b: CRM and commercial (S1.12 decisions 39 to 48)
+
+10. **The CRM and commercial contexts each gain a legacy loader** (`crm.application.legacy`, `commercial.application.legacy`), called after the people. Every CRM record passes the field rules a typed-in record passes (`clean_company`, `clean_contact`, `clean_lead`, `clean_opportunity`, `clean_activity`, `check_stages`):
+    - an optional value they refuse (an e-mail, a phone, a website), or one another record already holds where Northstar keeps it unique, is left empty and listed in the review queue;
+    - a record that cannot exist without what was refused (a company with no name) is kept aside, with the records that depend on it (its contacts, opportunities, proposals and agreements; activities with nothing left to link to);
+    - a company name entered twice is imported as "Name (2)", to be merged in Northstar.
+11. **The legacy pipeline becomes the default pipeline**, its stages in order; a missing won, lost or open stage is added. Won and lost opportunities are closed and credited to their owner and the owner's home unit; records keep their owners, including people who left (ADR-0029 home units).
+12. **The agency's own lead statuses are mapped**: every status past first contact is "qualified", lost ones "disqualified", and a lead that became an opportunity "converted". What Northstar has no field for (a lead's legacy status, qualification and score; a contact's role) is added to the record's notes.
+13. **Proposals keep their versions under one number**, and proposals and agreements are numbered in the legal entity's series (PR, AG) in the order they were created. A proposal's issue date is its creation date; its status is the client's answer when there was one. A legacy discount is spread over the lines so the total is the legacy total to the minor unit.
+14. **Legacy lines carry no tax**: proposals and agreements are imported without tax for finance to confirm.
+15. **An agreement gets one approved version** (a draft one when it was a draft), with the accepted proposal's lines when they add up to its value, otherwise one line for its value. Retainers come without a monthly fee. Opportunities with an agreement are converted (L-5).
+16. **Billing schedules are kept aside** until invoices (part 5c) show what was already billed, so nothing is billed twice.
+17. **Activity due times** were the agency's local time and are converted with the organization's time zone.
+18. **The reconciliation after loading** adds: every CRM and commercial record of the interchange is loaded or kept aside, by entity; agreement value by currency, loaded plus kept aside, equals the validator's; every proposal's total equals its legacy total.
 
 ## Consequences
 
 - MIGRATION_STRATEGY §3 said the importer would use "the normal application services". Point 4 replaces that: history cannot pass through use cases that create today's records. The loaders are short, sit with the records they write, and are covered by the import tests.
 - The interchange's ids are kept, so a record's legacy id, its interchange id and its Northstar id stay linked, and running the same import twice is refused.
-- Records kept aside are not visible in the product yet. Parts 5b and 5c load CRM, commercial, delivery, time and finance from the same interchange format; the archives stay as encrypted history.
+- Records kept aside are not visible in the product yet. Part 5c loads delivery, time and finance from the same interchange format; the archives stay as encrypted history.
 - No e-mail is sent by the import. Telling people they can sign in is part of the agency's cutover (MIGRATION_STRATEGY §7); an invitation step may come with part 5c.
 - Imported people confirm their e-mail address after choosing a password: two e-mails instead of one, so no address is trusted without proof.
