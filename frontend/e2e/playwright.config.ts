@@ -6,6 +6,7 @@
  */
 import { defineConfig, devices } from '@playwright/test';
 
+import { CSP_REPORTS } from './support/csp';
 import { API_PORT, E2E_CACHE_URL, E2E_DB, PORTAL_PORT, WEB_PORT } from './support/slot';
 
 const UV = process.env.UV ?? 'uv';
@@ -21,6 +22,7 @@ export default defineConfig({
   outputDir: './test-results',
   snapshotPathTemplate: `{testDir}/__screenshots__/${RENDERING}/{projectName}/{arg}{ext}`,
   globalSetup: './support/global-setup.ts',
+  globalTeardown: './support/global-teardown.ts',
   fullyParallel: false,
   workers: 2,
   retries: process.env.CI ? 1 : 0,
@@ -55,7 +57,7 @@ export default defineConfig({
     {
       command: `${PNPM} --filter @northstar/staff build && ${PNPM} --filter @northstar/staff preview --port ${WEB_PORT} --strictPort`,
       cwd: '..',
-      env: { NS_API_ORIGIN: `http://127.0.0.1:${API_PORT}` },
+      env: { NS_API_ORIGIN: `http://127.0.0.1:${API_PORT}`, NS_CSP_REPORT_FILE: CSP_REPORTS },
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 180_000,
@@ -63,7 +65,7 @@ export default defineConfig({
     {
       command: `${PNPM} --filter @northstar/portal build && ${PNPM} --filter @northstar/portal preview --port ${PORTAL_PORT} --strictPort`,
       cwd: '..',
-      env: { NS_API_ORIGIN: `http://127.0.0.1:${API_PORT}` },
+      env: { NS_API_ORIGIN: `http://127.0.0.1:${API_PORT}`, NS_CSP_REPORT_FILE: CSP_REPORTS },
       url: `http://localhost:${PORTAL_PORT}`,
       reuseExistingServer: false,
       timeout: 180_000,

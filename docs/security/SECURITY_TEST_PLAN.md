@@ -152,6 +152,8 @@ A "no known vulnerabilities" result reflects the advisory databases on this date
 
 ## 4. Security acceptance per release
 
+The R1 items, their evidence and their state are kept in [R1_SECURITY_ACCEPTANCE](R1_SECURITY_ACCEPTANCE.md) (from S1.13). While Northstar stays local (ADR-0043), "staging" means the local stack.
+
 | Release | Must pass |
 | --- | --- |
 | R0 | ISO-01..05, AUTHZ-01/03, AUTHN-01..04/06, WEB-02/03, SAST, SCA, SEC, IAC, FILE-01..04, AUD-01/02, DAST baseline |

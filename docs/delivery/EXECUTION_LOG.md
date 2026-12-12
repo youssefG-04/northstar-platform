@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening** (PT-1 to PT-6, DAST, accessibility and localization review, runbooks, pilot data dry runs), next |
-| Last pushed commit | S1.12 part 5d, the legacy importer finished with invoices, payments and billing schedules (full gate passed: backend 1,219, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.13 Pilot hardening**: part 1 (R1 security acceptance) delivered; next, part 2 (DAST, image and IaC scans) |
+| Last pushed commit | S1.13 part 1, R1 security acceptance (`make ci` passed: backend 1,234, 79 import contracts, audit coverage, e2e 445 on macOS with 21 skipped). **The Linux browser run is owed**: the Mac could not start its servers in time, and the user chose to push without it (12 Dec 2026) |
 
 ## Slice status
 
@@ -52,7 +52,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, part 5d (this commit) | [S1.12](slices/S1.12.md) |
-| S1.13 Pilot hardening | planned | — | — |
+| S1.13 Pilot hardening | **in progress**: part 1 (R1 security acceptance) pushed; decisions 1 to 11 confirmed by the user on 12 Dec 2026 | (this commit) | [S1.13](slices/S1.13.md) |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
 ## S1.6a result
@@ -305,8 +305,21 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The reconciliation adds every finance record found or kept aside, payments and invoices by currency and each agreement's billing schedule. `import_legacy --report <file>.md` writes the final reconciliation report, with no personal details.
 - On the legacy demo company: everything loaded (10 payments, 20 schedule items), 4 project costs kept aside, 17 checks passed, 86 review items, about 4 seconds; payments, receivables, agreements and reports read the imported records. Report: docs/migration/reports/import-northstar-demo-company.md.
 - NFR-PERF-04 measured: the imported demo grown to 100 people with a year of activity (24,010 time entries, 150,003 audit events, 300 files of 1 MB) exported in 19.5 seconds (190,912 rows, a 323 MB archive), against 15 minutes. Throwaway database and storage objects, since removed.
-- Decisions 54 to 59 (part 5c) were confirmed on 12 Dec 2026. Eight decisions (60 to 67) were added: the user confirmed 60 to 62 on 12 Dec 2026, and 63 to 67 are listed for confirmation.
+- Decisions 54 to 59 (part 5c) were confirmed on 12 Dec 2026. Eight decisions (60 to 67) were added: the user confirmed all eight on 12 Dec 2026.
 - Gate: backend 1,219 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker, with the Mac kept awake. No screen changed. The first backend run lost 7 file and export tests to the local S3 store, out of volume slots (leftover test buckets and the measurement's empty volumes); they were freed and every stage from the backend tests on was run again on unchanged code.
+
+## S1.13 part 1: R1 security acceptance (12 Dec 2026)
+
+- Every R0 and R1 item of SECURITY_TEST_PLAN §4 was measured against the code. The matrix, with evidence and state, is docs/security/R1_SECURITY_ACCEPTANCE.md (ADR-0052).
+- The content security policy is enforced at the edge and by `vite preview`, with no inline scripts or styles and Trusted Types required; any violation fails the browser tests. Two libraries broke it (Radix's scroll lock, Zod's eval probe) and are adapted at build time. An XSS corpus renders as text.
+- API rate limits: 1,200 requests a minute per person and 6,000 per organization, open when Valkey is down. Statement timeouts: 5 s in a request, 60 s in a job, answered 503 `busy`.
+- Logs are scrubbed of e-mail addresses, long numbers and constraint-error values.
+- Audit coverage was measured over the whole suite: 12 of 187 commands that change data wrote no audit event. They are audited now, and the gate fails on any new one; 7 routes are listed with their reasons.
+- Also new: cache keys checked to name their organization, the legacy toolkit proven read-only, and AI spend alerts to the Owners at 80% and 100% of the cap.
+- Still open for R1: DAST and the image and IaC scans (part 2; the image and IaC scans were proposed in S0.2 and never added), PT-1 to PT-6 (part 3), and AI-01 and AI-04 with a model.
+- Decisions 1 to 11 (S1.13.md) were confirmed by the user on 12 Dec 2026.
+- Gate: `make ci` passed (backend 1,234 tests, 79 import contracts, the audit coverage check: 174 commands audited, 9 routes listed; dependency audits; 445 browser tests on macOS, 21 skipped, under the enforced policy with no violation). No screen changed. The Linux browser run failed twice before any test ran: its servers did not start within 3 minutes, because the Mac was on battery in Low Power Mode with swap nearly full. The user chose to push without it. **It is owed, and runs first at the next gate.**
+- The gate's dependency audit found 7 new Django advisories (fixed in 5.2.20); Django went from 5.2.19 to 5.2.20, a patch release of the same LTS line.
 
 ## How to resume
 

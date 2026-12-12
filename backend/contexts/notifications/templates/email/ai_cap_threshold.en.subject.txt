@@ -1,0 +1,1 @@
+{% if threshold == 100 %}AI assistant: the monthly limit is reached{% else %}AI assistant: {{ threshold }}% of the monthly limit used{% endif %}

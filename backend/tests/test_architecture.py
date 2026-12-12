@@ -184,3 +184,33 @@ def test_api_schema_names_are_unique() -> None:
                     duplicates.append(f"{name}: {seen[name]} and {origin}")
                 seen.setdefault(name, origin)
     assert duplicates == []
+
+
+# ST-ISO-06: cache keys name their organization, so one tenant can never read another's cached value. Every module
+# that uses the cache is listed here with the key it builds; a new one fails until it is added.
+CACHE_USERS = {
+    "contexts/analytics/application/refresh.py": "the pending-rebuild flag, keyed by the organization in context",
+    "contexts/iam/policy.py": "the actor, keyed by organization, membership and permission version",
+    "kernel/ratelimit.py": "request counts, keyed by membership or organization id",
+}
+
+
+def test_ST_ISO_06_every_cache_key_names_its_organization() -> None:
+    import uuid
+
+    from contexts.analytics.application import refresh
+    from contexts.iam.policy import actor_cache_key
+    from contexts.tenancy import services as tenancy
+    from kernel.tenancy import tenant_context
+
+    users = sorted(
+        str(p.relative_to(BACKEND))
+        for folder in ("contexts", "kernel")
+        for p in (BACKEND / folder).rglob("*.py")
+        if "django.core.cache" in p.read_text()
+    )
+    assert users == sorted(CACHE_USERS)
+    organization, membership = tenancy.create_organization("Cache Keys").id, uuid.uuid4()
+    with tenant_context(organization):
+        assert str(organization) in refresh._pending_key()
+    assert actor_cache_key(organization, membership, 3) == f"ns:{organization}:actor:{membership}:v3"

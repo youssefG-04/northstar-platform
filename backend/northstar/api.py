@@ -1,6 +1,6 @@
 """API v1 root (ADR-0019): context routers, session authentication with CSRF, and Problem Details errors."""
 
-from django.db import connection
+from django.db import OperationalError, connection
 from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI, Schema
 from ninja.errors import AuthenticationError, HttpError, ValidationError
@@ -63,6 +63,18 @@ def _http_error(request: HttpRequest, exc: HttpError) -> HttpResponse:
         exc.status_code, "policy.forbidden" if exc.status_code == 403 else "internal"
     )
     return problem_response(request, Problem(code, str(exc), status=exc.status_code))
+
+
+QUERY_CANCELED = "57014"  # PostgreSQL: the statement timeout (ST-DOS-01) cancelled a query
+
+
+@api.exception_handler(OperationalError)
+def _cancelled(request: HttpRequest, exc: OperationalError) -> HttpResponse:
+    if getattr(exc.__cause__, "sqlstate", None) != QUERY_CANCELED:
+        raise exc
+    response = problem_response(request, Problem("busy"))
+    response["Retry-After"] = "5"
+    return response
 
 
 class Health(Schema):

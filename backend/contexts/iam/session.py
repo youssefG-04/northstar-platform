@@ -46,6 +46,17 @@ def mark_signed_in(request: HttpRequest) -> None:
     request.session[LAST_SEEN] = now
 
 
+def rate_keys(request: HttpRequest) -> list[tuple[str, uuid.UUID]]:
+    """What a request counts against (kernel/ratelimit.py): its person's membership and its organization."""
+    if not request.user.is_authenticated:
+        return []
+    keys = []
+    for scope, name in (("membership", MEMBERSHIP), ("organization", ORGANIZATION)):
+        if value := request.session.get(name):
+            keys.append((scope, uuid.UUID(str(value))))
+    return keys
+
+
 def session_tenant_resolver(request: HttpRequest) -> uuid.UUID | None:
     if not request.user.is_authenticated:
         return None

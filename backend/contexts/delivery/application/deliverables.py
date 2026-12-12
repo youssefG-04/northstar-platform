@@ -268,6 +268,8 @@ def update_deliverable(actor: Actor, deliverable_id: uuid.UUID, data: Mapping[st
         d.values = _clean_values(_specs(d.deliverable_type), data["values"] or {}, d.values)
     d.lock += 1
     d.save()
+    audit.record("delivery.deliverable.updated", "deliverable", d.id, {"fields": sorted(data)},
+                 actor_id=actor.identity_id)  # fmt: skip
     return get_deliverable(actor, d.id)
 
 

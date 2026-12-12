@@ -357,6 +357,49 @@ def test_the_monthly_cap_stops_questions_and_unanswered_ones_do_not_count(world:
     assert len(usage) == 6
 
 
+def test_ST_AI_08_the_owners_hear_at_80_and_100_percent_of_the_cap_once_each(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from django.core import mail
+
+    from contexts.notifications.models import Notification
+    from kernel import outbox
+    from kernel.events import dispatch_event
+    from tests.test_notifications import event
+
+    turn_on(world, monthly_questions=5)  # the test world already holds one question this month
+
+    emitted: list[dict[str, Any]] = []
+    real = outbox.emit
+
+    def emit(event_type: str, payload: Any) -> Any:  # the application role cannot read the outbox: watch it
+        if event_type == "ai.cap_threshold":
+            emitted.append(dict(payload))
+        return real(event_type, payload)
+
+    monkeypatch.setattr(outbox, "emit", emit)
+
+    def alerts() -> list[dict[str, Any]]:
+        return emitted
+
+    for _ in range(2):
+        send(member(world), "POST", ASK, {"question": "Anything late?"})
+    assert alerts() == []  # 3 of 5
+    send(member(world), "POST", ASK, {"question": "Anything late?"})
+    send(member(world), "POST", ASK, {"question": "Anything late?"})
+    assert [(a["threshold"], a["used"], a["cap"]) for a in alerts()] == [(80, 4, 5), (100, 5, 5)]
+    owners = sorted(str(m) for m in (world.owner_membership_id, world.co_owner_membership_id))
+    assert alerts()[0]["notify_membership_ids"] == owners
+    mail.outbox.clear()
+    dispatch_event.apply(args=[event(world, "ai.cap_threshold", alerts()[1])])
+    with tenant_context(world.organization_id):
+        rows = Notification.objects.filter(kind="ai.cap_threshold")
+        told = sorted(str(n) for n in rows.values_list("recipient_id", flat=True))
+    assert told == owners
+    assert {m.subject for m in mail.outbox} == {"AI assistant: the monthly limit is reached"}
+    assert "Asking is paused until" in mail.outbox[0].body
+
+
 def test_a_reply_that_is_not_an_answer_is_not_shown(world: World, scripted: Any) -> None:
     turn_on(world)
     scripted.queue.append(Completion(text="Sure! You have many tasks."))

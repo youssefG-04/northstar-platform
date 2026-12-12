@@ -21,6 +21,7 @@ import {
   SCARAB_STATE,
   seed,
 } from './seed';
+import { forgetViolations } from './csp';
 import { totp } from './totp';
 
 interface Person {
@@ -29,6 +30,7 @@ interface Person {
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
+  forgetViolations();
   const baseURL = config.projects[0]?.use.baseURL;
   const data = seed();
 

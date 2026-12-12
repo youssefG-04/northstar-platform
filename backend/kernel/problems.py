@@ -112,6 +112,7 @@ TITLES: dict[str, tuple[int, str, str]] = {
     "validation.invalid": (422, "Some fields are invalid.", "بعض الحقول غير صالحة."),
     "rate_limited": (429, "Too many attempts. Try again later.", "محاولات كثيرة جدًا. حاول لاحقًا."),
     "internal": (500, "Something went wrong.", "حدث خطأ ما."),
+    "busy": (503, "That took too long. Try again in a moment.", "استغرق ذلك وقتًا طويلًا. حاول مرة أخرى بعد قليل."),
 }
 
 

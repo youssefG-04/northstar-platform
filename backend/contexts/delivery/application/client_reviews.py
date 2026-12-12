@@ -169,8 +169,13 @@ def comment(actor: Actor, deliverable_id: uuid.UUID, body: str, *, client_visibl
 
 
 def _add_comment(d: Deliverable, number: int, actor: Actor, body: str, client_visible: bool) -> None:
-    DeliverableComment(deliverable=d, number=number, author_id=actor.membership_id, body=body.strip()[:5000],
-                       client_visible=client_visible).save(force_insert=True)  # fmt: skip
+    """The comment's text stays with the deliverable; the audit log records who wrote one, and for whom."""
+    row = DeliverableComment(deliverable=d, number=number, author_id=actor.membership_id, body=body.strip()[:5000],
+                             client_visible=client_visible)  # fmt: skip
+    row.save(force_insert=True)
+    audit.record("delivery.deliverable.commented", "deliverable", d.id,
+                 {"comment": str(row.id), "version": number, "client_visible": client_visible},
+                 actor_id=actor.identity_id)  # fmt: skip
 
 
 # the client (SOD-8) ------------------------------------------------------------------------------------------------

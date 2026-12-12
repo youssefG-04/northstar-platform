@@ -422,9 +422,12 @@ def remove_dependency(actor: Actor, task_id: uuid.UUID, depends_on: uuid.UUID) -
         raise Problem("not_found")
     if not supervises(actor, task):
         raise Problem("policy.forbidden")
-    TaskDependency.objects.filter(task=task, depends_on_id=depends_on).delete()
+    removed, _ = TaskDependency.objects.filter(task=task, depends_on_id=depends_on).delete()
     task.version += 1
     task.save(update_fields=["version"])
+    if removed:
+        audit.record("delivery.dependency.removed", "task", task.id, {"depends_on": str(depends_on)},
+                     actor_id=actor.identity_id)  # fmt: skip
     return get_task(actor, task.id)
 
 

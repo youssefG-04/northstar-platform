@@ -32,6 +32,9 @@ class AiSettings(TenantModel):
     monthly_questions = models.PositiveIntegerField(null=True, blank=True)  # the hard cap; empty: the allowance
     changed_by = TenantForeignKey("iam.Membership", null=True, blank=True, related_name="+")
     changed_at = models.DateTimeField(null=True, blank=True)
+    # ST-AI-08: the month and the highest share of the cap (80 or 100) the Owners were last told of
+    alerted_month = models.DateField(null=True, blank=True)
+    alerted_percent = models.PositiveSmallIntegerField(default=0)
 
     class Meta(TenantModel.Meta):
         constraints: ClassVar[list[Any]] = [

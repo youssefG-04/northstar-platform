@@ -9,8 +9,9 @@ from collections.abc import Callable
 from typing import Any
 
 from celery import shared_task
+from django.conf import settings
 
-from .tenancy import TenantContextError, tenant_context
+from .tenancy import TenantContextError, statement_timeout, tenant_context
 
 
 def tenant_task(name: str, **options: Any) -> Callable[[Callable[..., Any]], Any]:
@@ -21,6 +22,7 @@ def tenant_task(name: str, **options: Any) -> Callable[[Callable[..., Any]], Any
             if organization_id is None:
                 raise TenantContextError(f"task {name} requires organization_id")
             with tenant_context(organization_id):
+                statement_timeout(settings.NS_JOB_STATEMENT_TIMEOUT_MS)
                 return func(*args, **kwargs)
 
         run.__name__ = func.__name__

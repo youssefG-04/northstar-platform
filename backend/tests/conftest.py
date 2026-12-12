@@ -11,6 +11,9 @@ from django.core.cache import cache
 from django.db import connections
 from django.test.utils import setup_databases, teardown_databases
 
+# ST-AUD-01: the audit coverage test watches the whole run (tests/audit_coverage.py)
+from tests.audit_coverage import pytest_configure, pytest_configure_node, pytest_sessionfinish  # noqa: F401
+
 if TYPE_CHECKING:
     from tests.support import World
 

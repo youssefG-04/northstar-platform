@@ -73,7 +73,7 @@ backend-migrations: ## G-PR-10 (models and migrations agree)
 backend-types:     ## G-PR-2
 	cd backend && $(UV) run mypy .
 backend-test:      ## G-PR-3/4/5 (needs `make up`: Postgres, Valkey, PgBouncer); whole files per worker (module fixtures)
-	cd backend && NS_PGBOUNCER_PORT=6432 $(UV) run pytest -n $(TEST_WORKERS) --dist loadfile
+	cd backend && NS_PGBOUNCER_PORT=6432 NS_AUDIT_COVERAGE=1 $(UV) run pytest -n $(TEST_WORKERS) --dist loadfile
 backend-audit:     ## G-PR-11 (SCA)
 	cd backend && $(UV) export --frozen --no-hashes --format requirements-txt -o .venv/audit-requirements.txt && $(UV) run pip-audit -r .venv/audit-requirements.txt --strict
 
@@ -94,8 +94,8 @@ frontend-test:     ## unit and component tests (the e2e package runs in `make e2
 frontend-build:
 	cd frontend && $(PNPM) -r build
 
-frontend-checks:   ## DESIGN_SYSTEM §14 (tokens, contrast, palette, logical CSS), G-PR-13 (i18n), bundle budget (after build)
-	cd frontend && $(PNPM) check:tokens && $(PNPM) check:css && $(PNPM) check:i18n && $(PNPM) check:bundle
+frontend-checks:   ## DESIGN_SYSTEM §14 (tokens, contrast, palette, logical CSS), G-PR-13 (i18n), bundle budget (after build), ST-WEB-01 (CSP)
+	cd frontend && $(PNPM) check:tokens && $(PNPM) check:css && $(PNPM) check:i18n && $(PNPM) check:bundle && $(PNPM) check:csp
 e2e:               ## G-PR-12/14: Playwright on a fresh e2e database (axe + visual, EN/AR x light/dark x desktop/mobile)
 	cd frontend && UV=$(UV) PNPM="$(PNPM)" $(PNPM) --filter @northstar/e2e test $(E2E_ARGS)
 PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.65.1-noble

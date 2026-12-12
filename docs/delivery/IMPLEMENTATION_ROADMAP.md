@@ -46,7 +46,7 @@ Every slice is a **vertical slice**: database, backend, API, frontend (EN/AR), p
 | Component | Pin | Reason |
 | --- | --- | --- |
 | Python | 3.13.x | Used in all spikes; supported by Django 5.2 and every library below |
-| Django | **5.2 LTS (5.2.19)** | LTS line per ADR-0003 (6.1.3 is current but not LTS). Planned upgrade to the next LTS (6.2) after its release, before 5.2 reaches end of life (April 2028) |
+| Django | **5.2 LTS (5.2.20)** | LTS line per ADR-0003 (6.1.3 is current but not LTS). Planned upgrade to the next LTS (6.2) after its release, before 5.2 reaches end of life (April 2028) |
 | django-ninja | 1.8.0 | Spike-verified |
 | django-allauth | 65.23.0 | ADR-0013 |
 | psycopg | 3.3.9 | Spike-verified |

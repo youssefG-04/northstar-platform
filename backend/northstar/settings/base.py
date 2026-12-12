@@ -66,6 +66,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "contexts.iam.session.SessionSecurityMiddleware",
+    "kernel.ratelimit.RateLimitMiddleware",
     "kernel.middleware.TenantTransactionMiddleware",
     "contexts.iam.session.ActorMiddleware",
 ]
@@ -76,6 +77,11 @@ MIDDLEWARE = [
 NS_TENANT_RESOLVER = "contexts.iam.session.session_tenant_resolver"
 NS_TENANT_PATH_PREFIXES = ("/api/",)
 NS_APP_DB_ROLE = env("NS_APP_DB_ROLE", "ns_app")
+# ST-DOS-01: requests per minute (kernel/ratelimit.py) and the longest a statement may run (BACKEND_ARCHITECTURE §13).
+NS_RATE_KEYS = "contexts.iam.session.rate_keys"
+NS_RATE_LIMITS = {"membership": int(env("NS_RATE_MEMBERSHIP", "1200")), "organization": int(env("NS_RATE_ORG", "6000"))}
+NS_STATEMENT_TIMEOUT_MS = int(env("NS_STATEMENT_TIMEOUT_MS", "5000"))
+NS_JOB_STATEMENT_TIMEOUT_MS = int(env("NS_JOB_STATEMENT_TIMEOUT_MS", "60000"))
 NS_FRONTEND_URL = env("NS_FRONTEND_URL", "http://localhost:5173")
 NS_PORTAL_URL = env("NS_PORTAL_URL", "http://localhost:5174")  # the client portal, its own site
 
@@ -191,6 +197,17 @@ NS_AI_TIMEOUT_SECONDS = float(env("NS_AI_TIMEOUT_SECONDS", "120"))
 NS_AI_QUESTIONS_PER_SEAT = int(env("NS_AI_QUESTIONS_PER_SEAT", "40"))  # the monthly fair-use allowance, pooled
 NS_AI_OFF = env("NS_AI_OFF", "0") == "1"
 
+# ST-SEC-02: every log line is scrubbed of personal data (kernel/logs.py); workers keep this configuration.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"scrub": {"()": "kernel.logs.ScrubFilter"}},
+    "formatters": {"line": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["scrub"], "formatter": "line"}},
+    "root": {"handlers": ["console"], "level": env("NS_LOG_LEVEL", "INFO")},
+    "loggers": {"django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 CELERY_BROKER_URL = env("NS_BROKER_URL", "sqs://local:local@127.0.0.1:9324")
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "region": env("NS_SQS_REGION", "elasticmq"),

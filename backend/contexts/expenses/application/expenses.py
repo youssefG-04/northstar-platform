@@ -187,6 +187,9 @@ def create(actor: Actor, data: Mapping[str, Any]) -> ExpenseView:
     expense = Expense(membership_id=actor.membership_id)
     _apply(actor, expense, data)
     expense.save(force_insert=True)
+    audit.record("expenses.expense.created", "expense", expense.id,
+                 {"amount_minor": expense.amount_minor, "currency": expense.currency},
+                 actor_id=actor.identity_id)  # fmt: skip
     return get_expense(actor, expense.id)
 
 
@@ -196,6 +199,9 @@ def update(actor: Actor, expense_id: uuid.UUID, data: Mapping[str, Any], *, lock
     _apply(actor, expense, data)
     expense.version += 1
     expense.save()
+    audit.record("expenses.expense.updated", "expense", expense.id,
+                 {"fields": sorted(data), "amount_minor": expense.amount_minor},
+                 actor_id=actor.identity_id)  # fmt: skip
     return get_expense(actor, expense.id)
 
 

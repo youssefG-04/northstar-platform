@@ -90,6 +90,7 @@ def complete(actor: Actor, file_id: uuid.UUID) -> File:
     file.size_bytes = int(head["ContentLength"])
     file.status = File.Status.SCANNING
     file.save(update_fields=["size_bytes", "status"])
+    audit.record("file.uploaded", "file", file.id, {"size": file.size_bytes}, actor_id=actor.identity_id)
     organization_id = str(actor.organization_id)
     transaction.on_commit(lambda: scan_file.delay(str(file.id), organization_id=organization_id))
     return file

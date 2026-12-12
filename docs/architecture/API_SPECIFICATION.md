@@ -63,7 +63,8 @@ Stable `code` families:
 | `conflict.*` | `version_mismatch`, `duplicate` |
 | `entitlement.*` | `not_in_plan`, `limit_reached` |
 | `provider.*` | `einvoice_rejected`, `unavailable` |
-| `rate_limited` | — |
+| `rate_limited` | — (429 with `Retry-After`: per person and per organization, ST-DOS-01) |
+| `busy` | — (503 with `Retry-After`: a statement ran past its timeout and was cancelled, ST-DOS-01) |
 
 Each code has an `en` and an `ar` title.
 

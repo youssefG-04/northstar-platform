@@ -28,7 +28,7 @@ from django.db.models.functions import TruncMonth
 
 from contexts.iam import directory
 from contexts.iam.policy import Actor
-from kernel import audit, clock
+from kernel import audit, clock, outbox
 from kernel.problems import Problem
 
 from ..domain import answer as envelope
@@ -127,6 +127,30 @@ def used_this_month() -> int:
     """Questions and receipts read this month. Counted from usage, which stays when a conversation is forgotten."""
     first, _ = _month(clock.now().date())
     return Usage.objects.filter(created_at__date__gte=first, outcome__in=COUNTED).count()
+
+
+CAP_ALERTS = (80, 100)  # ST-AI-08: shares of the monthly cap at which the Owners hear, once each a month
+
+
+def watch_cap() -> None:
+    """ST-AI-08: when this month's questions and receipt readings reach 80% and then 100% of the cap, the Owners hear
+    once each, by e-mail and in the app; a new month starts again. Called after each counted use."""
+    s = AiSettings.objects.select_for_update().first()
+    if s is None:
+        return
+    view = settings_view()
+    first, _ = _month(clock.now().date())
+    if s.alerted_month != first:
+        s.alerted_month, s.alerted_percent = first, 0
+    reached = max((p for p in CAP_ALERTS if view.cap and view.used * 100 >= view.cap * p), default=0)
+    if reached <= s.alerted_percent:
+        return
+    s.alerted_percent = reached
+    s.save(update_fields=["alerted_month", "alerted_percent"])
+    outbox.emit("ai.cap_threshold", {
+        "threshold": reached, "used": view.used, "cap": view.cap, "resets_on": view.resets_on.isoformat(),
+        "notify_membership_ids": sorted(str(m) for m in directory.holders_of_role("owner")),
+    })  # fmt: skip
 
 
 def chosen_provider() -> str:
@@ -434,6 +458,8 @@ def ask(
         outcome=ending,
         refusal_category=outcome.refusal_category[:40],
     )
+    if ending in COUNTED:
+        watch_cap()
     return _turn_view(turn)
 
 

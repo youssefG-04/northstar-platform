@@ -1,4 +1,4 @@
-"""Domain events that notify people (SOD-2 Owner alerts; file scan outcomes)."""
+"""Domain events that notify people (SOD-2 Owner alerts; file scan outcomes; the AI cap, ST-AI-08)."""
 
 from contexts.iam.catalogue import ROLES
 from kernel.events import Event, subscribe
@@ -32,6 +32,13 @@ def _owners_alert(event: Event) -> None:
 
 for _event_type in PRIVILEGED:
     subscribe(_event_type)(_owners_alert)
+
+
+@subscribe("ai.cap_threshold")
+def ai_cap_threshold(event: Event) -> None:
+    """ST-AI-08: the organization's AI use reached 80% or 100% of its monthly cap; every Owner hears once."""
+    params = {k: event.payload[k] for k in ("threshold", "used", "cap", "resets_on")}
+    notify(event.payload["notify_membership_ids"], event.type, params, event_id=event.id, link="/settings/ai")
 
 
 @subscribe("iam.support_access_requested")

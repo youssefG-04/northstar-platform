@@ -1,0 +1,5 @@
+{% if threshold == 100 %}Your organization has used all {{ cap }} AI questions for this month. Asking is paused until {{ resets_on }}. An Owner can raise the limit in Settings, AI assistant.{% else %}Your organization has used {{ used }} of its {{ cap }} AI questions for this month ({{ threshold }}%). The limit resets on {{ resets_on }}.{% endif %}
+
+Open Northstar: {{ link }}
+
+You received this because of your role in an organization on Northstar.

@@ -162,7 +162,7 @@ variable "image_pull_principals" {
 }
 
 variable "content_security_policy" {
-  description = "Sent as Content-Security-Policy-Report-Only until verified on staging (SECURITY_ARCHITECTURE §7)."
+  description = "Enforced on both apps (ST-WEB-01). The same policy as frontend/tools/security-headers.mjs, which the browser tests run under (frontend/tools/check-csp.mjs)."
   type        = string
-  default     = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.amazonaws.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'"
+  default     = "default-src 'self'; img-src 'self' data: blob: https://*.amazonaws.com; style-src 'self'; font-src 'self'; connect-src 'self' https://*.amazonaws.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types"
 }

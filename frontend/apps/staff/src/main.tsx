@@ -1,4 +1,5 @@
 import './styles.css';
+import './app/csp';
 
 import { AuthProvider } from '@northstar/auth';
 import { I18nProvider } from '@northstar/i18n';

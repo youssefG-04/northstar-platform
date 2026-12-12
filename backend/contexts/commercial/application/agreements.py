@@ -433,6 +433,9 @@ def update_draft(actor: Actor, agreement_id: uuid.UUID, data: Mapping[str, Any],
         BillingItem.objects.bulk_create(items)
     v.save()
     _touch(a)
+    audit.record("commercial.agreement.updated", "agreement", a.id,
+                 {"version": v.number, "fields": sorted(data), "total_minor": v.total_minor},
+                 actor_id=actor.identity_id)  # fmt: skip
     return get_agreement(actor, a.id)
 
 
@@ -668,6 +671,8 @@ def set_change_lines(
     co.delta_total_minor, co.billing_date = delta, billing_date
     co.version_lock += 1
     co.save()
+    audit.record("commercial.change_order.lines_set", "change_order", co.id,
+                 {"lines": len(rows), "delta_total_minor": delta}, actor_id=actor.identity_id)  # fmt: skip
     return get_change_order(actor, co.id)
 
 

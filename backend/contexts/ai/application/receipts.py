@@ -125,4 +125,6 @@ def read(actor: Actor, file_id: uuid.UUID) -> ReceiptView:
         outcome=outcome,
         refusal_category=refusal[:40],
     )
+    if outcome in assistant.COUNTED:
+        assistant.watch_cap()
     return _view(read_by, reading)

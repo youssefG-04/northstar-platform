@@ -10,6 +10,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
+from django.conf import settings
 from django.db import connections, transaction
 
 SETTING = "app.org_id"
@@ -67,6 +68,13 @@ def tenant_context(organization_id: object, using: str = "default") -> Iterator[
                 cursor.execute("SELECT set_config(%s, %s, true)", [SETTING, previous])
 
 
+def statement_timeout(milliseconds: int, using: str = "default") -> None:
+    """Cancel any statement of the current transaction that runs longer (ST-DOS-01): 5 s for a request, 60 s for a
+    job (BACKEND_ARCHITECTURE §13). Transaction-local, so it holds through PgBouncer's transaction pooling."""
+    with connections[using].cursor() as cursor:
+        cursor.execute("SELECT set_config('statement_timeout', %s, true)", [f"{int(milliseconds)}ms"])
+
+
 def tenant_job[**P, R](func: Callable[P, R]) -> Callable[P, R]:
     """Decorator for background work: the payload MUST carry organization_id (MULTI_TENANCY_DESIGN §4)."""
 
@@ -76,6 +84,7 @@ def tenant_job[**P, R](func: Callable[P, R]) -> Callable[P, R]:
         if organization_id is None:
             raise TenantContextError(f"{func.__qualname__} requires an organization_id keyword argument")
         with tenant_context(organization_id):
+            statement_timeout(settings.NS_JOB_STATEMENT_TIMEOUT_MS)
             return func(*args, **kwargs)
 
     return wrapper

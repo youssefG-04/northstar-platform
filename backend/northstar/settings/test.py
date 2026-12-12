@@ -68,3 +68,5 @@ AUTH_PASSWORD_VALIDATORS = [
         "OPTIONS": {"fetcher": "tests.support.fake_pwned_range"},
     },
 ]
+# Generated suites send hundreds of requests a minute as one person; tests/test_kernel.py checks the limits themselves.
+NS_RATE_LIMITS = {"membership": 1_000_000, "organization": 1_000_000}

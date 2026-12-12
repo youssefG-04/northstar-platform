@@ -261,6 +261,7 @@ def update_proposal(actor: Actor, proposal_id: uuid.UUID, data: Mapping[str, Any
         p.contact_id = uuid.UUID(str(contact_id)) if contact_id else None
     _touch(p)
     p.save()
+    audit.record("commercial.proposal.updated", "proposal", p.id, {"fields": sorted(data)}, actor_id=actor.identity_id)
     return get_proposal(actor, p.id)
 
 
@@ -394,6 +395,8 @@ def set_lines(
     p.effective_discount_bp = doc.effective_discount_bp
     _touch(p)
     p.save()
+    audit.record("commercial.proposal.lines_set", "proposal", p.id, {"lines": len(rows), "total_minor": p.total_minor},
+                 actor_id=actor.identity_id)  # fmt: skip
     return get_proposal(actor, p.id)
 
 

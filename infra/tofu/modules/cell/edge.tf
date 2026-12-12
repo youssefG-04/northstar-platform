@@ -56,7 +56,7 @@ resource "aws_cloudfront_response_headers_policy" "apps" {
   }
   custom_headers_config {
     items {
-      header   = "Content-Security-Policy-Report-Only"
+      header   = "Content-Security-Policy"
       value    = var.content_security_policy
       override = true
     }

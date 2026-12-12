@@ -17,7 +17,7 @@ from django.db import transaction
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.module_loading import import_string
 
-from .tenancy import tenant_context
+from .tenancy import statement_timeout, tenant_context
 
 Resolver = Callable[[HttpRequest], uuid.UUID | None]
 
@@ -38,6 +38,7 @@ class TenantTransactionMiddleware:
         if organization_id is None:
             return self.get_response(request)
         with tenant_context(organization_id):
+            statement_timeout(settings.NS_STATEMENT_TIMEOUT_MS)
             response = self.get_response(request)
             if response.status_code >= 400:
                 transaction.set_rollback(True)
