@@ -30,6 +30,6 @@
 ## Consequences
 
 - Every new tenant table is exported without a change here. A column whose name ends in `_hash` or `_encrypted` is left out by construction; any other secret column must use one of those suffixes, or be added to the domain's list.
-- The timing in NFR-PERF-04 has not been measured: there is no organization of 100 users yet. The importer (part 5) will give one.
+- The timing in NFR-PERF-04 was measured on 12 Dec 2026 (S1.12 part 5d), on the imported legacy demo grown to 100 people with a year of activity (24,010 time entries, 150,003 audit events, 300 files of 1 MB): the worker built the archive (190,912 rows, 323 MB) in 19.5 seconds, against 15 minutes. Files dominate the time: at that rate, 15 minutes covers about 14 GB of files.
 - Tables are read one after another, each at the moment it is read; an export taken while people work may show a record created during the export in one table and not in another.
 - Closing an organization, and the purge after its retention period, stay manual in R1 (approved 7 Dec 2026). The export is what an organization takes with it.

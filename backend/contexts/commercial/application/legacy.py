@@ -4,17 +4,19 @@ services, proposals with their versions and lines, and agreements with their cur
 Proposals and agreements take numbers from the legal entity's series (PR, AG) in the order they were created, every
 version of a proposal sharing its first version's number. Totals are priced as Northstar prices them
 (domain/pricing.py); a legacy proposal discount is spread over its lines so the total stays the legacy one. Legacy
-lines carry no tax code: they are imported without tax for finance to confirm. An agreement's billing schedule is not
-loaded here (the importer keeps it aside until invoices show what was billed). The importer (contexts.migration)
-calls it inside the organization's tenant context, after the CRM, and audits the import.
+lines carry no tax code: they are imported without tax for finance to confirm. An agreement's billing schedule is
+loaded after the legacy invoices (part 5d), settled against them so nothing is billed twice. The importer
+(contexts.migration) calls it inside the organization's tenant context, after the CRM, and audits the import.
 """
 
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
+
+from django.db.models import Sum
 
 from contexts.finance.application import setup as finance
 from contexts.org.application import queries as org
@@ -23,7 +25,15 @@ from kernel.ids import uuid7
 
 from ..domain.pricing import LineInput, LineTotals, half_up, price_line, total
 from ..domain.states import AGREEMENT_STATUSES, AGREEMENT_TYPES, PROPOSAL_STATUSES, UNITS
-from ..infrastructure.models import Agreement, AgreementLine, AgreementVersion, Proposal, ProposalLine, Service
+from ..infrastructure.models import (
+    Agreement,
+    AgreementLine,
+    AgreementVersion,
+    BillingItem,
+    Proposal,
+    ProposalLine,
+    Service,
+)
 
 PROPOSALS, AGREEMENTS = "commercial.proposals", "commercial.agreements"
 
@@ -256,3 +266,107 @@ def totals() -> Totals:
         "commercial.proposal_lines": ProposalLine.objects.count(), AGREEMENTS: Agreement.objects.count(),
     }  # fmt: skip
     return Totals(counts, dict(by_currency), dict(Proposal.objects.values_list("id", "total_minor")))
+
+
+def numbers() -> dict[uuid.UUID, str]:
+    """The imported agreements and their numbers."""
+    return dict(Agreement.objects.values_list("id", "number"))
+
+
+# billing schedules (part 5d) ------------------------------------------------------------------------------------------
+
+SCHEDULE = "commercial.billing_schedule_items"
+_AT_START = ("approv", "sign", "start", "advance", "upfront", "kick", "deposit")  # due when the agreement starts
+
+
+@dataclass(frozen=True)
+class ScheduleItemIn:
+    id: uuid.UUID
+    agreement_id: uuid.UUID
+    sequence: int
+    amount_minor: int
+    percent: int | None
+    trigger: str
+
+
+@dataclass(frozen=True)
+class Schedule:
+    """One agreement's imported billing schedule, for the review queue."""
+
+    agreement_id: uuid.UUID
+    number: str
+    currency: str
+    items: int
+    settled: int
+    open_minor: int
+
+
+@dataclass
+class ScheduleLoaded:
+    count: int = 0
+    aside: list[Aside] = field(default_factory=list)
+    schedules: list[Schedule] = field(default_factory=list)
+
+
+def load_schedule(
+    items: Sequence[ScheduleItemIn], *, billed: Mapping[uuid.UUID, Sequence[tuple[uuid.UUID, int]]]
+) -> ScheduleLoaded:
+    """Each agreement's legacy billing schedule on its current version, due on the agreement's dates: at its start
+    for a trigger like "approval", at its end (or start, when open-ended) otherwise. `billed`: the agreement's imported
+    issued invoices in issue order (id, total). An item they cover in full, in sequence, is settled by the invoice
+    that covers it, so it is never billed again; every other item is open, for finance to confirm."""
+    out = ScheduleLoaded()
+    by_agreement: dict[uuid.UUID, list[ScheduleItemIn]] = defaultdict(list)
+    for item in items:
+        by_agreement[item.agreement_id].append(item)
+    agreements = Agreement.objects.in_bulk(list(by_agreement))
+    rows = []
+    for agreement_id, listed in by_agreement.items():
+        agreement = agreements.get(agreement_id)
+        if agreement is None:
+            out.aside.extend(Aside(SCHEDULE, i.id, "its agreement was not imported") for i in listed)
+            continue
+        version = AgreementVersion.objects.get(agreement_id=agreement_id, number=agreement.current_version)
+        invoices = list(billed.get(agreement_id, ()))
+        covered = sum(total for _, total in invoices)
+        running = settled = open_minor = count = 0
+        for i in sorted(listed, key=lambda i: (i.sequence, str(i.id))):
+            if i.amount_minor < 0:
+                out.aside.append(Aside(SCHEDULE, i.id, f"amount {i.amount_minor} is not valid"))
+                continue
+            running += i.amount_minor
+            ref = None
+            if running <= covered:  # the invoice whose running total reaches this item's end
+                reached = 0
+                for invoice_id, total_minor in invoices:
+                    reached += total_minor
+                    if reached >= running:
+                        ref = invoice_id
+                        break
+            at_start = any(word in i.trigger.lower() for word in _AT_START)
+            due = version.start_date if at_start or version.end_date is None else version.end_date
+            share = f"{i.percent}% " if i.percent is not None else ""
+            rows.append(BillingItem(
+                id=i.id, version=version, due_date=due, amount_minor=i.amount_minor, billed_ref=ref,
+                description=f"{share}on {i.trigger.strip() or 'the legacy schedule'}"[:300],
+            ))  # fmt: skip
+            settled += ref is not None
+            open_minor += 0 if ref else i.amount_minor
+            count += 1
+        out.count += count
+        if count:
+            out.schedules.append(
+                Schedule(agreement_id, agreement.number, agreement.currency, count, settled, open_minor)
+            )
+    BillingItem.objects.bulk_create(rows, batch_size=1000)
+    return out
+
+
+def schedule_totals() -> dict[str, int]:
+    """For the post-load reconciliation: each agreement's billing schedule total, by agreement id."""
+    rows = BillingItem.objects.values("version__agreement_id").annotate(total=Sum("amount_minor"))
+    return {str(r["version__agreement_id"]): int(r["total"]) for r in rows}
+
+
+def schedule_present(ids: Iterable[uuid.UUID]) -> int:
+    return BillingItem.objects.filter(id__in=list(ids)).count()

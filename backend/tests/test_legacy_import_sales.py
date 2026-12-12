@@ -20,7 +20,7 @@ from contexts.crm.models import Activity, Company, Contact, Lead, Opportunity, P
 from contexts.iam.models import Identity
 from contexts.migration.application import importer
 from contexts.migration.domain.interchange import AGREEMENTS_ITEM
-from contexts.migration.models import HeldRecord, LegacyImport
+from contexts.migration.models import LegacyImport
 from contexts.org.models import UnitMembership
 from kernel.tenancy import tenant_context
 from tests.legacy_interchange import Legacy, imported
@@ -87,7 +87,7 @@ def test_FR_MIG_01_the_sales_book_is_imported_as_it_was(legacy: Legacy) -> None:
         assert (v1.status, v2.status, v2.issue_date) == ("declined", "accepted", date(2026, 3, 20))
         assert (v2.gross_minor, v2.discount_minor, v2.tax_minor, v2.total_minor) == (5_555_555, 555_555, 0, 5_000_000)
         assert str(v2.company_id) == s["c_nile"]
-        # agreements: one approved version, lines from the accepted proposal when they add up; no billing schedule
+        # agreements: one approved version, lines from the accepted proposal when they add up
         nile_ag = Agreement.objects.get(id=s["ag_nile"])
         assert (str(nile_ag.proposal_id), str(nile_ag.opportunity_id), nile_ag.status) == (
             s["p_v2"],
@@ -99,14 +99,14 @@ def test_FR_MIG_01_the_sales_book_is_imported_as_it_was(legacy: Legacy) -> None:
         assert AgreementLine.objects.filter(version=version).count() == 2
         delta_ag = Agreement.objects.get(id=s["ag_delta"])
         assert (delta_ag.kind, AgreementLine.objects.filter(version__agreement=delta_ag).count()) == ("retainer", 1)
-        assert not BillingItem.objects.exists()
-        assert HeldRecord.objects.filter(entity="commercial.billing_schedule_items").count() == 2
+        # the billing schedule on the current version; what imported invoices billed is settled (part 5d)
+        assert BillingItem.objects.filter(version__agreement=nile_ag).count() == 2
         # what was changed or kept aside is in the review queue
         details = [r["detail"] for r in LegacyImport.objects.get().review]
         for expected in ("email 'not-an-email' is not valid", "email 'hana@nilefoods.example' is held by another",
                          "imported as 'Nile Foods (2)'", "kept aside: name_en: name_required",
                          "kept aside: its company was kept aside", "kept aside: none of its records",
-                         "retainer agreements were imported without a monthly fee", "billing schedule items are kept",
+                         "retainer agreements were imported without a monthly fee", "2 billing schedule items imported",
                          "activity kind 'whatsapp' imported as a task"):  # fmt: skip
             assert any(expected in d for d in details), expected
 

@@ -10,10 +10,13 @@ from contexts.migration.domain.interchange import (
     AGREEMENTS_ITEM,
     BUDGETS_ITEM,
     CHECKS,
+    INVOICES_ITEM,
     LOGINS_ITEM,
     MEDIA_ITEM,
     PAY_ITEM,
+    PAYMENTS_ITEM,
     PROFILES_ITEM,
+    SCHEDULES_ITEM,
     TIME_ITEM,
     sha256,
 )
@@ -351,6 +354,7 @@ class Legacy:
         )
         self._sales()
         self._work()
+        self._money()
         self.archives["payroll"] = [
             {"id": 1, "employee_id": 4, "net_cents": 2_400_000, "month": "2026-10"},
             {"id": 2, "employee_id": 3, "net_cents": 3_600_000, "month": "2026-10"},
@@ -863,6 +867,56 @@ class Legacy:
                 "notes": f"Work {key}.",
             }, "time_records", key)  # fmt: skip
 
+    def _money(self) -> None:
+        """Invoices, payments and project costs, with the legacy's usual flaws: a number used twice, an invoice in a
+        currency with no exchange rate, a payment with no reference and one repeating another's, a payment of a client
+        that was not imported, an allocation to an invoice kept aside."""
+        s = self.s
+        f = self.f = ids("inv_paid", "inv_void", "inv_draft", "inv_twice", "inv_usd", "pay_1", "pay_blank_ref",
+                         "pay_same_ref", "pay_nobody", "pay_delta", "al_paid", "al_twice", "cost")  # fmt: skip
+        invoices = (
+            ("inv_paid", "ag_nile", "c_nile", "INV-001", "issued", "2026-05-01", "EGP", 2_500_000),
+            ("inv_void", "ag_nile", "c_nile", "INV-002", "void", "2026-05-10", "EGP", 1_000_000),
+            ("inv_draft", "ag_nile", "c_nile", "", "draft", None, "EGP", 400_000),
+            ("inv_twice", "ag_nile", "c_nile", "INV-001", "issued", "2026-06-01", "EGP", 300_000),
+            ("inv_usd", "ag_delta", "c_delta", "INV-003", "issued", "2026-06-01", "USD", 50_000),
+        )
+        for key, agreement, company, number, status, issued, currency, total in invoices:
+            self.add("finance.invoices", {
+                "id": f[key], "legal_entity_id": self.i["le"], "company_id": s[company], "agreement_id": s[agreement],
+                "number": number, "series": "LEGACY", "issue_date": issued,
+                "due_date": "2026-06-30" if issued else None, "currency": currency, "status": status,
+                "total_minor": total, "tax_minor": None,
+                "einvoice_status": "not_applicable_legacy", "notes": "Sent by courier." if key == "inv_paid" else None,
+            }, "invoices", key)  # fmt: skip
+            self.add("finance.invoice_lines", {
+                "id": str(uuid7()), "invoice_id": f[key], "source_type": "legacy",
+                "description_en": f"Legacy invoice amount — Agreement {agreement}", "quantity": 1,
+                "unit_price_minor": total, "tax_code": "LEGACY_UNSPECIFIED", "total_minor": total,
+            })  # fmt: skip
+        payments = (
+            ("pay_1", "ag_nile", "c_nile", 2_500_000, "TRX-1", "2026-05-20"),
+            ("pay_blank_ref", "ag_nile", "c_nile", 1_000_000, "", "2026-06-05"),
+            ("pay_same_ref", "ag_nile", "c_nile", 300_000, "TRX-1", "2026-06-10"),
+            ("pay_nobody", "ag_nile", "c_blank", 100_000, "TRX-9", "2026-06-11"),
+            ("pay_delta", "ag_delta", "c_delta", 600_000, "TRX-1", "2026-06-12"),
+        )
+        for key, agreement, company, amount, reference, day in payments:
+            self.add("finance.payments", {
+                "id": f[key], "company_id": s[company], "agreement_id": s[agreement], "amount_minor": amount,
+                "currency": "EGP", "received_date": day, "reference": reference, "notes": "First installment.",
+            }, "payments", key)  # fmt: skip
+        for key, payment, invoice, amount in (("al_paid", "pay_1", "inv_paid", 2_500_000),
+                                              ("al_twice", "pay_same_ref", "inv_twice", 300_000)):  # fmt: skip
+            self.add("finance.payment_allocations", {
+                "id": f[key], "payment_id": f[payment], "invoice_id": f[invoice], "amount_minor": amount,
+            })  # fmt: skip
+        self.add("finance.project_costs", {
+            "id": f["cost"], "project_id": self.w["pj_nile"], "title": "External production", "kind":
+            "external_production", "amount_minor": 583_333, "currency": "EGP", "cost_date": "2026-11-08",
+            "reason": "Approved vendor cost.",
+        }, "project_costs", "cost")  # fmt: skip
+
     def write(self, *, failed_check: bool = False, tamper: bool = False, version: str = "1.0") -> Path:
         files: dict[str, bytes] = {}
         for entity, rows in self.entities.items():
@@ -905,6 +959,19 @@ class Legacy:
         minutes = sum(e["minutes"] for e in self.entities.get("resourcing.time_entries", []))
         budgets = sum(pj["budget_minor"] for pj in self.entities.get("delivery.projects", []))
         spend = sum(c["media_spend_minor"] for c in self.entities.get("results.campaigns", []))
+        schedules: dict[str, int] = {}
+        for b in self.entities.get("commercial.billing_schedule_items", []):
+            schedules[b["agreement_id"]] = schedules.get(b["agreement_id"], 0) + b["amount_minor"]
+        values = {a["id"]: a["value_minor"] for a in self.entities.get("commercial.agreements", [])}
+        scheduled = {a: values[a] for a in schedules}
+
+        def by_currency(entity: str, amount: str) -> dict[str, int]:
+            out: dict[str, int] = {}
+            for r in self.entities.get(entity, []):
+                out[r["currency"]] = out.get(r["currency"], 0) + r[amount]
+            return dict(sorted(out.items()))
+
+        paid, invoiced = by_currency("finance.payments", "amount_minor"), by_currency("finance.invoices", "total_minor")
         checks = [{"check": f"check {n + 1}", "status": "PASS", "detail": ""} for n in range(CHECKS)]
         if failed_check:
             checks[3]["status"] = "FAIL"
@@ -919,6 +986,9 @@ class Legacy:
                 {"item": TIME_ITEM, "source": minutes, "migrated": minutes, "status": "PASS"},
                 {"item": BUDGETS_ITEM, "source": budgets, "migrated": budgets, "status": "PASS"},
                 {"item": MEDIA_ITEM, "source": spend, "migrated": spend, "status": "PASS"},
+                {"item": SCHEDULES_ITEM, "source": scheduled, "migrated": schedules, "status": "PASS"},
+                {"item": PAYMENTS_ITEM, "source": paid, "migrated": paid, "status": "PASS"},
+                {"item": INVOICES_ITEM, "source": invoiced, "migrated": invoiced, "status": "PASS"},
             ],
         }
         (self.root / "reconciliation.json").write_text(json.dumps(report))

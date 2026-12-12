@@ -7,8 +7,9 @@ and validates it. This reads that output and loads it into a new organization, i
    of the validator passed, the review queue signed off, the organization new, its people within the plan's seats.
 2. Loads the organization, its legal entity and work week, its people (identities, memberships and roles), the
    organization tree, the skill, position and seniority catalogues, profiles, pay, leave types, requests and
-   balances, and holidays; then the CRM and commercial records (part 5b); then delivery and time (part 5c). Each
-   goes through its context's legacy loader, keeping the interchange's ids.
+   balances, and holidays; then the CRM and commercial records (part 5b); then delivery and time (part 5c); then
+   invoices, payments and billing schedules (part 5d). Each goes through its context's legacy loader, keeping the
+   interchange's ids.
 3. Keeps aside, as they were, every record Northstar has nowhere for yet and the legacy archives (restricted ones
    encrypted), and records which legacy row each record came from.
 4. Reconciles again against the database. Any difference rolls the whole import back.
@@ -26,6 +27,7 @@ from typing import Any
 
 from django.db import transaction
 
+from contexts.billing.application import legacy as billing_legacy
 from contexts.commercial.application import legacy as commercial_legacy
 from contexts.crm.application import legacy as crm_legacy
 from contexts.delivery.application import legacy as delivery_legacy
@@ -43,6 +45,7 @@ from kernel.tenancy import tenant_context
 from ..domain import interchange as ic
 from ..domain.interchange import InterchangeError
 from ..infrastructure.models import ExternalId, HeldRecord, LegacyImport
+from . import money as money_part
 from . import sales as sales_part
 from . import work as work_part
 from .reading import Interchange
@@ -51,7 +54,7 @@ from .reading import note as _note
 from .reading import uuid_or_none as _uuid
 
 Row = Mapping[str, Any]
-Aside = crm_legacy.Aside | commercial_legacy.Aside | delivery_legacy.Aside | time_legacy.Aside
+Aside = crm_legacy.Aside | commercial_legacy.Aside | delivery_legacy.Aside | time_legacy.Aside | billing_legacy.Aside
 
 
 @dataclass
@@ -101,6 +104,7 @@ class Plan:
     derived: dict[str, int]
     sales: sales_part.SalesPlan
     work: work_part.WorkPlan
+    money: money_part.MoneyPlan
 
 
 def plan(src: Interchange, *, country: str = "") -> Plan:
@@ -362,8 +366,9 @@ def plan(src: Interchange, *, country: str = "") -> Plan:
         src, by=owner, member_of_profile=member_of_profile, unit_ids=unit_ids,
         migration_date=date.fromisoformat(src.manifest.migration_date), review=review,
     )  # fmt: skip
+    money_plan = money_part.plan_money(src, legal_entity_id=uuid.UUID(str(entity["id"])), review=review)
     return Plan(name, entity, people, owner, units, placements, leaders, records, held, review, derived, sales_plan,
-                work_plan)  # fmt: skip
+                work_plan, money_plan)  # fmt: skip
 
 
 # loading -------------------------------------------------------------------------------------------------------------
@@ -395,7 +400,7 @@ def _set_aside(
     for) and the review items saying why and what was changed."""
     held_rows = list(p.held)
     review: list[dict[str, Any]] = []
-    rows = p.sales.rows | p.work.rows
+    rows = p.sales.rows | p.work.rows | p.money.rows
     for a in aside:
         held_rows.append((a.entity, rows[(a.entity, a.id)]))
         if a.entity == "commercial.proposals":
@@ -417,6 +422,22 @@ def _held_total(entities: Iterable[str], key: str) -> int:
     return sum(int(json.loads(payload).get(key) or 0) for payload in payloads)
 
 
+def _held_by(entity: str, amount: str, key: str) -> dict[str, int]:
+    """Amounts kept aside, added up by a field of theirs (a currency, an agreement)."""
+    out: dict[str, int] = defaultdict(int)
+    for payload in HeldRecord.objects.filter(entity=entity, restricted=False).values_list("payload", flat=True):
+        record = json.loads(payload)
+        out[str(record.get(key) or "")] += int(record.get(amount) or 0)
+    return dict(out)
+
+
+def _added(*parts: Mapping[str, int]) -> dict[str, int]:
+    out: Counter[str] = Counter()
+    for part in parts:
+        out.update(part)
+    return dict(sorted((k, v) for k, v in out.items() if v))
+
+
 def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]], *, merged: int) -> list[dict[str, Any]]:
     after = people_legacy.totals()
     held = Counter(entity for entity, _ in held_rows)
@@ -436,6 +457,11 @@ def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]], *, m
     found = delivery_legacy.present(p.work.ids) | time_legacy.present(p.work.ids)
     work = {e: found.get(e, 0) + loaded_held.get(e, 0) for e in ic.WORK_ACCOUNTED}
     work["resourcing.time_entries"] += merged  # added to another record of the same person, task and day
+    found = billing_legacy.present(p.money.ids)
+    schedule_ids = p.money.ids.get(commercial_legacy.SCHEDULE, set())
+    found[commercial_legacy.SCHEDULE] = commercial_legacy.schedule_present(schedule_ids)
+    money = {e: found.get(e, 0) + loaded_held.get(e, 0) for e in ic.MONEY_ACCOUNTED}
+    paid, invoiced = billing_legacy.totals()
     items = [
         (ic.PROFILES_ITEM, ic.source_value(src.report, ic.PROFILES_ITEM), after.profiles),
         (ic.LOGINS_ITEM, ic.source_value(src.report, ic.LOGINS_ITEM), iam_legacy.staff_memberships()),
@@ -457,6 +483,15 @@ def _reconcile(src: Interchange, p: Plan, held_rows: list[tuple[str, Row]], *, m
          _held_total((work_part.BUDGETS, "delivery.projects"), "budget_minor")),
         (ic.MEDIA_ITEM, ic.source_value(src.report, ic.MEDIA_ITEM),
          _held_total((work_part.RESULTS, "results.campaigns"), "media_spend_minor")),
+        ("invoices, payments, billing schedules and costs loaded or kept aside, by entity",
+         {e: src.manifest.entity_counts.get(e, 0) for e in ic.MONEY_ACCOUNTED}, money),
+        (ic.PAYMENTS_ITEM, ic.source_value(src.report, ic.PAYMENTS_ITEM),
+         _added(paid, _held_by(billing_legacy.PAYMENTS, "amount_minor", "currency"))),
+        (ic.INVOICES_ITEM, ic.source_value(src.report, ic.INVOICES_ITEM),
+         _added(invoiced, _held_by(billing_legacy.INVOICES, "total_minor", "currency"))),
+        (ic.SCHEDULES_ITEM, ic.source_value(src.report, ic.SCHEDULES_ITEM),
+         _added(commercial_legacy.schedule_totals(),
+                _held_by(commercial_legacy.SCHEDULE, "amount_minor", "agreement_id"))),
     ]  # fmt: skip
     return [{"item": i, "before": b, "after": a, "status": "PASS" if a == b else "FAIL"} for i, b, a in items]
 
@@ -493,12 +528,19 @@ def _load(src: Interchange, p: Plan, *, signed_off_by: str, seats: int | None) -
                                         migration_date=date.fromisoformat(src.manifest.migration_date))  # fmt: skip
         time = time_legacy.load(p.work.sheets, p.work.entries, by=p.owner, tasks=delivery.tasks,
                                 billable=delivery.billable)  # fmt: skip
-        counts |= crm.counts | commercial.counts | delivery.counts | time.counts
+        money = billing_legacy.load(p.money.invoices, p.money.payments, p.money.allocations, by=p.owner,
+                                    companies=companies, agreements=commercial_legacy.numbers())  # fmt: skip
+        billed = {a: [(b.invoice_id, b.total_minor) for b in rows] for a, rows in money.billed.items()}
+        schedule = commercial_legacy.load_schedule(p.money.schedule, billed=billed)
+        counts |= (crm.counts | commercial.counts | delivery.counts | time.counts | money.counts
+                   | {"billing_schedule_items": schedule.count})  # fmt: skip
         notes = [*(("crm", t) for t in crm.notes), *(("commercial", t) for t in commercial.notes),
-                 *(("delivery", t) for t in delivery.notes), *(("resourcing", t) for t in time.notes)]  # fmt: skip
+                 *(("delivery", t) for t in delivery.notes), *(("resourcing", t) for t in time.notes),
+                 *(("billing", t) for t in money.notes)]  # fmt: skip
         aside: list[Aside] = [*crm.aside, *commercial_aside, *commercial.aside, *p.work.aside, *delivery.aside,
-                              *time.aside]  # fmt: skip
+                              *time.aside, *money.aside, *schedule.aside]  # fmt: skip
         held_rows, kept = _set_aside(p, aside, crm.cleared, notes)
+        money_part.schedule_notes(schedule.schedules, money.paid, kept)
         _hold(organization_id, held_rows)
         ExternalId.objects.bulk_create(
             [ExternalId(source=str(e.get("source") or "legacy_northstar")[:40], legacy_table=str(e["table"])[:80],

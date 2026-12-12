@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.12 part 5d**: the legacy importer, finished with invoices, payments and costs, billing schedules settled against invoices, and the final reconciliation report (FR-MIG-01, N-24) |
-| Last pushed commit | S1.12 part 5c, the legacy importer for delivery and time (full gate passed: backend 1,216, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
+| Slice in progress | **S1.13 Pilot hardening** (PT-1 to PT-6, DAST, accessibility and localization review, runbooks, pilot data dry runs), next |
+| Last pushed commit | S1.12 part 5d, the legacy importer finished with invoices, payments and billing schedules (full gate passed: backend 1,219, 79 import contracts, e2e 441 on macOS and 441 on Linux with one browser worker, 21 skipped on each) |
 
 ## Slice status
 
@@ -51,7 +51,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **in progress**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records) and 5c (delivery and time) pushed; part 5d to come | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, part 5c (this commit) | [S1.12](slices/S1.12.md) |
+| S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, part 5d (this commit) | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | planned | — | — |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
@@ -294,8 +294,19 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The toolkit's interchange keeps creation dates on projects and deliverables; the demo output still passes 25/25 and the legacy originals are unchanged.
 - On the legacy demo company: everything loaded, 13 checks passed, 74 review items, about 5 seconds; the projects, tasks, deliverables, campaigns, timesheets, calendar and reports read the imported records (throwaway database, since dropped).
 - Part 5 gained a fourth step: invoices, payments and costs move to part 5d.
-- Eleven decisions (49 to 59) were added to the slice report; the user confirmed 49 to 53 on 10 Dec 2026, and 54 to 59 are listed for confirmation.
+- Eleven decisions (49 to 59) were added to the slice report; the user confirmed 49 to 53 on 10 Dec 2026 and 54 to 59 on 12 Dec 2026.
 - Gate: backend 1,216 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker, on mains power with the Mac kept awake. No screen changed.
+
+## S1.12 part 5d: the legacy importer, invoices, payments and billing schedules (12 Dec 2026)
+
+- The importer now loads legacy invoices, payments and their allocations through a billing legacy loader, and each agreement's billing schedule through the commercial one (ADR-0051, points 28 to 34). S1.12 is complete.
+- Legacy invoices are history: their legacy number, dates and total, one manual line, no tax. Issued ones are frozen as Northstar issues them (rate and parties), issued by nobody, never numbered from a series or sent to the tax authority; cancelled ones are void, drafts stay drafts. Payments come with the method "other" and their agreement in the note; what is not allocated is the client's credit.
+- Billing schedule items load open on the agreement's current version, due on its dates; only imported issued invoices that cover an item in full settle it, so an invoice run never bills it twice. One review item per agreement gives what is open and the payments received. Project costs stay aside until vendor bills (R2).
+- The reconciliation adds every finance record found or kept aside, payments and invoices by currency and each agreement's billing schedule. `import_legacy --report <file>.md` writes the final reconciliation report, with no personal details.
+- On the legacy demo company: everything loaded (10 payments, 20 schedule items), 4 project costs kept aside, 17 checks passed, 86 review items, about 4 seconds; payments, receivables, agreements and reports read the imported records. Report: docs/migration/reports/import-northstar-demo-company.md.
+- NFR-PERF-04 measured: the imported demo grown to 100 people with a year of activity (24,010 time entries, 150,003 audit events, 300 files of 1 MB) exported in 19.5 seconds (190,912 rows, a 323 MB archive), against 15 minutes. Throwaway database and storage objects, since removed.
+- Decisions 54 to 59 (part 5c) were confirmed on 12 Dec 2026. Eight decisions (60 to 67) were added: the user confirmed 60 to 62 on 12 Dec 2026, and 63 to 67 are listed for confirmation.
+- Gate: backend 1,219 tests and 79 import contracts; 441 browser tests on macOS and 441 on Linux (21 skipped on each), with one browser worker, with the Mac kept awake. No screen changed. The first backend run lost 7 file and export tests to the local S3 store, out of volume slots (leftover test buckets and the measurement's empty volumes); they were freed and every stage from the backend tests on was run again on unchanged code.
 
 ## How to resume
 

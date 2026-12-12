@@ -35,6 +35,10 @@ HANDLED = frozenset(
         "delivery.project_templates", "delivery.deliverable_types", "delivery.projects", "delivery.project_members",
         "delivery.milestones", "delivery.risks", "delivery.tasks", "delivery.task_dependencies",
         "delivery.deliverables", "results.campaigns", "resourcing.timesheets", "resourcing.time_entries",
+        # part 5d: invoices, payments and billing schedules (legacy project costs are kept aside whole until vendor
+        # bills, R2)
+        "finance.invoices", "finance.invoice_lines", "finance.payments", "finance.payment_allocations",
+        "commercial.billing_schedule_items",
     }
 )  # fmt: skip
 # Loaded entities whose every record is loaded or kept aside, counted after loading (part 5b).
@@ -49,7 +53,15 @@ WORK_ACCOUNTED = (
     "delivery.milestones", "delivery.risks", "delivery.tasks", "delivery.task_dependencies", "delivery.deliverables",
     "results.campaigns", "resourcing.timesheets", "resourcing.time_entries",
 )  # fmt: skip
+# Part 5d: invoices, payments, billing schedules and project costs, each found by its interchange id or kept aside.
+MONEY_ACCOUNTED = (
+    "finance.invoices", "finance.invoice_lines", "finance.payments", "finance.payment_allocations",
+    "commercial.billing_schedule_items", "finance.project_costs",
+)  # fmt: skip
 AGREEMENTS_ITEM = "agreement value by currency"
+SCHEDULES_ITEM = "billing schedules sum to agreement value"
+PAYMENTS_ITEM = "payments by currency"
+INVOICES_ITEM = "invoices by currency"
 TIME_ITEM = "time logged (minutes)"
 BUDGETS_ITEM = "project budgets total"
 MEDIA_ITEM = "client media spend total (kept out of revenue)"

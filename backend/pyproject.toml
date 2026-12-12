@@ -757,6 +757,7 @@ forbidden_modules = [
     "contexts.commercial.infrastructure", "contexts.commercial.models", "contexts.commercial.api",
     "contexts.delivery.infrastructure", "contexts.delivery.models", "contexts.delivery.api",
     "contexts.resourcing.infrastructure", "contexts.resourcing.models", "contexts.resourcing.api",
+    "contexts.billing.infrastructure", "contexts.billing.models", "contexts.billing.api",
     "contexts.tenancy.models",
     "contexts.iam.models", "contexts.iam.services", "contexts.iam.api", "contexts.iam.session",
 ]

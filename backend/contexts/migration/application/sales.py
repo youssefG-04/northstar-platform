@@ -242,10 +242,6 @@ def plan_sales(
     if retainers := sum(a.kind == "retainer" for a in agreements):
         detail = f"{retainers} retainer agreements were imported without a monthly fee: set it before billing"
         _note(review, "commercial.agreements", "configure", detail)
-    if schedule := len(src.entity("commercial.billing_schedule_items")):
-        _note(review, "commercial.billing_schedule_items", "confirm",
-              f"{schedule} billing schedule items are kept aside: what was already billed is settled with the "
-              "invoices (part 5d)")  # fmt: skip
     for detail, n in sorted(mapped.items()):
         _note(review, "crm", "confirm", f"{detail} ({n} records)")
 
