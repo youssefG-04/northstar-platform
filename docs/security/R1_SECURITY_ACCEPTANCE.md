@@ -18,18 +18,18 @@ Since 8 Dec 2026 Northstar runs only on this Mac (ADR-0043). "Staging" in the pl
 | ISO-01..05 | Pass | `test_isolation_generated.py` (every route × method × role with the other tenant's ids), `test_rules_tenancy.py` (R-1 to R-5), `test_pooler_isolation.py`, `test_worker.py`, `test_architecture.py` |
 | AUTHZ-01, AUTHZ-03 | Pass | `test_policy_matrix.py`; `test_rules_iam.py` (SOD-2, SOD-3, self-grant) |
 | AUTHN-01..04, 06 | Pass | `test_authn.py` (login limits and lockout, MFA, reset, breached passwords, sessions) |
-| WEB-02, WEB-03 | Pass (local) | CSRF: `test_ST_AUTHN_06_csrf_enforced_on_unsafe_methods`. Headers: the API's in `test_health.py` and `test_files.py`; the apps' from `tools/security-headers.mjs`, the policy checked by `security.spec.ts`. HSTS is set at the edge only (no TLS locally) |
+| WEB-02, WEB-03 | Pass (local) | CSRF: `test_ST_AUTHN_06_csrf_enforced_on_unsafe_methods`. Headers: the API's in `test_health.py` and `test_files.py`; the apps' from `tools/security-headers.mjs` (with `Permissions-Policy` and `Cross-Origin-Opener-Policy` since S1.13 part 2), the policy checked by `security.spec.ts` and the headers by `make dast`. HSTS is set at the edge only (no TLS locally) |
 | SAST-01, SAST-02 | Pass | `make semgrep` (14 custom rules, with their self-test) in the gate and in CI; eslint |
 | SCA-01 | Pass | `make backend-audit` (pip-audit) in the gate; pip-audit and `pnpm audit` in CI |
-| SCA-02 | Open | Container image scan and SBOM: Trivy (free), S1.13 part 2. S0.2 proposed it and it was never added |
-| SCA-03 | Pass | Every `uses:` in both workflows is pinned by a full commit SHA and both workflows default to `contents: read` (checked on 12 Dec 2026). No lint enforces it yet; the Trivy step of part 2 adds one |
+| SCA-02 | **Pass (new)** | `make image-scan` (a release check): the backend image and both apps' nginx images, no fixable high or critical vulnerability, and a CycloneDX SBOM each in `.local/sbom`. The first scan found distribution packages behind their security updates and pip's bundled libraries: both images now apply the updates at build, and pip is removed (ADR-0053) |
+| SCA-03 | Pass | `make iac-scan` fails on any action not pinned by a full commit SHA, and actionlint checks the workflows. Both workflows default to `contents: read` |
 | SEC-01 | Pass | gitleaks in CI, and twice after every push (history, and the tree as committed) |
-| IAC-01 | Open | `trivy config infra/`, S1.13 part 2. The infrastructure code is checked by `tofu validate` but not scanned; nothing of it is deployed (ADR-0043) |
+| IAC-01 | **Pass (new)** | `make iac-scan` in every gate: `tofu fmt -check`, Trivy's configuration scan (medium and above; accepted findings with reasons in `infra/.trivyignore.yaml`), hadolint. The tasks' outbound rule was narrowed to HTTPS and SMTP. `tofu validate` passed for the network module, staging, production and bootstrap on 12 Dec 2026, by hand: the provider download is too large for every gate. Nothing of it is deployed (ADR-0043) |
 | FILE-01..04 | Pass | `test_files.py` (upload corpus, size and bomb limits, signed links of at most 5 minutes, attachment and nosniff) |
 | AUD-01 | **Pass (new)** | `tests/audit_coverage.py`: the whole backend suite is watched, and an API command that changes data without an audit event fails the gate. The first measurement found 12 such commands, now audited; 7 routes are listed as not audited, each with its reason |
 | AUD-02 | Pass | `test_kernel.py`: the application role cannot update or delete audit rows |
 | SEC-02 | **Pass (new)** | `test_logs.py`: database errors, tracebacks and messages are logged without e-mail addresses, phone and identity numbers, or the values in a constraint error (`kernel/logs.py`) |
-| DAST baseline | Open | OWASP ZAP baseline, authenticated, both apps: S1.13 part 2 |
+| DAST baseline | **Pass (local), new** | `make dast` (release check): ZAP's passive baseline, signed in, against the staff app (Owner), the portal (client user) and the API's contract. 12 Dec 2026: no high or medium alert; low alerts fixed or accepted (ADR-0053, S1.13 decision 18) |
 
 ## R1 items
 
@@ -59,7 +59,6 @@ Since 8 Dec 2026 Northstar runs only on this Mac (ADR-0043). "Staging" in the pl
 
 ## What is still open for R1
 
-1. DAST baseline, authenticated, both apps; the image scan with an SBOM and the IaC scan (part 2).
-2. PT-1 to PT-6 and the fairness review (part 3).
-3. AI-01 and AI-04 with a model: needs memory on the Mac for the local model, or a Claude key and approval of the cost.
-4. AI-07's legal-basis review, with the pilot sign-off.
+1. PT-1 to PT-6 and the fairness review (part 3).
+2. AI-01 and AI-04 with a model: needs memory on the Mac for the local model, or a Claude key and approval of the cost.
+3. AI-07's legal-basis review, with the pilot sign-off.

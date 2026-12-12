@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue ci
+.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -113,6 +113,37 @@ semgrep-test:      ## custom rules self-test (must be 14/14)
 	$(UV) tool run semgrep@1.187.0 --test --metrics=off tools/semgrep
 semgrep:           ## G-PR-11 (SAST, custom rules)
 	$(UV) tool run semgrep@1.187.0 --metrics=off --error --config tools/semgrep/northstar-python.yaml --config tools/semgrep/northstar-frontend.yaml backend frontend/apps frontend/packages --exclude .venv --exclude node_modules --exclude dist
+# Scanners, run in containers and pinned (S1.13 part 2, ADR-0053). Trivy keeps its database in the ns-trivy-cache volume.
+TOFU_IMAGE ?= ghcr.io/opentofu/opentofu:1.13.11
+TRIVY_IMAGE ?= aquasec/trivy:0.77.0
+ACTIONLINT_IMAGE ?= rhysd/actionlint:1.7.12
+HADOLINT_IMAGE ?= hadolint/hadolint:v2.16.1
+SBOM_DIR = $(CURDIR)/.local/sbom
+iac-scan:          ## ST-IAC-01, ST-SCA-03: OpenTofu format, Trivy config scan (accepted: infra/.trivyignore.yaml), actionlint, hadolint, actions pinned by SHA
+	docker run --rm -v "$(CURDIR)/infra/tofu":/tofu:ro -w /tofu $(TOFU_IMAGE) fmt -check -recursive .
+	docker run --rm -v ns-trivy-cache:/root/.cache -v "$(CURDIR)/infra":/infra:ro $(TRIVY_IMAGE) config --quiet \
+		--exit-code 1 --severity MEDIUM,HIGH,CRITICAL --ignorefile /infra/.trivyignore.yaml /infra
+	docker run --rm -v "$(CURDIR)":/repo:ro -w /repo $(ACTIONLINT_IMAGE) -no-color
+	for f in backend/Dockerfile frontend/Dockerfile; do docker run --rm -i $(HADOLINT_IMAGE) < $$f || exit 1; done
+	@! grep -hE '^\s*(- )?uses:' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}' || { echo 'ST-SCA-03: an action is not pinned by commit SHA'; exit 1; }
+image-scan:        ## ST-SCA-02: build the three images, fail on a fixable high or critical vulnerability, write their SBOMs
+	docker build -q -t northstar-backend:scan backend >/dev/null
+	docker build -q --build-arg APP=staff --target serve -t northstar-staff:scan frontend >/dev/null
+	docker build -q --build-arg APP=portal --target serve -t northstar-portal:scan frontend >/dev/null
+	mkdir -p $(SBOM_DIR)
+	for i in backend staff portal; do \
+		docker save northstar-$$i:scan -o $(SBOM_DIR)/$$i.tar || exit 1; \
+		docker run --rm -v ns-trivy-cache:/root/.cache -v $(SBOM_DIR):/out $(TRIVY_IMAGE) image --quiet --input /out/$$i.tar \
+			--scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 || { rm -f $(SBOM_DIR)/$$i.tar; exit 1; }; \
+		docker run --rm -v ns-trivy-cache:/root/.cache -v $(SBOM_DIR):/out $(TRIVY_IMAGE) image --quiet --input /out/$$i.tar \
+			--format cyclonedx --output /out/$$i.cdx.json || exit 1; \
+		rm -f $(SBOM_DIR)/$$i.tar; \
+	done
+	@echo "SBOMs: $(SBOM_DIR)"
+ZAP_IMAGE ?= zaproxy/zap-stable:2.17.1
+dast:              ## ST-DAST-01, G-REL-2: ZAP baseline, signed in, against both apps and the API (slot 1); reports in .local/dast
+	cd frontend && NS_E2E_SLOT=1 NS_DEV_EXTRA_HOSTS=host.docker.internal NS_PREVIEW_HOSTS=host.docker.internal \
+		ZAP_IMAGE=$(ZAP_IMAGE) UV=$(UV) PNPM="$(PNPM)" $(PNPM) --filter @northstar/e2e exec playwright test -c dast.config.ts
 catalogue:         ## G-PR-6 (catalogue valid + enforced rules have tests)
 	$(UV) run --project backend python docs/quality/check_catalogue.py && $(UV) run --project backend python docs/quality/check_rule_coverage.py
 
@@ -123,4 +154,4 @@ quick:             ## the fast loop while building (not a gate): lint, types, TE
 
 gate: ci e2e-linux ## before every push to main: every CI gate, screenshots on macOS (in ci) and then on Linux
 
-ci: backend-lint backend-migrations backend-types backend-test backend-audit frontend-lint frontend-types frontend-test frontend-build frontend-checks api-client-check e2e semgrep-test semgrep catalogue
+ci: backend-lint backend-migrations backend-types backend-test backend-audit frontend-lint frontend-types frontend-test frontend-build frontend-checks api-client-check e2e semgrep-test semgrep catalogue iac-scan

@@ -17,6 +17,9 @@ FROM scratch AS dist
 COPY --from=build /out/ /
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine3.24 AS serve
+# Alpine's security updates are applied at every build (ST-SCA-02, S1.13 part 2); the base image lags behind them.
+USER root
+RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /out/ /usr/share/nginx/html/
 USER 101

@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: part 1 (R1 security acceptance) delivered; next, part 2 (DAST, image and IaC scans) |
-| Last pushed commit | S1.13 part 1, R1 security acceptance (`make ci` passed: backend 1,234, 79 import contracts, audit coverage, e2e 445 on macOS with 21 skipped). **The Linux browser run is owed**: the Mac could not start its servers in time, and the user chose to push without it (12 Dec 2026) |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance) and 2 (scans) delivered; next, part 3 (performance and fairness) |
+| Last pushed commit | S1.13 part 2, security scans (`make gate` passed: backend 1,234, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped; `make image-scan` and `make dast` passed). The Linux run owed from part 1 is done |
 
 ## Slice status
 
@@ -320,6 +320,17 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Decisions 1 to 11 (S1.13.md) were confirmed by the user on 12 Dec 2026.
 - Gate: `make ci` passed (backend 1,234 tests, 79 import contracts, the audit coverage check: 174 commands audited, 9 routes listed; dependency audits; 445 browser tests on macOS, 21 skipped, under the enforced policy with no violation). No screen changed. The Linux browser run failed twice before any test ran: its servers did not start within 3 minutes, because the Mac was on battery in Low Power Mode with swap nearly full. The user chose to push without it. **It is owed, and runs first at the next gate.**
 - The gate's dependency audit found 7 new Django advisories (fixed in 5.2.20); Django went from 5.2.19 to 5.2.20, a patch release of the same LTS line.
+
+## S1.13 part 2: security scans (12 Dec 2026)
+
+- S0.2's checks, run once by hand on 8 Dec 2026, are now in the gate: `make iac-scan` (in `make ci`, about 6 seconds) runs `tofu fmt -check`, Trivy's configuration scan of `infra/`, actionlint, hadolint and the pinned-actions check. Trivy's 5 accepted findings are listed with reasons in `infra/.trivyignore.yaml`. The tasks' outbound rule was narrowed to HTTPS and SMTP out of the cell (ADR-0053).
+- `make image-scan` (a release check) builds the three images and fails on a fixable high or critical vulnerability, writing an SBOM per image. The first scan failed on all three; the images now take the distribution's security updates at build, and the backend image has no pip. Now 0 findings.
+- `make dast` (a release check) runs OWASP ZAP's passive baseline, signed in, against the staff app, the portal and the API's contract on the browser tests' stack. No high or medium alert. Two missing headers were added (`Permissions-Policy`, `Cross-Origin-Opener-Policy`) at the edge, in the preview and in nginx; the other low alerts are accepted with reasons (S1.13 decision 18).
+- The nginx image now sends the full content security policy, kept equal to the edge's by `check:csp`.
+- `tofu validate` by hand: network, staging, production and bootstrap valid.
+- Gate: `make ci` passed (backend 1,234 tests, 79 import contracts, audit coverage, dependency audits, `iac-scan`, 445 browser tests on macOS with 21 skipped). No screen changed.
+- The Linux browser run owed from part 1 ran first, with Low Power Mode off: 445 passed, 21 skipped, no screen changed (13.5 minutes).
+- Decisions 12 to 18 (S1.13.md) wait for the user's confirmation.
 
 ## How to resume
 

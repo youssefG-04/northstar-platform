@@ -84,6 +84,9 @@ Add `DB=northstar_demo` to back up or restore the demo database instead.
 make quick              # while working: lint, types and tests (TESTS=tests/test_x.py for one area)
 make ci                 # every quality gate, as CI runs them, including the browser tests
 make gate               # make ci, then the browser tests again in the Linux image (before pushing to main)
+make iac-scan           # infrastructure code, workflows and Dockerfiles (part of make ci)
+make image-scan         # before a release: build the three images, scan them, SBOMs to .local/sbom
+make dast               # before a release: OWASP ZAP baseline, signed in, reports to .local/dast
 ```
 
 ## Stopping

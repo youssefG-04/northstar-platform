@@ -19,7 +19,11 @@ class Command(BaseCommand):
         try:
             s3.head_bucket(Bucket=name)
         except ClientError:
-            s3.create_bucket(Bucket=name)
+            try:
+                s3.create_bucket(Bucket=name)
+            except s3.exceptions.BucketAlreadyOwnedByYou:  # a slow store: the check failed, the bucket was there
+                self.stdout.write(f"bucket {name} exists")
+                return
             self.stdout.write(f"created bucket {name}")
         else:
             self.stdout.write(f"bucket {name} exists")

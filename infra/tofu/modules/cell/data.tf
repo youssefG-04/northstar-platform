@@ -6,11 +6,26 @@ resource "aws_security_group" "app" {
   vpc_id      = module.network.vpc_id
 }
 
+# Out of the cell: HTTPS (AWS APIs and endpoints, the AI and e-invoicing providers, ClamAV's signature updates) and
+# SES's SMTP port, through the NAT gateways. Any address, until the egress proxy (ST-SSRF-02, R2) names the hosts;
+# `.trivyignore` records why. Inside the cell: everything the tasks talk to (PostgreSQL, PgBouncer, Valkey, ClamAV).
 resource "aws_vpc_security_group_egress_rule" "app" {
+  for_each          = { https = 443, smtp = 587 }
   security_group_id = aws_security_group.app.id
   cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1"
-  description       = "Out through the NAT gateways and VPC endpoints"
+  ip_protocol       = "tcp"
+  from_port         = each.value
+  to_port           = each.value
+  description       = "Out: ${each.key}"
+}
+
+resource "aws_vpc_security_group_egress_rule" "app_in_cell" {
+  security_group_id = aws_security_group.app.id
+  cidr_ipv4         = var.vpc_cidr
+  ip_protocol       = "tcp"
+  from_port         = 0
+  to_port           = 65535
+  description       = "Within the cell: PostgreSQL, PgBouncer, Valkey, ClamAV"
 }
 
 # Tasks reach each other only on the ports below (PgBouncer, ClamAV).

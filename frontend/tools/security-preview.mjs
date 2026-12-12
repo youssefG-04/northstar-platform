@@ -9,7 +9,16 @@ import { previewHeaders, REPORTS } from './security-headers.mjs';
 export function securityPreview() {
   return {
     name: 'northstar-security-preview',
-    config: () => ({ preview: { headers: previewHeaders(process.env.NS_STORAGE_ORIGIN || undefined) } }),
+    config: () => ({
+      preview: {
+        headers: previewHeaders(process.env.NS_STORAGE_ORIGIN || undefined),
+        // the scanner reaches this machine as host.docker.internal (`make dast`); never set otherwise. Docker forwards
+        // that name to 127.0.0.1, and `localhost` is ::1 on macOS
+        ...(process.env.NS_PREVIEW_HOSTS
+          ? { host: '127.0.0.1', allowedHosts: process.env.NS_PREVIEW_HOSTS.split(',') }
+          : {}),
+      },
+    }),
     configurePreviewServer(server) {
       server.middlewares.use(REPORTS, (req, res) => {
         let body = '';

@@ -60,6 +60,16 @@ resource "aws_cloudfront_response_headers_policy" "apps" {
       value    = var.content_security_policy
       override = true
     }
+    items {
+      header   = "Permissions-Policy"
+      value    = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+      override = true
+    }
+    items {
+      header   = "Cross-Origin-Opener-Policy"
+      value    = "same-origin"
+      override = true
+    }
   }
 }
 

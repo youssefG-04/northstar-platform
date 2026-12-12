@@ -1,0 +1,27 @@
+# Trivy findings accepted for the infrastructure code (ST-IAC-01; S1.13 part 2, ADR-0053). Each has its reason; any
+# other finding of medium severity or above fails `make iac-scan`.
+misconfigurations:
+  - id: AWS-0104
+    paths: ["tofu/modules/cell/data.tf"]
+    statement: >-
+      The tasks reach HTTPS and SES's SMTP port at any address, through the NAT gateways: AWS APIs, the AI and
+      e-invoicing providers and ClamAV's updates have no fixed addresses. The egress proxy (ST-SSRF-02, R2) will
+      name the hosts. Nothing else leaves the cell.
+  - id: AWS-0053
+    paths: ["tofu/modules/cell/alb.tf"]
+    statement: >-
+      The API's load balancer must be reachable by CloudFront, whose origin-facing addresses are public. Its
+      security group admits only CloudFront's managed prefix list, on 443.
+  - id: AWS-0090
+    paths: ["tofu/modules/cell/storage.tf"]
+    statement: >-
+      Every bucket is versioned except the load balancer's access logs, which are written once and expire.
+  - id: AWS-0176
+    paths: ["tofu/modules/cell/data.tf"]
+    statement: >-
+      The application connects through PgBouncer, which authenticates with passwords from Secrets Manager (rotated
+      by RDS); IAM database tokens expire every 15 minutes and do not fit a connection pool.
+  - id: AWS-0177
+    paths: ["tofu/modules/cell/data.tf"]
+    statement: >-
+      Deletion protection follows `deletion_protection`: on in production, off in staging, which is rebuilt at will.

@@ -14,7 +14,8 @@ os.environ.setdefault("NS_FIELD_INDEX_KEY", "ZGV2LW9ubHktaW5kZXgta2V5LW5vdC1hLXN
 from .base import *  # noqa: F403
 
 DEBUG = True
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# The scanner reaches this machine as host.docker.internal (`make dast`, S1.13 part 2); never set otherwise.
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", *(h for h in os.environ.get("NS_DEV_EXTRA_HOSTS", "").split(",") if h)]
 SESSION_COOKIE_SECURE = False  # plain http on localhost only
 CSRF_COOKIE_SECURE = False
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True

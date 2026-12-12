@@ -19,9 +19,18 @@ export function contentSecurityPolicy(storage) {
     "form-action 'self'",
     "object-src 'none'",
     "require-trusted-types-for 'script'",
-    'trusted-types',
+    "trusted-types 'none'",
   ].join('; ');
 }
+
+/**
+ * Sent with the policy everywhere it is (ZAP baseline, `make dast`): no camera, microphone, location, payment or USB
+ * (passkeys stay allowed), and no window from another origin keeps a handle on the app's.
+ */
+export const HARDENING = {
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
 
 export const CELL_STORAGE = 'https://*.amazonaws.com';
 export const LOCAL_STORAGE = 'http://127.0.0.1:8333';
@@ -34,5 +43,6 @@ export function previewHeaders(storage = LOCAL_STORAGE) {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
+    ...HARDENING,
   };
 }
