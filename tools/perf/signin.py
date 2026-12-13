@@ -70,7 +70,8 @@ def sign_in(base: str, person: dict[str, Any], seed: dict[str, Any]) -> dict[str
                       {"code": totp(seed["totp_secret"], time.time())}, csrf())  # fmt: skip
     if status != 200:
         raise SystemExit(f"{person['email']}: sign-in answered {status}")
-    status = call(opener, f"{base}/api/v1/session/organization", {"organization_id": seed["organization"]}, csrf())
+    organization = person.get("organization", seed["organization"])  # Atlas, unless the person works elsewhere
+    status = call(opener, f"{base}/api/v1/session/organization", {"organization_id": organization}, csrf())
     if status != 200:
         raise SystemExit(f"{person['email']}: choosing the organization answered {status}")
     cookies = {c.name: c.value or "" for c in jar}

@@ -29,12 +29,17 @@ export function get(person, path, name, kind = 'read') {
   return response;
 }
 
-export function send(person, method, path, body, name, ok = [200, 201]) {
-  const response = http.request(method, `${BASE}${path}`, JSON.stringify(body), {
-    headers: headers(person, true),
+/** The options of a write, for http.request or http.batch; `extra` adds headers (If-Match). */
+export function writing(person, name, extra = {}, ok = [200, 201]) {
+  return {
+    headers: { ...headers(person, true), ...extra },
     tags: { name, kind: 'write' },
     responseCallback: http.expectedStatuses(...ok),
-  });
+  };
+}
+
+export function send(person, method, path, body, name, ok = [200, 201], extra = {}) {
+  const response = http.request(method, `${BASE}${path}`, JSON.stringify(body), writing(person, name, extra, ok));
   check(response, {
     [`${name} ${ok.join('/')}`]: (r) => ok.includes(r.status),
   });

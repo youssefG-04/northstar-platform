@@ -8,13 +8,13 @@ Since 8 Dec 2026 Northstar runs only on this Mac (ADR-0043). Every run here is l
 
 | Part | What |
 | --- | --- |
-| Machine | MacBook Pro, 8 cores, 8 GB of memory, on mains power with Low Power Mode off |
+| Machine | MacBook Pro, 8 cores, 8 GB of memory, Low Power Mode off: on mains power for PT-1 and PT-5, on battery (above 90%) from PT-3 on |
 | Docker | 4 cores and 4 GB: PostgreSQL 17, PgBouncer and Valkey (`make up`), and other projects' containers |
 | API | gunicorn as a cell runs it: 3 workers of 4 threads, `DEBUG` off, through PgBouncer, with the statement timeouts and rate limits of ADR-0052 (`make perf-api`) |
 | Load | k6 2.4.0 in its container, on the same Mac (`make perf`) |
-| Data | Atlas Agency (`make perf-seed`): 150 staff, 80 clients, 120 agreements, 370 projects, 8,143 tasks, 12,113 timesheets, 136,948 time entries and 1,199 issued invoices over three years |
+| Data | `make perf-seed`, in about 7.5 minutes. **Atlas Agency:** 150 staff, 80 clients, 120 agreements, 370 projects, about 8,100 tasks, 12,100 timesheets, 137,000 time entries and 1,200 issued invoices over three years (the history ends on the day of the build, so the counts move a little). **20 billing studios** (PT-2): 7 people, 40 clients and 200 agreements each, all due this month, e-invoicing on. **300 team studios** (PT-3): 20 people each, last week filled in and not submitted |
 
-The database, the API and the load generator share one laptop, so these numbers are this machine's. They show the targets are met at the agency size of PT-1 and PT-5, and they are the baseline for later runs on the same machine. The acceptance criterion "PT-1..PT-6 targets met on staging at production size" needs a hosted environment, which is not approved (ADR-0043).
+The database, the API and the load generator share one laptop, so these numbers are this machine's. They show the targets are met at the sizes of the scenarios, and they are the baseline for later runs on the same machine. The acceptance criterion "PT-1..PT-6 targets met on staging at production size" needs a hosted environment, which is not approved (ADR-0043).
 
 ## Results
 
@@ -39,9 +39,43 @@ By page, p95: invoices list 227 ms, home 147 ms, timesheets 138 ms, log time 84 
 | Dashboards p95 | < 1.5 s | **173 ms** (home 212 ms, utilization 146 ms, profitability 82 ms, burn 63 ms) |
 | Nightly reconciliation of the large tenant | < 15 min | **4.0 s**, no drift (`make perf-job JOB=reconcile`) |
 
+PT-1 and PT-5 ran with Atlas alone in the database, before the studios were added (part 3b). Atlas's own data did not change; part 3c's fairness run measures with every tenant.
+
+### PT-2: month-end invoice runs (13 Dec 2026)
+
+The 20 billing studios at once: each studio's finance manager starts the month's run for its legal entity (200 agreements: monthly retainer fees, fixed-fee instalments and last week's approved hours), then issues every draft, four at a time. E-invoicing is on, so every issue also creates its e-invoice submission. 4,020 requests, **none failed**.
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| Each run (one request creates the 200 drafts) | < 60 s | **2.6 s** at most (median 1.6 s) |
+| Drafts | one per agreement | **4,000** of 4,000 |
+| Numbering (N-5) | no gap | **No gap or duplicate** in any entity's series (`make perf-job JOB=numbering`) |
+| E-invoice submissions | one per issued invoice | **4,000** of 4,000, created as each invoice was issued |
+| E-invoice queue drains within its SLA | | **Not measurable**: no e-invoicing provider is connected (the ETA integration waits on a provider), so nothing drains the queue |
+
+Issuing is listed, not judged: with 80 issues in flight on the API's 12 threads, an issue answers in 589 ms median (p95 1,034 ms), about 85 a second in all, and each studio issued its 200 invoices in 45 s.
+
+### PT-3: Monday timesheet peak (13 Dec 2026)
+
+The 300 team studios' 5,700 staff: 90% of them (5,130) open last week and submit it. The plan's peak is 90% within two hours; here they arrive **four times as fast**, 3 a second for 28.5 minutes. 10,260 requests, **none failed**; 5,130 timesheets submitted, 570 left open.
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| Reads p95 (the week) | < 600 ms | **109 ms** (median 88 ms, p99 154 ms) |
+| Writes p95 (submit) | < 600 ms | **102 ms** (median 82 ms, p99 123 ms) |
+| Lock contention (409 or 5xx) | none | **0** |
+
+### PT-6: organization export (13 Dec 2026)
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| Atlas's export (150 people, more than the 100 of the scenario): asked by the Owner, built as the worker builds it | < 15 min (NFR-PERF-04) | **11.9 s**: 114 tables, 199,598 rows, a 5.7 MB archive (`make perf-job JOB=export`) |
+
+Atlas has no stored files. The export with files was measured in S1.12 part 5d: 100 people, a year of activity and 300 files of 1 MB in 19.5 s (a 323 MB archive).
+
 ### Not yet measured
 
-PT-2 (month-end invoice runs), PT-3 (Monday timesheets) and PT-6 (export) come with S1.13 part 3b; PT-4 (fairness) with part 3c. PT-7 (soak) is not in S1.13.
+PT-4 (fairness) comes with S1.13 part 3c. PT-7 (soak) is not in S1.13.
 
 ## Watch items
 
@@ -51,11 +85,18 @@ PT-2 (month-end invoice runs), PT-3 (Monday timesheets) and PT-6 (export) come w
 
 ```bash
 make up                                  # the local services
-make perf-seed                           # the dataset (about a minute; stop perf-api first, it holds the database)
+make perf-seed                           # the dataset (about 7.5 minutes; stop perf-api first, it holds the database)
 make perf-api                            # in its own terminal
+make perf-sessions                       # PT-3's 5,700 sessions, opened in-process (about 3 minutes)
 make perf                                # PT-1 (VUS=200 HOLD=30m); people sign in once, at most 29 a minute
 make perf PT=pt5-analytics               # PT-5 dashboards
 make perf-job JOB=reconcile              # PT-5 reconciliation
+make perf PT=pt2-invoice-runs            # PT-2, then:
+make perf-job JOB=numbering              # PT-2's numbering and e-invoice check
+make perf PT=pt3-timesheets              # PT-3 (RATE=3 a second, about 28.5 minutes)
+make perf-job JOB=export                 # PT-6
 ```
+
+PT-2 and PT-3 change the data (invoices issued, weeks submitted): rebuild with `make perf-seed` before running them again.
 
 Each run's full summary is written to `.local/perf`. A run fails when a target is missed or more than 0.1% of requests fail.

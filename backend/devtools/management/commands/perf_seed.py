@@ -1,9 +1,11 @@
-"""The performance dataset (S1.13 part 3; TEST_STRATEGY §5): Atlas Agency, 150 staff with three years of history.
+"""The performance dataset (S1.13 part 3; TEST_STRATEGY §5): Atlas Agency, 150 staff with three years of history,
+and the small agencies of PT-2 and PT-3 beside it (devtools/perf_tenants.py).
 
 Refuses to run unless the database name ends in "_perf". The structure (people, teams, the catalogue, clients and their
 agreements) goes through the application, as the e2e seed does. The history (projects, tasks, timesheets and time,
 invoices and payments, expenses, bookings) is inserted in bulk, marked billed the way an invoice run marks it, so a run
-today bills only what is due now. The numbers are fixed by a seeded random generator: every run builds the same agency.
+today bills only what is due now. The numbers are fixed by a seeded random generator: every run on the same day builds
+the same agency (the history ends today, so the counts move a little from day to day).
 Writes the people and the fixed development-only credentials to --out for the load tests (tools/perf).
 """
 
@@ -28,6 +30,7 @@ from contexts.iam.models import Identity, Membership
 from contexts.iam.policy import load_actor
 from contexts.iam.services import bootstrap_organization
 from contexts.org.application import commands as org
+from devtools import perf_tenants
 from kernel import clock, ids
 from kernel.tenancy import tenant_context
 
@@ -521,12 +524,23 @@ class Command(BaseCommand):
             took = stopwatch.monotonic()
             refresh.refresh(today)
             log(f"analytics built in {stopwatch.monotonic() - took:.1f} s")
+        hashed = make_password(PASSWORD)
+        studios = perf_tenants.billing_studios(hashed, TOTP_SECRET, today, log)
+        team = perf_tenants.team_studios(hashed, today, log)
         Path(options["out"]).write_text(json.dumps({
             "password": PASSWORD, "totp_secret": TOTP_SECRET, "organization": str(atlas.id),
             "counts": counts, "ids": plan.ids,
             "people": [{"email": p.email, "role": p.role, "membership": str(p.membership.id), "totp": p.totp,
                         "tasks": plan.acts[str(p.membership.id)]["tasks"],
                         "projects": plan.acts[str(p.membership.id)]["projects"]}
-                       for p in plan.people],
+                       for p in plan.people] + [
+                {"email": s.finance_email, "role": "finance_manager", "membership": str(s.finance_membership),
+                 "totp": True, "tasks": [], "projects": [], "organization": str(s.organization)}
+                for s in studios],
+            # PT-2: each studio's finance manager runs and issues the month's invoices
+            "billing": [{"organization": str(s.organization), "legal_entity": str(s.legal_entity),
+                         "email": s.finance_email, "agreements": s.agreements} for s in studios],
+            # PT-3: the staff who submit last week (sessions from perf_sessions, not signin.py)
+            "team": team,
         }, indent=2))  # fmt: skip
         log(f"wrote {options['out']}")

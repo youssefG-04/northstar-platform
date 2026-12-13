@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance) and 2 (scans) delivered; part 3a (dataset, harness, PT-1, PT-5) done; next, part 3b (PT-2, PT-3, PT-6) |
-| Last pushed commit | S1.13 part 3a, performance dataset, harness, PT-1 and PT-5 (`make gate` passed: backend 1,234, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). PT-1 and PT-5 met every target on this machine |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance) and 2 (scans) delivered; parts 3a (dataset, harness, PT-1, PT-5) and 3b (PT-2, PT-3, PT-6) done; next, part 3c (PT-4 fairness, the rate-limit review, the G-REL-4 comparison) |
+| Last pushed commit | S1.13 part 3b, PT-2, PT-3 and PT-6 (`make gate` passed: backend 1,234, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). Every measurable target met on this machine; PT-2's e-invoice queue drain needs a provider |
 
 ## Slice status
 
@@ -341,7 +341,18 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The first runs failed on the scripts, not the app: wrong date formats, and people sent to pages their role may not open (403, rightly). Each virtual user now opens only what their permissions show.
 - Watch item: the invoice list is not paginated (227 ms at 1,199 invoices).
 - Gate: `make gate` passed (backend 1,234 tests, 79 import contracts, audit coverage, dependency audits, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
-- Decisions 19 to 24 (S1.13.md) wait for the user's confirmation.
+- Decisions 19 to 24 (S1.13.md) were confirmed by the user on 13 Dec 2026.
+
+## S1.13 part 3b: PT-2, PT-3 and PT-6 (13 Dec 2026)
+
+- `make perf-seed` now also builds the scenarios' small agencies beside Atlas, in about 7.5 minutes: 20 billing studios with 200 agreements each, all due this month and e-invoicing on, and 300 team studios of 20 people with last week filled in.
+- `make perf-sessions` signs PT-3's 5,700 staff in within the process (the real session and organization code, no password check; staff without two-factor only), in about 3 minutes. Through the API, at allauth's limit, it would take more than three hours.
+- PT-2, the 20 studios at once: each month's run took 2.6 s at most (target 60 s); 4,000 drafts, all issued, no failed request; no gap in any invoice series, and every issued invoice has its e-invoice submission. The queue drain is not measurable without a provider.
+- PT-3, 90% of 5,700 staff submitting last week at four times the plan's rate: reads p95 109 ms, writes 102 ms, no contention, none of 10,260 requests failed.
+- PT-6, Atlas's export (150 people): 11.9 s against 15 minutes.
+- Results in docs/quality/PERFORMANCE_BASELINE.md. From PT-3 on the Mac was on battery (above 90%, Low Power Mode off).
+- Gate: `make gate` passed on battery with Low Power Mode off, as the user chose (backend 1,234 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed. The first run stopped at semgrep's self-test (PyPI timed out fetching semgrep), so the stages from there on were run on the same code; in that run, the first 35 Linux browser tests could not reach the Linux browser container (socket hang up) while the other 410 passed, and the Linux run was repeated and passed in full.
+- Decisions 25 to 31 (S1.13.md) wait for the user's confirmation.
 
 ## How to resume
 
