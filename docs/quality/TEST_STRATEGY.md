@@ -96,7 +96,7 @@ Coverage is a floor, not a goal. Rule-ID coverage and mutation score are the mea
 | PT-6 | Tenant export | 100-user tenant | < 15 min (NFR-PERF-04) |
 | PT-7 | Soak | PT-1 at 50% for 8 h | No memory growth trend; stable p95 |
 
-Each run publishes its results against the previous baseline. A regression of more than 10% on any p95 blocks the release (QUALITY_GATES G-REL-4).
+Each run publishes its results against the previous baseline. A regression of more than 10% on any p95 blocks the release (QUALITY_GATES G-REL-4). The scenarios are in `tools/perf`, and the results and how to run them in [PERFORMANCE_BASELINE](PERFORMANCE_BASELINE.md) (ADR-0054).
 
 ## 6. Regression strategy
 

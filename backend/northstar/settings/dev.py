@@ -13,7 +13,7 @@ os.environ.setdefault("NS_FIELD_KEYS", "dev1:ZGV2LW9ubHktZmllbGQta2V5LW5vdC1hLXN
 os.environ.setdefault("NS_FIELD_INDEX_KEY", "ZGV2LW9ubHktaW5kZXgta2V5LW5vdC1hLXNlY3JldCE=")  # gitleaks:allow
 from .base import *  # noqa: F403
 
-DEBUG = True
+DEBUG = os.environ.get("NS_DEBUG", "1") == "1"  # the load tests run with it off, as a cell does (S1.13 part 3)
 # The scanner reaches this machine as host.docker.internal (`make dast`, S1.13 part 2); never set otherwise.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", *(h for h in os.environ.get("NS_DEV_EXTRA_HOSTS", "").split(",") if h)]
 SESSION_COOKIE_SECURE = False  # plain http on localhost only

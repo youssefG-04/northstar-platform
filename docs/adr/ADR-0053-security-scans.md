@@ -1,6 +1,6 @@
 # ADR-0053: Security scans: infrastructure code, images and DAST
 
-- **Status:** Proposed (12 Dec 2026, with slice S1.13 part 2, under the continuous-execution mode the user set on 3 Dec 2026). Its decisions (S1.13 decisions 12 to 18) wait for the user's confirmation.
+- **Status:** Accepted (13 Dec 2026). Proposed on 12 Dec 2026 with slice S1.13 part 2; its decisions (S1.13 decisions 12 to 18) were confirmed by the user on 13 Dec 2026.
 - **Rules:** SECURITY_TEST_PLAN §2 and §4: ST-IAC-01, ST-SCA-02, ST-DAST-01; QUALITY_GATES G-REL-2.
 - **Context documents:** ADR-0042 (deployment and infrastructure), ADR-0043 (local only), ADR-0052 (pilot security controls), S0.2's deferred checks, [R1_SECURITY_ACCEPTANCE](../security/R1_SECURITY_ACCEPTANCE.md).
 

@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance) and 2 (scans) delivered; next, part 3 (performance and fairness) |
-| Last pushed commit | S1.13 part 2, security scans (`make gate` passed: backend 1,234, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped; `make image-scan` and `make dast` passed). The Linux run owed from part 1 is done |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance) and 2 (scans) delivered; part 3a (dataset, harness, PT-1, PT-5) done; next, part 3b (PT-2, PT-3, PT-6) |
+| Last pushed commit | S1.13 part 3a, performance dataset, harness, PT-1 and PT-5 (`make gate` passed: backend 1,234, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). PT-1 and PT-5 met every target on this machine |
 
 ## Slice status
 
@@ -330,7 +330,18 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - `tofu validate` by hand: network, staging, production and bootstrap valid.
 - Gate: `make ci` passed (backend 1,234 tests, 79 import contracts, audit coverage, dependency audits, `iac-scan`, 445 browser tests on macOS with 21 skipped). No screen changed.
 - The Linux browser run owed from part 1 ran first, with Low Power Mode off: 445 passed, 21 skipped, no screen changed (13.5 minutes).
-- Decisions 12 to 18 (S1.13.md) wait for the user's confirmation.
+- Decisions 12 to 18 (S1.13.md) were confirmed by the user on 13 Dec 2026.
+
+## S1.13 part 3a: performance dataset, harness, PT-1 and PT-5 (13 Dec 2026)
+
+- Decisions 12 to 18 (part 2) were confirmed by the user on 13 Dec 2026.
+- `make perf-seed` builds Atlas Agency in `northstar_perf` in about a minute: 150 staff, three years of projects, time, invoices and payments (136,948 time entries, 1,199 invoices). The structure goes through the application; the history is bulk-inserted, marked billed as invoice runs mark it.
+- The harness: k6 2.4.0 in its container (`make perf`), the API as a cell runs it (`make perf-api`), sign-in through the real API within allauth's limit with saved sessions, and `make perf-job` for background jobs (ADR-0054).
+- PT-1, 200 users for 30 minutes: reads p95 59 ms, writes 83 ms, dashboards 141 ms, no failed request of 72,919. PT-5: dashboards p95 173 ms; the nightly reconciliation 4.0 s. All targets met on this machine (docs/quality/PERFORMANCE_BASELINE.md).
+- The first runs failed on the scripts, not the app: wrong date formats, and people sent to pages their role may not open (403, rightly). Each virtual user now opens only what their permissions show.
+- Watch item: the invoice list is not paginated (227 ms at 1,199 invoices).
+- Gate: `make gate` passed (backend 1,234 tests, 79 import contracts, audit coverage, dependency audits, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
+- Decisions 19 to 24 (S1.13.md) wait for the user's confirmation.
 
 ## How to resume
 

@@ -89,6 +89,8 @@ make image-scan         # before a release: build the three images, scan them, S
 make dast               # before a release: OWASP ZAP baseline, signed in, reports to .local/dast
 ```
 
+Performance scenarios (PT-1, PT-5) run on their own dataset and server: see [PERFORMANCE_BASELINE](../quality/PERFORMANCE_BASELINE.md#how-to-run).
+
 ## Stopping
 
 - `Ctrl-C` stops `make dev`.

@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast ci
+.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf perf-job ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -144,6 +144,25 @@ ZAP_IMAGE ?= zaproxy/zap-stable:2.17.1
 dast:              ## ST-DAST-01, G-REL-2: ZAP baseline, signed in, against both apps and the API (slot 1); reports in .local/dast
 	cd frontend && NS_E2E_SLOT=1 NS_DEV_EXTRA_HOSTS=host.docker.internal NS_PREVIEW_HOSTS=host.docker.internal \
 		ZAP_IMAGE=$(ZAP_IMAGE) UV=$(UV) PNPM="$(PNPM)" $(PNPM) --filter @northstar/e2e exec playwright test -c dast.config.ts
+
+# Performance (S1.13 part 3; TEST_STRATEGY §5): its own database, cache db and ports, never the development data.
+PERF_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_perf NS_CACHE_URL=redis://127.0.0.1:6379/7
+PERF_SEED = $(CURDIR)/.local/perf-seed.json
+perf-seed:     ## PT-1/PT-5 dataset: Atlas Agency, 150 staff and three years of history, in northstar_perf (minutes)
+	mkdir -p .local
+	cd backend && $(PERF_ENV) $(UV) run python manage.py perf_seed --out $(PERF_SEED)
+K6_IMAGE ?= grafana/k6:2.4.0
+PT ?= pt1-interactive
+perf:          ## a load test against `make perf-api` (PT=pt1-interactive VUS=200 HOLD=30m); results in .local/perf
+	python3 tools/perf/signin.py --base http://127.0.0.1:8013 --seed $(PERF_SEED) --out .local/perf/sessions.json
+	docker run --rm -v $(CURDIR)/tools/perf:/perf:ro -v $(CURDIR)/.local:/local -e VUS -e HOLD $(K6_IMAGE) \
+		run --quiet /perf/$(PT).js
+JOB ?= reconcile
+perf-job:      ## time a scenario's background job on the perf database (JOB=reconcile: PT-5); results in .local/perf
+	cd backend && $(PERF_ENV) $(UV) run python manage.py perf_jobs $(JOB) --seed $(PERF_SEED) --out $(CURDIR)/.local/perf
+perf-api:      ## the API as a cell runs it (gunicorn, 3 workers x 4 threads, DEBUG off) on the perf database: 127.0.0.1:8013
+	cd backend && $(PERF_ENV) NS_DEBUG=0 NS_DEV_EXTRA_HOSTS=host.docker.internal $(UV) run gunicorn northstar.wsgi:application \
+		--bind 127.0.0.1:8013 --worker-class gthread --workers 3 --threads 4 --timeout 30 --keep-alive 75 --no-control-socket
 catalogue:         ## G-PR-6 (catalogue valid + enforced rules have tests)
 	$(UV) run --project backend python docs/quality/check_catalogue.py && $(UV) run --project backend python docs/quality/check_rule_coverage.py
 

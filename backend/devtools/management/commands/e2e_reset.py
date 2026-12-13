@@ -807,6 +807,28 @@ def finished_onboarding(*organization_ids: Any) -> None:
             )
 
 
+def recreate_database(name: str, *, bucket: bool = True) -> None:
+    """Drop, recreate and migrate a development database, and clear its Valkey db. The callers check the name."""
+    if str(settings.CACHES["default"]["LOCATION"]).rstrip("/").endswith("/0"):
+        raise CommandError("refusing to clear the development cache (db 0): set NS_CACHE_URL to another Valkey db")
+    owner = settings.DATABASES["owner"]
+    connections.close_all()
+    with psycopg.connect(
+        host=str(owner["HOST"]),
+        port=str(owner["PORT"]),
+        dbname="postgres",
+        user=str(owner["USER"]),
+        password=str(owner["PASSWORD"]),
+        autocommit=True,
+    ) as conn:
+        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    call_command("migrate", database="owner", verbosity=0)
+    if bucket:
+        call_command("dev_bucket", verbosity=0)  # receipts are uploaded in tests
+    cache.clear()  # rate-limit counters and cached permissions from earlier runs (each run has its own Valkey db)
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e or demo database (development only)."
 
@@ -817,23 +839,7 @@ class Command(BaseCommand):
         name = str(settings.DATABASES["default"]["NAME"])
         if not name.endswith(("_e2e", "_demo")):
             raise CommandError(f"refusing to reset {name!r}: set NS_DB_NAME to a database ending in _e2e or _demo")
-        if str(settings.CACHES["default"]["LOCATION"]).rstrip("/").endswith("/0"):
-            raise CommandError("refusing to clear the development cache (db 0): set NS_CACHE_URL to the e2e Valkey db")
-        owner = settings.DATABASES["owner"]
-        connections.close_all()
-        with psycopg.connect(
-            host=str(owner["HOST"]),
-            port=str(owner["PORT"]),
-            dbname="postgres",
-            user=str(owner["USER"]),
-            password=str(owner["PASSWORD"]),
-            autocommit=True,
-        ) as conn:
-            conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
-            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        call_command("migrate", database="owner", verbosity=0)
-        call_command("dev_bucket", verbosity=0)  # receipts are uploaded in tests
-        cache.clear()  # rate-limit counters and cached permissions from earlier runs (e2e uses its own Valkey db)
+        recreate_database(name)
 
         owner_identity = identity("owner@e2e.test")
         TOTP.activate(owner_identity, TOTP_SECRET)
