@@ -47,7 +47,8 @@ Provider-caused incidents (e-invoicing, connectors, AI) are tracked separately w
 | E-invoicing provider | Invoices stay "issued, pending submission" | Queued; Finance alerted; nothing marked final |
 | Connector partner | Results show "last synced …" and a staleness warning | No fabricated values |
 | Email provider | Notifications in-app only | Email queued and retried; fallback provider |
-| Valkey | Higher latency; rate limits switch to a conservative local fallback | Sessions are in PostgreSQL, so no logout storm |
+| Job queue | Nothing people do fails | A job asked for while it is down waits in the outbox and is sent when it is back; e-mail is sent at once (ADR-0057) |
+| Valkey | Higher latency; rate limits open until it is back (ADR-0052, ADR-0055) | The cache answers as an empty one: permissions are read from the database. Sessions are in PostgreSQL, so no logout storm (ADR-0057) |
 | Object storage | Uploads and downloads fail with a clear error | Other features continue |
 
 ## 3. Capacity management
@@ -102,6 +103,8 @@ Provider-caused incidents (e-invoicing, connectors, AI) are tracked separately w
 | Load and fairness test | Before R1, before each cell, then quarterly | NFR-PERF met; no tenant starves another |
 
 Every exercise produces a written report with action items, tracked to closure.
+
+Until hosting is approved (ADR-0043), the PITR drill is `make restore-drill` on the Mac: a backup restored beside the original and reconciled with it (ADR-0056). It shows the recovery time and the reconciliation, not the 15-minute recovery point, which needs the cells' point-in-time recovery. Reports: [RESTORE_DRILLS](../quality/RESTORE_DRILLS.md).
 
 ## 7. Operations
 

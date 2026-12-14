@@ -10,11 +10,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from django.conf import settings
-from django.db import transaction
 
 from contexts.iam.policy import Actor
 from kernel import audit, clock, entitlements, outbox
 from kernel.ids import uuid7
+from kernel.jobs import send_after_commit
 from kernel.problems import Problem
 
 from . import storage
@@ -91,8 +91,7 @@ def complete(actor: Actor, file_id: uuid.UUID) -> File:
     file.status = File.Status.SCANNING
     file.save(update_fields=["size_bytes", "status"])
     audit.record("file.uploaded", "file", file.id, {"size": file.size_bytes}, actor_id=actor.identity_id)
-    organization_id = str(actor.organization_id)
-    transaction.on_commit(lambda: scan_file.delay(str(file.id), organization_id=organization_id))
+    send_after_commit(scan_file, str(file.id), organization_id=actor.organization_id)
     return file
 
 

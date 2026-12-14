@@ -23,6 +23,7 @@ from django.db import transaction
 from contexts.files import services as files
 from contexts.iam.policy import Actor
 from kernel import audit, clock
+from kernel.jobs import send_after_commit
 from kernel.problems import Problem
 from kernel.tenancy import require_organization_id
 
@@ -53,8 +54,7 @@ def request(actor: Actor) -> Export:
     export = Export(requested_by_id=actor.membership_id, requested_at=clock.now())
     export.save(force_insert=True)
     audit.record("organization.export.requested", "export", export.id, {}, actor_id=actor.identity_id)
-    organization_id = str(actor.organization_id)
-    transaction.on_commit(lambda: build_export.delay(str(export.id), organization_id=organization_id))
+    send_after_commit(build_export, str(export.id), organization_id=actor.organization_id)
     return export
 
 

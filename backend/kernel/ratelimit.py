@@ -28,6 +28,7 @@ from django.core.cache import cache
 from django.http import HttpRequest, HttpResponseBase
 from django.utils.module_loading import import_string
 
+from .cache import outage
 from .problems import Problem, problem_response
 
 log = logging.getLogger(__name__)
@@ -50,7 +51,7 @@ def over(keys: Iterable[tuple[str, uuid.UUID]], now: float | None = None) -> int
             if cache.incr(name) > limits[scope]:
                 blocked = True
     except Exception:
-        log.warning("rate limiter unavailable", exc_info=True)
+        outage(log, "rate limiter unavailable")
         return None
     return int(WINDOW - moment % WINDOW) + 1 if blocked else None
 
@@ -122,7 +123,7 @@ def take(organization_id: uuid.UUID, limit: int, now: float | None = None, waite
             args=[token, limit, moment, IN_FLIGHT_STALE, waiter, _waiting_stale()],
         )
     except redis.RedisError:
-        log.warning("in-flight limiter unavailable", exc_info=True)
+        outage(log, "in-flight limiter unavailable")
         return ""
     return token if taken else None
 
@@ -150,7 +151,7 @@ def enter(organization_id: uuid.UUID, limit: int, waiting: int, wait_seconds: fl
         log.warning("in-flight limit: %s refused, no place within the wait", organization_id)
         return None
     except redis.RedisError:
-        log.warning("in-flight limiter unavailable", exc_info=True)
+        outage(log, "in-flight limiter unavailable")
         return ""
     finally:
         with suppress(redis.RedisError):
@@ -163,7 +164,7 @@ def leave(organization_id: uuid.UUID, token: str) -> None:
     try:
         _valkey().zrem(in_flight_key(organization_id), token)
     except redis.RedisError:
-        log.warning("in-flight request not removed; it stops counting on its own", exc_info=True)
+        outage(log, "in-flight request not removed; it stops counting on its own")
 
 
 def _refused(request: HttpRequest, wait: int) -> HttpResponseBase:

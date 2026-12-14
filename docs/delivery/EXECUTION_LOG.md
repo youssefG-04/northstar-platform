@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance), 2 (scans) and 3 (performance: 3a, 3b, 3c) delivered; next, part 4 (the restore drill and the runbooks) |
-| Last pushed commit | S1.13 part 3c, PT-4 fairness, the fairness limits and the G-REL-4 check (`make gate` passed: backend 1,242, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). PT-4's fairness target met; decisions 32 to 39 wait for confirmation |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance), 2 (scans), 3 (performance: 3a, 3b, 3c) and 4 (the restore drill and the runbooks) delivered; next, part 5 (the pilot dry run, the accessibility and localization review, the screenshot threshold, release notes) |
+| Last pushed commit | S1.13 part 4, the restore drill, the game day and the runbooks (`make gate` passed: backend 1,251, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). G-REL-5 drill passed (recovery 12.8 s); decisions 40 to 49 confirmed |
 
 ## Slice status
 
@@ -363,7 +363,17 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - `tools/perf/check.py` checks G-REL-4 after every `make perf`. PT-1 on 14 Dec was slower in the tail than on 13 Dec with or without the limits (memory swapped out; medians unchanged), so the 13 Dec run stays its baseline.
 - A Mac worker could not build exports or send e-mail (its pool's processes start fresh); every task is now imported while Django starts.
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,242 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
-- Decisions 32 to 39 (S1.13.md) wait for the user's confirmation.
+- Decisions 32 to 39 (S1.13.md) were confirmed by the user on 14 Dec 2026.
+
+## S1.13 part 4: the restore drill, the game day and the runbooks (14 Dec 2026)
+
+- `make restore-drill` (ADR-0056) backs up `northstar_perf` and its files, restores beside it, and reconciles every table's rows, the schema, row-level security, policies and grants; then checks isolation as the app role and the files' checksums. Passed: 1.14 million rows, 130 tables, 119 policies, 83 files; recovery 12.8 s against RTO 4 h. RPO ≤ 15 min waits for the cloud drill.
+- `make game-day` stopped each local service in turn. With Valkey down every request failed with 500, sign-in included; with the queue down, an export or an upload would have failed after saving. ADR-0057: the cache now misses when Valkey is down (its limits open), a job a change asks for waits in the outbox when the queue is down, and e-mail is sent at once. Run again: every probe answered with any one service down, except a download with file storage down, as planned.
+- The local queue (ElasticMQ) loses its queues when it restarts, and kombu's SQS transport then fails in the worker: not patched; RUNBOOKS restarts the worker.
+- `make backup` and `make files-restore`; [RUNBOOKS](../operations/RUNBOOKS.md) for this Mac.
+- The first gate found that the drill's own test committed the damage it makes (psycopg commits when a connection's `with` block ends), which broke later tests on the same test database; it now rolls back, and a test checks the database is left as it was.
+- Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,251 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
+- Decisions 40 to 49 (S1.13.md) were confirmed by the user on 14 Dec 2026.
 
 ## How to resume
 

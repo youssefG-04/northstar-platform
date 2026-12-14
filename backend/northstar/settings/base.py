@@ -120,10 +120,11 @@ CSRF_COOKIE_SAMESITE = "Lax"
 # Cache, rate limits and short-lived state on Valkey (ADR-0008). Keys are prefixed; nothing here is a system of record.
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "BACKEND": "kernel.cache.TolerantRedisCache",  # never takes a request down when Valkey is (ADR-0056)
         "LOCATION": env("NS_CACHE_URL", "redis://127.0.0.1:6379/0"),
         "KEY_PREFIX": "ns",
         "TIMEOUT": 300,
+        "OPTIONS": {"socket_timeout": 0.5, "socket_connect_timeout": 0.5},
     }
 }
 

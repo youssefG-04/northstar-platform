@@ -192,6 +192,7 @@ CACHE_USERS = {
     "contexts/ai/application/answering.py": "the questions being answered, keyed by the organization in context",
     "contexts/analytics/application/refresh.py": "the pending-rebuild flag, keyed by the organization in context",
     "contexts/iam/policy.py": "the actor, keyed by organization, membership and permission version",
+    "kernel/cache.py": "the cache backend itself, which keeps no key of its own",
     "kernel/ratelimit.py": "request counts by membership or organization id; requests in flight by organization id",
 }
 

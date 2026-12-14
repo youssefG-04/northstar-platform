@@ -54,7 +54,7 @@ def _cache_url() -> str:
 
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "BACKEND": "kernel.cache.TolerantRedisCache",  # as in a cell
         "LOCATION": _cache_url(),  # flushed between tests
         "KEY_PREFIX": "ns-test",
     }

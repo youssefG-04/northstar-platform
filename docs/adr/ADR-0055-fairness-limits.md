@@ -1,6 +1,6 @@
 # ADR-0055: Fairness limits between organizations
 
-- **Status:** Proposed (14 Dec 2026, with slice S1.13 part 3c, under the continuous-execution mode the user set on 3 Dec 2026). Its decisions are S1.13 decisions 32 to 36. The user chose how a request over its organization's limit is handled (point 2: it waits a moment) on 14 Dec 2026; the rest wait for the user's confirmation.
+- **Status:** Accepted (14 Dec 2026). Proposed the same day with slice S1.13 part 3c; its decisions (S1.13 decisions 32 to 36) were confirmed by the user on 14 Dec 2026, who also chose how a request over its organization's limit is handled (point 2: it waits a moment).
 - **Rules:** SECURITY_TEST_PLAN ST-DOS-01 and ST-DOS-02 (TM-21); TEST_STRATEGY §5, PT-4; MULTI_TENANCY_DESIGN §5 (noisy neighbours); SECURITY_CONTROLS_MATRIX SC-09.
 - **Context documents:** ADR-0052 (the rate limits, point 3), ADR-0045 (the AI assistant), ADR-0048 (the organization's export), ADR-0054 (performance testing), [PERFORMANCE_BASELINE](../quality/PERFORMANCE_BASELINE.md).
 

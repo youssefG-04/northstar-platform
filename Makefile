@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf-worker perf perf-check perf-job perf-sessions ci
+.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore backup files-restore restore-drill game-day quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf-worker perf perf-check perf-job perf-sessions ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -63,6 +63,18 @@ db-backup:     ## copy a local database to .local/backups (DB=northstar by defau
 db-restore:    ## put a backup back into a local database: make db-restore FILE=.local/backups/<file>.dump [DB=northstar]
 	@test -n "$(FILE)" || (echo "FILE=.local/backups/<file>.dump is required" && exit 1)
 	docker compose -f infra/docker-compose.yml exec -T postgres pg_restore -U postgres --clean --if-exists --no-owner --role=ns_owner -d $(DB) < $(FILE)
+backup:        ## the database and the files it needs, to .local/backups/<db>-<time> (DB=northstar by default)
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py backup --database $(DB) --out $(CURDIR)/.local/backups
+files-restore: ## upload the files of a backup that the store is missing: make files-restore FROM=.local/backups/<db>-<time>
+	@test -n "$(FROM)" || (echo "FROM=.local/backups/<db>-<time> is required" && exit 1)
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py backup --put-back-files $(abspath $(FROM))
+game-day:      ## stop each local service in turn while two people work against `make perf-api`; what they see, in .local/drills
+	python3 tools/perf/signin.py --base http://127.0.0.1:8013 --seed $(PERF_SEED) --out .local/perf/sessions.json
+	python3 tools/ops/gameday.py
+DRILL_DB ?= northstar_perf
+restore-drill: ## G-REL-5: back up DRILL_DB and its files, restore beside the original, reconcile and time it; report in .local/drills (KEEP=1 keeps the copy)
+	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=$(DRILL_DB) $(UV) run python manage.py restore_drill \
+		--database $(DRILL_DB) --out $(CURDIR)/.local/drills $(if $(KEEP),--keep)
 
 backend-install:
 	cd backend && $(UV) sync --frozen

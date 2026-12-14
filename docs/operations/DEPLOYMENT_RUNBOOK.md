@@ -203,7 +203,7 @@ The targets are RPO ≤ 15 minutes and RTO ≤ 4 hours (RELIABILITY_AND_DR_PLAN)
 
 Tenant exports in the `backups` bucket are under Object Lock for 28 days. Deleting them early needs governance-bypass rights, which nobody holds day to day, and two people (RELIABILITY_AND_DR_PLAN).
 
-**Restore drill:** run steps 3 and 4 on staging every quarter, without the switch, and delete the copy afterwards. The roadmap's exit criterion for S0.2 is a first drill that meets RPO and RTO.
+**Restore drill:** run steps 3 and 4 on staging every quarter, without the switch, and delete the copy afterwards. The local drill's checks (`devtools/drill.py`: rows, schema, row-level security, grants, isolation as the app role) compare any two databases and can be pointed at the original and the restored instance. The roadmap's exit criterion for S0.2 is a first drill that meets RPO and RTO.
 
 ## 9. Rotating secrets
 

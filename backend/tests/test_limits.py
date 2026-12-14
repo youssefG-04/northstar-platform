@@ -18,7 +18,7 @@ from kernel import ratelimit
 from kernel.jobs import tenant_task
 from kernel.middleware import TenantTransactionMiddleware
 from kernel.tenancy import tenant_job
-from tests.support import World, add_member, problem_code, sign_in
+from tests.support import PASSWORD, World, add_member, problem_code, sign_in
 
 pytestmark = pytest.mark.django_db
 
@@ -138,6 +138,19 @@ def test_ST_DOS_02_the_in_flight_limit_never_takes_the_service_down(
 
     monkeypatch.setattr("kernel.ratelimit._valkey", Down)
     assert [person.get("/api/v1/me").status_code for _ in range(3)] == [200, 200, 200]
+
+
+def test_people_keep_working_while_valkey_is_down(settings: Any, worlds: tuple[World, World]) -> None:
+    """The S1.13 part 4 game day: with Valkey stopped every request failed (ADR-0056)."""
+    person = _person(worlds[0].organization_id)
+    assert person.get("/api/v1/me").status_code == 200  # permissions cached
+    settings.CACHES = {"default": {**settings.CACHES["default"], "LOCATION": "redis://127.0.0.1:1/0"}}  # nobody there
+    for path in ("/api/v1/me", "/api/v1/home", "/api/v1/notifications?limit=20"):
+        assert person.get(path).status_code == 200, path
+    confirmed = person.post(
+        "/_allauth/browser/v1/auth/reauthenticate", json.dumps({"password": PASSWORD}), content_type="application/json"
+    )
+    assert confirmed.status_code == 200  # allauth's limits are kept in the cache too
 
 
 def test_ST_DOS_01_a_slow_statement_is_cancelled_in_a_request(settings: Any) -> None:

@@ -72,11 +72,17 @@ Sign in at http://localhost:5173 as `owner@e2e.test`. The password is in `.local
 ## Backups
 
 ```bash
-make db-backup                                    # copies the database to .local/backups/
+make backup                                       # the database and its files, to .local/backups/<db>-<time>/
+make db-backup                                    # the database alone, to .local/backups/
 make db-restore FILE=.local/backups/<file>.dump   # puts a backup back (replaces what is there)
+make files-restore FROM=.local/backups/<db>-<time> # uploads the backup's files the store is missing
 ```
 
 Add `DB=northstar_demo` to back up or restore the demo database instead.
+
+`make restore-drill` (G-REL-5) backs up the perf database and the files it needs, restores the copy beside it as `northstar_perf_restore`, checks that nothing was lost and times it; `DRILL_DB=<name>` drills another database. Record each drill in [RESTORE_DRILLS](../quality/RESTORE_DRILLS.md).
+
+`make game-day` stops each local service in turn while two people work against `make perf-api` and records what they see. What to do when something is down or damaged: [RUNBOOKS](RUNBOOKS.md).
 
 ## Checks
 
