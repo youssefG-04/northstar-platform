@@ -84,6 +84,8 @@ Add `DB=northstar_demo` to back up or restore the demo database instead.
 
 `make game-day` stops each local service in turn while two people work against `make perf-api` and records what they see. What to do when something is down or damaged: [RUNBOOKS](RUNBOOKS.md).
 
+`make pilot-rehearsal` moves a legacy company (`PILOT_SLUG`, from `LEGACY=~/HR-PLatform`, never changed) into a fresh `northstar_pilot` database and signs one person of each role in; the report, without personal details, is in `.local/pilot` ([MIGRATION_STRATEGY §7](../migration/MIGRATION_STRATEGY.md)).
+
 ## Checks
 
 ```bash

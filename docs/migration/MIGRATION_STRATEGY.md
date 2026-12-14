@@ -106,6 +106,7 @@ The full reports are in [reports/](reports/).
 ## 7. Cutover plan (per agency)
 
 1. **Dry run (T-14 days):** copy, profile, transform, validate. The review queue goes to the agency.
+   `make pilot-rehearsal` rehearses steps 1, 3 (the copy), 4 and 5 on this Mac, timed, from a legacy company's database to one person of each role signed in; the first record is [reports/pilot-rehearsal-2026-12-14.md](reports/pilot-rehearsal-2026-12-14.md).
 2. **Review sign-off:**
    - The Owner confirms the role mappings, agreement types and billing schedules.
    - Finance confirms the tax treatment of legacy invoices, unallocated receipts and the legal-entity tax data.

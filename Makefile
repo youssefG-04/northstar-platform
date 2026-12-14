@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore backup files-restore restore-drill game-day quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf-worker perf perf-check perf-job perf-sessions ci
+.PHONY: pilot-rehearsal up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore backup files-restore restore-drill game-day quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf-worker perf perf-check perf-job perf-sessions ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -72,6 +72,13 @@ game-day:      ## stop each local service in turn while two people work against 
 	python3 tools/perf/signin.py --base http://127.0.0.1:8013 --seed $(PERF_SEED) --out .local/perf/sessions.json
 	python3 tools/ops/gameday.py
 DRILL_DB ?= northstar_perf
+LEGACY ?= $(HOME)/HR-PLatform
+PILOT_SLUG ?= northstar-demo-company
+PILOT_SEATS ?= 50
+PILOT_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_pilot NS_CACHE_URL=redis://127.0.0.1:6379/5
+pilot-rehearsal: ## S1.13 part 5: a legacy company (PILOT_SLUG, its database in LEGACY/data) to people signed in, timed; report in .local/pilot (KEEP=1 keeps the database)
+	cd backend && $(PILOT_ENV) $(UV) run python manage.py pilot_rehearsal --legacy-db $(LEGACY)/data/$(PILOT_SLUG).sqlite3 \
+		--legacy-data $(LEGACY)/data --slug $(PILOT_SLUG) $(if $(PILOT_SEATS),--seats $(PILOT_SEATS)) --out $(CURDIR)/.local/pilot $(if $(KEEP),--keep)
 restore-drill: ## G-REL-5: back up DRILL_DB and its files, restore beside the original, reconcile and time it; report in .local/drills (KEEP=1 keeps the copy)
 	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=$(DRILL_DB) $(UV) run python manage.py restore_drill \
 		--database $(DRILL_DB) --out $(CURDIR)/.local/drills $(if $(KEEP),--keep)

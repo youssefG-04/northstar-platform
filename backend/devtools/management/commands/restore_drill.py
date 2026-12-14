@@ -26,7 +26,7 @@ from devtools import drill
 
 
 def _connect(database: str, *, app: bool = False, autocommit: bool = False) -> psycopg.Connection[Any]:
-    """Straight to PostgreSQL (not through PgBouncer, which knows only the usual databases)."""
+    """Straight to PostgreSQL, as the owner (or the app role): PgBouncer signs in as the app role only."""
     owner = settings.DATABASES["owner"]
     who = settings.DATABASES["default"] if app else owner
     return psycopg.connect(

@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance), 2 (scans), 3 (performance: 3a, 3b, 3c) and 4 (the restore drill and the runbooks) delivered; next, part 5 (the pilot dry run, the accessibility and localization review, the screenshot threshold, release notes) |
-| Last pushed commit | S1.13 part 4, the restore drill, the game day and the runbooks (`make gate` passed: backend 1,251, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). G-REL-5 drill passed (recovery 12.8 s); decisions 40 to 49 confirmed |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4 and 5a (the pilot rehearsal) delivered; next, part 5b (the accessibility and localization review, the screenshot threshold), then 5c (release notes, the acceptance pack) |
+| Last pushed commit | S1.13 part 5a, the pilot rehearsal (`make gate` passed: backend 1,254, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). The legacy demo company moved and signed in in 25.5 s; decisions 50 to 54 confirmed |
 
 ## Slice status
 
@@ -374,6 +374,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The first gate found that the drill's own test committed the damage it makes (psycopg commits when a connection's `with` block ends), which broke later tests on the same test database; it now rolls back, and a test checks the database is left as it was.
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,251 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
 - Decisions 40 to 49 (S1.13.md) were confirmed by the user on 14 Dec 2026.
+
+## S1.13 part 5a: the pilot rehearsal (14 Dec 2026)
+
+- `make pilot-rehearsal` runs MIGRATION_STRATEGY §7 on this Mac, from a legacy company's database to one person of each role signed in: the copy, the toolkit's profile, transform and validation, a fresh database, the import with its reconciliation, and every role's first sign-in through the real flows (forgot password, address confirmation, two-factor enrolment). E-mail stays in memory and the breached-password check is answered offline.
+- The legacy demo company (50 people): passed in 25.5 s; 25 of 25 checks, 17 of 17 reconciliation items, 11 roles signed in and opened their pages with the imported records. Record: docs/migration/reports/pilot-rehearsal-2026-12-14.md.
+- Found: a read-only SQLite connection updates the original's `-shm` file (its time; the data and the database's hash were unchanged). The rehearsal and the toolkit now copy the files byte for byte and open only the copy. The plan's seats must be set before a final run.
+- Part 5 is now three steps: 5a the rehearsal, 5b the accessibility and localization review with the screenshot threshold, 5c the release notes and the acceptance pack.
+- Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,254 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
+- Decisions 50 to 54 (S1.13.md) were confirmed by the user on 14 Dec 2026.
 
 ## How to resume
 

@@ -3,9 +3,12 @@
 These are stdlib-only Python 3.11+ scripts. They **never import or execute legacy application code** and open sources **read-only**. Always run them on a copy.
 
 ```bash
-# 0. Copy the source safely (online backup from a read-only connection) and record the original's hash
-shasum -a 256 data/hr.sqlite3 > originals.sha256
-python3 -c "import sqlite3; s=sqlite3.connect('file:data/hr.sqlite3?mode=ro',uri=True); d=sqlite3.connect('copy.sqlite3'); s.backup(d)"
+# 0. With the legacy app stopped: record the original's hashes, copy its files byte for byte, and let SQLite open only
+#    the copy (even a read-only connection updates the original's -shm file). `make pilot-rehearsal` does the same.
+shasum -a 256 data/hr.sqlite3 data/hr.sqlite3-wal > originals.sha256
+mkdir raw && cp data/hr.sqlite3 raw/legacy.sqlite3 && { [ ! -f data/hr.sqlite3-wal ] || cp data/hr.sqlite3-wal raw/legacy.sqlite3-wal; }
+python3 -c "import sqlite3; s=sqlite3.connect('raw/legacy.sqlite3'); d=sqlite3.connect('copy.sqlite3'); s.backup(d)"
+rm -r raw && shasum -a 256 -c originals.sha256
 
 # 1. Profile
 python3 profile_legacy.py copy.sqlite3 <legacy data dir> profile.json
