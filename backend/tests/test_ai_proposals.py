@@ -8,6 +8,7 @@ with their own rights, on the record as it was. The model is scripted: no test n
 import json
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any
 
@@ -60,7 +61,7 @@ def give_second_task(world: World, **changes: Any) -> Any:
     return call("change_task", **arguments)
 
 
-def test_a_write_tool_prepares_a_proposal_and_changes_nothing(world: World, scripted: Any) -> None:
+def test_SOD_6_a_write_tool_prepares_a_proposal_and_changes_nothing(world: World, scripted: Any) -> None:
     turn_on(world)
     scripted.queue.extend([
         give_second_task(world, assignee_id=str(world.member_membership_id), priority="high"),
@@ -100,7 +101,7 @@ def test_a_write_tool_prepares_a_proposal_and_changes_nothing(world: World, scri
     assert shown["turns"][0]["proposals"][0]["status"] == "done"
 
 
-def test_only_the_person_who_asked_confirms_it_within_a_day(world: World, scripted: Any) -> None:
+def test_SOD_6_only_the_person_who_asked_confirms_it_within_a_day(world: World, scripted: Any) -> None:
     turn_on(world)
     scripted.queue.extend([give_second_task(world, priority="urgent"), reply()])
     proposal = ask(world)["proposals"][0]
@@ -133,6 +134,23 @@ def test_a_record_changed_since_is_not_overwritten(world: World, scripted: Any) 
     assert (failed.json()["status"], failed.json()["error"]) == ("failed", "changed")
     with tenant_context(world.organization_id):
         assert Task.objects.get(id=world.second_task_id).priority == "low"
+
+
+def test_SOD_6_a_confirmation_is_checked_against_the_policy_as_it_is_then(
+    world: World, scripted: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    turn_on(world)
+    scripted.queue.extend([give_second_task(world, priority="urgent"), reply()])
+    proposal = ask(world)["proposals"][0]
+    # since it was prepared, the policy no longer lets its person make this change
+    restricted = replace(tools.REGISTRY["change_task"], permissions=("delivery.tasks:nobody",))
+    monkeypatch.setitem(tools.REGISTRY, "change_task", restricted)
+    response = send(owner(world), "POST", f"{PROPOSALS}/{proposal['id']}/confirm")
+    assert response.status_code == 200, response.content
+    assert (response.json()["status"], response.json()["error"]) == ("failed", "forbidden")
+    with tenant_context(world.organization_id):
+        assert Task.objects.get(id=world.second_task_id).priority == "medium"
+        assert not AuditEvent.objects.filter(action="delivery.task.updated").exists()
 
 
 def test_the_kill_switch_stops_confirmations(world: World, scripted: Any, settings: Any) -> None:

@@ -76,3 +76,12 @@ enforced:
   - L-15
   - L-16
   - N-17
+  # S1.11 AI and automations (backend/tests/test_ai.py, test_ai_proposals.py); named and enforced in S1.13 part 5c.
+  - SOD-6
+  - E-8
+  - N-15
+  # S1.12 Export, support access, legacy import (test_export.py, test_support_access.py, test_legacy_import.py);
+  # their tests carried the IDs since S1.12, enforced from S1.13 part 5c.
+  - N-20
+  - SOD-7
+  - N-24

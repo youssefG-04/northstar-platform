@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4, 5a and 5b delivered; next, part 5c (release notes EN/AR and the R1 acceptance pack, G-REL-6), then 5d (the remaining R1 journeys run in Arabic, G-REL-1) |
-| Last pushed commit | S1.13 part 5b, the accessibility and localization review (`make gate` passed: backend 1,380, 79 import contracts, audit coverage, `iac-scan`, e2e 846 on macOS and on Linux with 210 skipped). 205 out-of-date screenshots taken again at the 0.2% threshold |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4 and 5a to 5c delivered; next, part 5d (the remaining R1 journeys run in Arabic from start to finish, and a J8 journey; G-REL-1), in two steps: 5d-1 J2 to J5, 5d-2 J7 to J15 |
+| Last pushed commit | S1.13 part 5c, the release notes and the R1 acceptance pack (`make gate` passed: backend 1,399, 79 import contracts, rule coverage 65 of 65, audit coverage, `iac-scan`, e2e 846 on macOS and on Linux with 210 skipped) |
 
 ## Slice status
 
@@ -52,7 +52,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, `0038ba5` | [S1.12](slices/S1.12.md) |
-| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; decisions 1 to 61 confirmed by the user (12 to 14 Dec 2026); next 5c (release notes, acceptance pack) and 5d (the journeys in Arabic) | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, part 5b (this commit) | [S1.13](slices/S1.13.md) |
+| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; decisions 1 to 67 confirmed by the user (12 to 14 Dec 2026); 5c (release notes, acceptance pack) pushed; next 5d (the journeys in Arabic) | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, `04ad87c`, part 5c (this commit) | [S1.13](slices/S1.13.md) |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
 ## S1.6a result
@@ -393,6 +393,15 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Record: docs/quality/ACCESSIBILITY_AND_LOCALIZATION_REVIEW.md. The screen-reader pass, the native Arabic review and the screenshots' approval are a person's.
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,380 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 846 browser tests on macOS and on Linux, 210 skipped).
 - Decisions 55 to 61 (S1.13.md) were confirmed by the user on 14 Dec 2026.
+
+## S1.13 part 5c: the release notes and the acceptance pack (14 Dec 2026)
+
+- docs/release/R1_RELEASE_NOTES.en.md and .ar.md, for the pilot agencies' owners and administrators: what R1 does, what it does not yet, known limitations, and the release conditions.
+- docs/release/R1_ACCEPTANCE.md: every R1 criterion of ACCEPTANCE_CRITERIA §2 and §3 and every G-REL gate with its state and evidence; "met" only when a gate test proves it. What is open before the pilots, and the product owner's sign-off (DoD-11).
+- Found by the pack: six R1 rules were not enforced by name (DoD-4). SOD-6, E-8 and N-15 now have named tests (two new: a confirmation checked against the policy as it is then; an evaluation action asked for by a model is refused and logged); N-20, SOD-7 and N-24 are listed. All 65 rules of R0 and R1 are enforced.
+- Also found: the journeys that change data run in English only (G-REL-1 partial), J8 has no browser journey, and security acceptance is partial (AI-01, AI-04 need a model run; AI-07 a legal review). The notes and the pack say so; part 5d runs the journeys in Arabic and adds J8.
+- Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,399 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 846 browser tests on macOS and on Linux, 210 skipped). No screen changed.
+- Decisions 62 to 67 (S1.13.md) were confirmed by the user on 14 Dec 2026.
 
 ## How to resume
 

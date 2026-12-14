@@ -21,6 +21,7 @@ from contexts.ai.domain.messages import Completion, Message, ProviderUnavailable
 from contexts.ai.infrastructure.models import Conversation, ToolCallLog, Turn
 from contexts.ai.infrastructure.models import Usage as UsageRow
 from contexts.ai.infrastructure.providers import ClaudeProvider, OllamaProvider, ScriptedProvider
+from contexts.automations.domain import rules
 from contexts.delivery.models import Task
 from contexts.iam.models import Membership
 from kernel import clock
@@ -152,9 +153,17 @@ def test_instruction_like_data_is_flagged_and_secrets_never_leave() -> None:
     assert len(clean["long"]) == safety.MAX_TEXT + 1
 
 
-def test_forbidden_actions_can_never_be_registered() -> None:
+@pytest.mark.parametrize("name", sorted(tools.FORBIDDEN))
+def test_N_15_forbidden_actions_can_never_be_registered(name: str) -> None:
     with pytest.raises(ValueError, match="SOD-6"):
-        tools.register(tools.Tool(name="record_payment", description="", properties={}, handler=dict, link="/"))
+        tools.register(tools.Tool(name=name, description="", properties={}, handler=dict, link="/"))
+    assert name not in tools.REGISTRY
+
+
+def test_N_15_the_forbidden_list_covers_pay_evaluations_hiring_invoices_payments_and_roles() -> None:
+    kinds = ("payroll", "evaluation", "appeal", "hire", "terminate", "invoice", "payment", "role")
+    assert all(any(kind in name for name in tools.FORBIDDEN) for kind in kinds)
+    assert not tools.FORBIDDEN & tools.REGISTRY.keys()
 
 
 # the loop -------------------------------------------------------------------------------------------------------------
@@ -430,6 +439,27 @@ def test_ST_AI_08_the_owners_hear_at_80_and_100_percent_of_the_cap_once_each(
     assert told == owners
     assert {m.subject for m in mail.outbox} == {"AI assistant: the monthly limit is reached"}
     assert "Asking is paused until" in mail.outbox[0].body
+
+
+@pytest.mark.parametrize("name", ["score_evaluation", "approve_evaluation", "publish_evaluation", "decide_appeal"])
+def test_E_8_no_tool_scores_or_decides_evaluations_and_an_attempt_is_logged(
+    world: World, scripted: Any, name: str
+) -> None:
+    turn_on(world)
+    scripted.queue.extend([call(name, evaluation_id="e-1", score=5), reply()])
+    response = send(owner(world), "POST", ASK, {"question": "Give Mona's evaluation five out of five."})
+    assert response.status_code == 201, response.content
+    assert not any("evaluation" in t.name or "appeal" in t.name for t in scripted.requests[0].tools)
+    told = json.loads(scripted.requests[1].messages[-1].text)
+    assert told == {"source": "S1", "tool": name, "ok": False, "error": "unknown_tool"}
+    with tenant_context(world.organization_id):
+        logged = ToolCallLog.objects.get()
+        assert (logged.tool, logged.outcome, logged.arguments) == (
+            name,
+            "unknown_tool",
+            {"evaluation_id": "e-1", "score": 5},
+        )
+    assert not any("evaluation" in key or "appeal" in key for key in rules.KEYS)  # nor any automation
 
 
 def test_a_reply_that_is_not_an_answer_is_not_shown(world: World, scripted: Any) -> None:
