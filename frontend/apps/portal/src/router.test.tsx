@@ -33,7 +33,7 @@ const HOME = {
   waiting: [],
 };
 
-function renderAt(path: string) {
+function renderAt(path: string, locale: 'en' | 'ar' = 'en') {
   const router = createRouter({
     routeTree: appRouter.routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -41,7 +41,7 @@ function renderAt(path: string) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <PreferencesProvider>
-        <PortalI18n locale="en">
+        <PortalI18n locale={locale}>
           <AuthProvider>
             <RouterProvider router={router} />
           </AuthProvider>
@@ -88,6 +88,43 @@ describe('portal guards', () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { name: 'Nothing waiting for you' })).toBeTruthy();
     expect(screen.getByText("You're all caught up.")).toBeTruthy();
+  });
+
+  it('writes what a change order includes in the reader’s digits', async () => {
+    const approval = {
+      item: {
+        kind: 'change_order',
+        id: 'c',
+        version: 3,
+        title: 'أربعة منشورات إضافية',
+        number: 'LO-CO-2026-0001',
+        status: 'open',
+        due_on: null,
+        currency: 'EGP',
+        total_minor: 1_400_000,
+        at: '2026-11-20T10:00:00Z',
+      },
+      message: '',
+      from_name: 'لوتس للإبداع',
+      decided_by_name: '',
+      project_name: '',
+      link: '',
+      file_name: '',
+      file_type: '',
+      comments: [],
+      lines: [{ description: 'تصميم منشورات التواصل', quantity: '4', total_minor: 1_400_000 }],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: Request) => {
+        if (input.url.endsWith('/api/v1/me')) return respond(200, me('client'));
+        if (input.url.endsWith('/api/v1/portal/approvals/change_order/c')) return respond(200, approval);
+        return respond(404, { status: 404 });
+      }),
+    );
+    renderAt('/approvals/change_order/c', 'ar');
+    expect(await screen.findByRole('heading', { name: 'أربعة منشورات إضافية' })).toBeTruthy();
+    expect(screen.getByText('× ٤')).toBeTruthy();
   });
 
   it('never redirects off the site after sign-in', async () => {

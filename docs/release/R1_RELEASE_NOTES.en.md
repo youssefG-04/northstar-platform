@@ -73,7 +73,7 @@ R1 is released to pilot agencies on these conditions, which the release sign-off
 
 | Condition | State |
 | --- | --- |
-| G-REL-1 Every journey, English and Arabic | In part: every journey passes in English on the local stack (no staging until hosting is approved); in Arabic every screen is checked, and signing in and leave run from start to finish. The other journeys run in Arabic before the pilots |
+| G-REL-1 Every journey, English and Arabic | Passed on the local stack: every journey runs from start to finish in English and in Arabic, and every screen is checked in both (no staging until hosting is approved) |
 | G-REL-2 Security scan (authenticated) | Passed on the local stack: no high or medium finding |
 | G-REL-3 Security acceptance | Passed on the local stack, except the assistant's tests with a model (waiting for a model run) and the legal review of the assistant, accepted with this release (R1_SECURITY_ACCEPTANCE) |
 | G-REL-4 Performance | Passed on the local stack against its baseline; a run at production size waits for hosting |

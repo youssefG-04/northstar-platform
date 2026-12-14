@@ -220,6 +220,22 @@ def test_the_client_accepts_a_proposal_of_the_version_it_read(world: World) -> N
     assert pdf.status_code == 200
 
 
+def test_a_proposal_reads_in_the_language_of_the_portal_whatever_it_was_written_in(world: World) -> None:
+    """S1.13 part 5d: an Arabic reader sees the agency's Arabic name and the lines' Arabic descriptions, as in the PDF
+    the page links to; each falls back to the other language when it is blank."""
+    from contexts.commercial.models import Proposal
+    from contexts.finance.models import LegalEntity
+
+    with tenant_context(world.organization_id):
+        proposal = Proposal.objects.get(id=world.sent_proposal_id)
+        assert proposal.language == "en"
+        LegalEntity.objects.filter(id=proposal.legal_entity_id).update(name_ar="وكالة النيل")
+    client, _ = client_user(world)
+    path = f"/api/v1/portal/approvals/proposal/{world.sent_proposal_id}"
+    assert client.get(path, HTTP_ACCEPT_LANGUAGE="ar").json()["from_name"] == "وكالة النيل"
+    assert client.get(path, HTTP_ACCEPT_LANGUAGE="en").json()["from_name"].startswith("Nile Agency")
+
+
 # people and messages ------------------------------------------------------------------------------------------------
 
 

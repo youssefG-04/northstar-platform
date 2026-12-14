@@ -13,11 +13,14 @@
  * S1.12 part 3: support access. Lotus Agency's owner approves the request Northstar support made in the seed (with the
  * password when asked), then ends it. The second project finds it ended. The operator's side (read-only, every read
  * listed, the end of the access) is covered by backend/tests/test_support_access.py.
+ *
+ * The export and support access run in English and, in Lotus's twin, in Arabic (S1.13 part 5d).
  */
 import { expect, test } from '@playwright/test';
 
 import { expectAccessible, expectDirection, expectNoHorizontalOverflow, prefer } from '../support/fixtures';
-import { LOCALES, LOTUS_STATE, OWNER_STATE, SEED_DAY_HEADERS, SEED_NOW, THEMES, seed } from '../support/seed';
+import { LOCALES, lotus, lotusStateOf, OWNER_STATE, SEED_DAY_HEADERS, SEED_NOW, THEMES, seed } from '../support/seed';
+import { branch, escape, pattern, text } from '../support/text';
 
 const atSeedDay = { timezoneId: 'Africa/Cairo', extraHTTPHeaders: SEED_DAY_HEADERS };
 const TEXT = {
@@ -61,62 +64,71 @@ for (const locale of LOCALES) {
   }
 }
 
-test.describe('organization export', () => {
-  test.use({ storageState: LOTUS_STATE });
+for (const locale of LOCALES) {
+  const t = (key: string, values: Record<string, string | number> = {}) => text(locale, key, values);
 
-  test('the owner prepares an export, confirming the password when asked', async ({ page }) => {
-    await prefer(page, 'en', 'light');
-    await page.goto('/settings/admin');
-    const section = page.getByRole('region', { name: "Export the organization's data" });
-    const prepare = section.getByRole('button', { name: 'Prepare an export' });
-    const waiting = section.getByText(/^(Waiting|Being prepared)$/).first();
-    // The first project asks; the second finds that export still waiting (one at a time), with the button disabled.
-    await expect(section.getByText('No export yet.').or(waiting)).toBeVisible();
-    if (await prepare.isEnabled()) {
-      await prepare.click();
-      const dialog = page.getByRole('dialog', { name: 'Confirm it is you' });
-      await expect(dialog.or(waiting)).toBeVisible();
-      if (await dialog.isVisible()) {
-        await dialog.getByLabel('Password').fill(seed().password);
-        await dialog.getByRole('button', { name: 'Confirm' }).click();
+  test.describe(`organization export ${locale}`, () => {
+    test.use({ storageState: lotusStateOf('owner', locale) });
+
+    test('the owner prepares an export, confirming the password when asked', async ({ page }) => {
+      await prefer(page, locale, 'light');
+      await page.goto('/settings/admin');
+      const section = page.getByRole('region', { name: t('admin.export') });
+      const prepare = section.getByRole('button', { name: t('admin.export.prepare') });
+      const statuses = [t('admin.export.status.queued'), t('admin.export.status.running')].map(escape).join('|');
+      const waiting = section.getByText(new RegExp(`^(${statuses})$`)).first();
+      // The first project asks; the second finds that export still waiting (one at a time), with the button disabled.
+      await expect(section.getByText(t('admin.export.none')).or(waiting)).toBeVisible();
+      if (await prepare.isEnabled()) {
+        await prepare.click();
+        const dialog = page.getByRole('dialog', { name: t('auth.stepUp.title') });
+        await expect(dialog.or(waiting)).toBeVisible();
+        if (await dialog.isVisible()) {
+          await dialog.getByLabel(t('auth.password')).fill(seed().password);
+          await dialog.getByRole('button', { name: t('auth.stepUp.submit') }).click();
+        }
       }
-    }
-    await expect(waiting).toBeVisible();
-    await expect(section.getByRole('status')).toHaveText('Preparing the export. This page updates when it is ready.');
-    await expect(prepare).toBeDisabled();
-    await expectAccessible(page);
-  });
-});
-
-test.describe('support access', () => {
-  test.use({ storageState: LOTUS_STATE });
-
-  test('the owner approves a support request, then ends it', async ({ page }) => {
-    await prefer(page, 'en', 'light');
-    await page.goto('/settings/admin');
-    const section = page.getByRole('region', { name: 'Support access' });
-    await expect(section.getByText('Mona Adel')).toBeVisible();
-    await expect(section.getByText("Reason: Lotus's invoice PDFs have failed to render since Monday.")).toBeVisible();
-    const approve = section.getByRole('button', { name: 'Approve support access for Mona Adel' });
-    const ended = section.getByText(/Ended by an Owner/);
-    // The first project approves and ends it; the second finds it ended.
-    await expect(approve.or(ended)).toBeVisible();
-    if (await approve.isVisible()) {
-      await expect(section.getByText(/Waiting for an Owner/)).toBeVisible();
-      await approve.click();
-      const dialog = page.getByRole('dialog', { name: 'Confirm it is you' });
-      const open = section.getByText(/Open until/);
-      await expect(dialog.or(open)).toBeVisible();
-      if (await dialog.isVisible()) {
-        await dialog.getByLabel('Password').fill(seed().password);
-        await dialog.getByRole('button', { name: 'Confirm' }).click();
-      }
-      await expect(open).toBeVisible();
-      await expect(section.getByText('No pages read')).toBeVisible();
+      await expect(waiting).toBeVisible();
+      await expect(section.getByRole('status')).toHaveText(t('admin.export.preparing'));
+      await expect(prepare).toBeDisabled();
+      await expectDirection(page, locale);
       await expectAccessible(page);
-      await section.getByRole('button', { name: 'End access now for Mona Adel' }).click();
-    }
-    await expect(ended).toBeVisible();
-    await expect(section.getByRole('button', { name: /Approve support access/ })).toHaveCount(0);
+    });
   });
-});
+
+  test.describe(`support access ${locale}`, () => {
+    test.use({ storageState: lotusStateOf('owner', locale) });
+
+    test('the owner approves a support request, then ends it', async ({ page }) => {
+      const operator = 'Mona Adel';
+      await prefer(page, locale, 'light');
+      await page.goto('/settings/admin');
+      const section = page.getByRole('region', { name: t('admin.support'), exact: true });
+      await expect(section.getByText(operator)).toBeVisible();
+      await expect(
+        section.getByText(t('admin.support.reason', { reason: lotus(locale).support_reason })),
+      ).toBeVisible();
+      const approve = section.getByRole('button', { name: t('admin.support.approveLabel', { name: operator }) });
+      const ended = section.getByText(t('admin.support.status.revoked'));
+      // The first project approves and ends it; the second finds it ended.
+      await expect(approve.or(ended)).toBeVisible();
+      if (await approve.isVisible()) {
+        await expect(section.getByText(t('admin.support.status.requested'))).toBeVisible();
+        await approve.click();
+        const dialog = page.getByRole('dialog', { name: t('auth.stepUp.title') });
+        const open = section.getByText(pattern(locale, 'admin.support.status.active'));
+        await expect(dialog.or(open)).toBeVisible();
+        if (await dialog.isVisible()) {
+          await dialog.getByLabel(t('auth.password')).fill(seed().password);
+          await dialog.getByRole('button', { name: t('auth.stepUp.submit') }).click();
+        }
+        await expect(open).toBeVisible();
+        await expect(section.getByText(branch(locale, 'admin.support.reads', ['=0', 'zero']))).toBeVisible();
+        await expectAccessible(page);
+        await section.getByRole('button', { name: t('admin.support.revokeLabel', { name: operator }) }).click();
+      }
+      await expect(ended).toBeVisible();
+      await expect(section.getByRole('button', { name: pattern(locale, 'admin.support.approveLabel') })).toHaveCount(0);
+    });
+  });
+}

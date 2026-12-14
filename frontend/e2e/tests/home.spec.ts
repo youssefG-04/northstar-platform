@@ -17,6 +17,7 @@ import {
   SEED_NOW,
   THEMES,
 } from '../support/seed';
+import { date, pattern, text } from '../support/text';
 
 const atSeedDay = { timezoneId: 'Africa/Cairo', extraHTTPHeaders: SEED_DAY_HEADERS };
 
@@ -76,64 +77,76 @@ test.describe('the finance manager', () => {
   });
 });
 
-test.describe('home behaviour (Nile Creative owner)', () => {
-  test.use({ ...atSeedDay, storageState: OWNER_STATE });
+for (const locale of LOCALES) {
+  test.describe(`home behaviour (Nile Creative owner) ${locale}`, () => {
+    test.use({ ...atSeedDay, storageState: OWNER_STATE });
+    const t = (key: string, values?: Record<string, string | number>) => text(locale, key, values);
+    const month = (iso: string) => date(locale, iso, { month: 'long', year: 'numeric' });
+    /** A tile's comparison: up, down, the same or from none, against `against` (any when not given). */
+    const comparison = (against?: string) =>
+      new RegExp(
+        ['home.delta.up', 'home.delta.down', 'home.delta.same', 'home.delta.fromNone']
+          .map((key) => pattern(locale, key, against ? { against } : {}).source)
+          .join('|'),
+      );
 
-  const open = async (page: Page, path = '/') => {
-    await page.clock.setFixedTime(SEED_NOW);
-    await prefer(page, 'en', 'light');
-    await page.goto(path);
-    await expect(page.getByRole('heading', { name: 'Agency overview', level: 1 })).toBeVisible();
-  };
+    const open = async (page: Page, path = '/') => {
+      await page.clock.setFixedTime(SEED_NOW);
+      await prefer(page, locale, 'light');
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: t('home.heading.owner'), level: 1 })).toBeVisible();
+    };
 
-  test('the owner opens the agency and finance homes', async ({ page }) => {
-    await open(page);
-    const homes = page.getByRole('navigation', { name: 'Homes' });
-    await expect(homes.getByRole('button')).toHaveText([
-      'Agency',
-      'Finance',
-      'Operations',
-      'People',
-      'Sales',
-      'My projects',
-      'My work',
-    ]);
-    await homes.getByRole('button', { name: 'Finance' }).click();
-    await expect(page.getByRole('heading', { name: 'Finance overview', level: 1 })).toBeVisible();
-    await expect(page).toHaveURL(/view=finance/);
+    test('the owner opens the agency and finance homes', async ({ page }) => {
+      await open(page);
+      const homes = page.getByRole('navigation', { name: t('home.views') });
+      await expect(homes.getByRole('button')).toHaveText(
+        ['owner', 'finance', 'operations', 'people', 'sales', 'project', 'member'].map((v) => t(`home.tab.${v}`)),
+      );
+      await homes.getByRole('button', { name: t('home.tab.finance') }).click();
+      await expect(page.getByRole('heading', { name: t('home.heading.finance'), level: 1 })).toBeVisible();
+      await expect(page).toHaveURL(/view=finance/);
+    });
+
+    test('figures compare with the months asked for, or with nothing', async ({ page }) => {
+      await open(page);
+      const revenue = page.getByRole('region', { name: t('home.tile.revenue') });
+      await expect(revenue.getByText(comparison(t('home.against.previous')))).toBeVisible();
+      await page.getByLabel(t('home.compare')).selectOption('year');
+      await expect(revenue.getByText(comparison(t('home.against.year')))).toBeVisible();
+      await page.getByLabel(t('home.compare')).selectOption('none');
+      await expect(revenue.getByText(comparison())).toHaveCount(0);
+      const november = pattern(locale, 'home.refreshedAlone', { range: month('2026-11-15') });
+      await expect(page.getByText(new RegExp(`^${november.source}`))).toBeVisible();
+      // What clients owe is a figure of today, whatever the period.
+      await page.getByLabel(t('home.period')).selectOption('last_quarter');
+      const quarter = t('home.range', { start: month('2026-07-15'), end: month('2026-09-15') });
+      await expect(page.getByText(quarter, { exact: false }).first()).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: t('home.tile.overdue') }).getByText(t('home.asOfToday')),
+      ).toBeVisible();
+    });
+
+    test('every tile leads to the records behind it', async ({ page }) => {
+      await open(page);
+      await page.getByRole('link', { name: t('home.drillTo', { label: t('home.tile.revenue') }) }).click();
+      await expect(page.getByRole('heading', { name: t('insights.title'), level: 1 })).toBeVisible();
+      await expect(page).toHaveURL(/\/insights\?view=profitability/);
+    });
+
+    test('clients by margin: a client whose margin is unknown is named, with why, never drawn as zero', async ({
+      page,
+    }) => {
+      await open(page);
+      const ranking = page.getByRole('region', { name: t('home.ranking') });
+      const reasons = t('insights.reason.missing_cost_rates');
+      await expect(ranking.getByText(t('home.ranking.noMargin', { reasons }))).toBeVisible();
+      await expect(
+        ranking.getByRole('link', { name: locale === 'ar' ? 'شركة النيل للأغذية' : 'Nile Foods' }),
+      ).toBeVisible();
+      await expect(ranking.getByRole('listitem')).toHaveCount(0); // no bar
+      await expect(page.getByRole('region', { name: t('home.capacity') }).getByRole('table')).toBeVisible();
+      await expectAccessible(page);
+    });
   });
-
-  test('figures compare with the months asked for, or with nothing', async ({ page }) => {
-    await open(page);
-    const revenue = page.getByRole('region', { name: 'Revenue billed' });
-    await expect(revenue.getByText(/vs the months before|None in the months before/)).toBeVisible();
-    await page.getByLabel('Compare with').selectOption('year');
-    await expect(revenue.getByText(/last year/)).toBeVisible();
-    await page.getByLabel('Compare with').selectOption('none');
-    await expect(revenue.getByText(/vs |None in/)).toHaveCount(0);
-    await expect(page.getByText(/^November 2026\. Updated/)).toBeVisible();
-    // What clients owe is a figure of today, whatever the period.
-    await page.getByLabel('Period').selectOption('last_quarter');
-    await expect(page.getByText(/^July 2026 to September 2026/)).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Overdue receivables' }).getByText('As of today')).toBeVisible();
-  });
-
-  test('every tile leads to the records behind it', async ({ page }) => {
-    await open(page);
-    await page.getByRole('link', { name: 'Revenue billed: details' }).click();
-    await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible();
-    await expect(page).toHaveURL(/\/insights\?view=profitability/);
-  });
-
-  test('clients by margin: a client whose margin is unknown is named, with why, never drawn as zero', async ({
-    page,
-  }) => {
-    await open(page);
-    const ranking = page.getByRole('region', { name: 'Clients by margin' });
-    await expect(ranking.getByText('Unavailable (time without a standard cost rate):')).toBeVisible();
-    await expect(ranking.getByRole('link', { name: 'Nile Foods' })).toBeVisible();
-    await expect(ranking.getByRole('listitem')).toHaveCount(0); // no bar
-    await expect(page.getByRole('region', { name: 'Capacity, next four weeks' }).getByRole('table')).toBeVisible();
-    await expectAccessible(page);
-  });
-});
+}

@@ -688,10 +688,31 @@ def client_user(organization_id: Any, email: str, name: str, company_id: Any) ->
     return membership
 
 
-def seed_portal(organization_id: Any, owner: Membership) -> dict[str, str]:
+PORTAL_TEXTS: dict[str, dict[str, Any]] = {
+    "en": {
+        "winter": ("Winter season", "Winter offers post", "Warm rooms, cold sea.",
+                   "Here is the winter post. Does the caption work for you?"),
+        "summer": ("Summer launch", "Summer bottle post", "Cold water, all summer.", "The summer post, as discussed."),
+        "shared": "We kept the blue from your brand book.",
+        "internal": "Check the rights on the stock photo before release.",
+        "spring": "Spring campaign", "retainer": "Social retainer", "content": ("Summer content", "Summer posts"),
+    },
+    "ar": {
+        "winter": ("موسم الشتاء", "منشور عروض الشتاء", "غرف دافئة وبحر بارد.",
+                   "هذا منشور الشتاء. هل يناسبكم النص المرافق؟"),
+        "summer": ("إطلاق الصيف", "منشور زجاجة الصيف", "مياه باردة طوال الصيف.", "منشور الصيف كما اتفقنا."),
+        "shared": "حافظنا على الأزرق من دليل علامتكم التجارية.",
+        "internal": "تأكدوا من حقوق صورة المخزون قبل النشر.",
+        "spring": "حملة الربيع", "retainer": "باقة التواصل الشهرية", "content": ("محتوى الصيف", "منشورات الصيف"),
+    },
+}  # fmt: skip
+
+
+def seed_portal(organization_id: Any, owner: Membership, language: str = "en") -> dict[str, str]:
     """Lotus Agency, an agency of its own so the portal changes nobody else's screenshots. Its client Sun Hotels
     (baselines, never changed) waits on a post and a proposal, and has invoices paid and overdue; Oasis Water (the
-    journey changes it) waits on a post. The agency has its own accent."""
+    journeys change it) waits on a post and has a retainer to change (J8). The agency has its own accent. Its twin
+    for the Arabic journeys writes the same in Arabic."""
     from datetime import UTC, date, datetime
 
     from contexts.billing.application import invoices, payments
@@ -713,6 +734,8 @@ def seed_portal(organization_id: Any, owner: Membership) -> dict[str, str]:
 
         sun, oasis = client("Sun Hotels", "فنادق الشمس"), client("Oasis Water", "مياه الواحة")
 
+        words = PORTAL_TEXTS[language]
+
         def waiting(company_id: uuid.UUID, project: str, title: str, caption: str, message: str) -> uuid.UUID:
             made = projects.create_project(actor, {"name": project, "company_id": str(company_id),
                                                    "start_date": "2026-11-15"})  # fmt: skip
@@ -729,30 +752,22 @@ def seed_portal(organization_id: Any, owner: Membership) -> dict[str, str]:
             client_reviews.request_review(actor, item.id, {"number": 1, "message": message})
             return item.id
 
-        waiting(
-            sun,
-            "Winter season",
-            "Winter offers post",
-            "Warm rooms, cold sea.",
-            "Here is the winter post. Does the caption work for you?",
-        )
-        oasis_post = waiting(
-            oasis, "Summer launch", "Summer bottle post", "Cold water, all summer.", "The summer post, as discussed."
-        )
-        client_reviews.comment(actor, oasis_post, "We kept the blue from your brand book.", client_visible=True)
-        client_reviews.comment(actor, oasis_post, "Check the rights on the stock photo before release.")
+        waiting(sun, *words["winter"])
+        oasis_post = waiting(oasis, *words["summer"])
+        client_reviews.comment(actor, oasis_post, words["shared"], client_visible=True)
+        client_reviews.comment(actor, oasis_post, words["internal"])
 
         deal = crm_opportunities.create_opportunity(
-            actor, {"name": "Spring campaign", "currency": "EGP", "value_minor": 4_000_000}, company_id=sun
+            actor, {"name": words["spring"], "currency": "EGP", "value_minor": 4_000_000}, company_id=sun
         )
         _sent_proposal(actor, deal.id, [
             {"service_id": str(ids["design"]), "quantity": "8", "tax_code_id": str(ids["vat"])},
             {"service_id": str(ids["video"]), "quantity": "1", "tax_code_id": str(ids["vat"]),
              "description_ar": "فيلم قصير للربيع"},
-        ], "Spring campaign")  # fmt: skip
+        ], words["spring"])  # fmt: skip
         Proposal.objects.filter(opportunity_id=deal.id).update(sent_at=clock.now())
 
-        retainer = _agreement(actor, sun, "Social retainer", "fixed", _terms(ids["vat"], "Social media", 300_000),
+        retainer = _agreement(actor, sun, words["retainer"], "fixed", _terms(ids["vat"], "Social media", 300_000),
                               3_000_000)  # fmt: skip
         sent = []
         for month, paid in ((3, True), (4, False)):  # both long due: their state does not change with time
@@ -772,7 +787,13 @@ def seed_portal(organization_id: Any, owner: Membership) -> dict[str, str]:
                     "allocations": [{"invoice_id": bill.id, "amount_minor": bill.total_minor}],
                 })  # fmt: skip
         Invoice.objects.filter(id__in=sent).update(sent_at=clock.now())
-    return {"sun_hotels": str(sun), "oasis_water": str(oasis), "oasis_post": str(oasis_post)}
+        # Oasis Water's retainer, which the change-order journey changes (J8); no invoice run bills it in tests
+        title, description = words["content"]
+        terms = _terms(ids["vat"], description, 150_000, start_date="2026-11-01", retainer_fee_minor=1_500_000)
+        terms["lines"][0]["description_ar"] = PORTAL_TEXTS["ar"]["content"][1]
+        content = _agreement(actor, oasis, title, "retainer", terms, 1_500_000)
+    return {"sun_hotels": str(sun), "oasis_water": str(oasis), "oasis_post": str(oasis_post),
+            "oasis_agreement": str(content)}  # fmt: skip
 
 
 def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
@@ -861,6 +882,32 @@ def seed_delta(name: str, owner_identity: Identity, suffix: str) -> tuple[Any, d
     return delta, {"organization": str(delta.id), "people": people, "rep": str(rep.id), "commercial": commercial}
 
 
+def seed_lotus(name: str, suffix: str, language: str) -> tuple[Any, dict[str, Any]]:
+    """Lotus Agency, whose clients use the portal, for the journeys' English runs, and its twin for their Arabic runs
+    (S1.13 part 5d): the owner (`lotus@e2e.test`, `lotus.ar@e2e.test`), a finance manager who approves change orders,
+    Oasis Water's portal user, and a request for support access from Northstar support."""
+    from contexts.iam import support
+
+    owner = identity(f"lotus{suffix}@e2e.test")
+    TOTP.activate(owner, LOTUS_TOTP_SECRET)
+    lotus, admin = bootstrap_organization(name, owner)
+    portal = seed_portal(lotus.id, admin, language)
+    oasis = f"oasis{suffix}@e2e.test"
+    client_user(lotus.id, oasis, "كريم فتحي" if language == "ar" else "Karim Fathy", portal["oasis_water"])
+    finance = identity(f"lotus.finance{suffix}@e2e.test")
+    TOTP.activate(finance, FINANCE_TOTP_SECRET)
+    member(lotus.id, finance, "finance_manager")  # approves change orders the owner prepares (J8)
+    reason = {"en": "Lotus's invoice PDFs have failed to render since Monday.",
+              "ar": "ملفات PDF لفواتير لوتس لا تظهر منذ يوم الاثنين."}[language]  # fmt: skip
+    with tenant_context(lotus.id):
+        support.request("support@e2e.test", reason, 24)
+    return lotus, {
+        "email": owner.email, "totp_secret": LOTUS_TOTP_SECRET, "organization": str(lotus.id),
+        "finance": {"email": finance.email, "totp_secret": FINANCE_TOTP_SECRET}, "oasis": oasis, "portal": portal,
+        "support_reason": reason,
+    }  # fmt: skip
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e or demo database (development only)."
 
@@ -905,21 +952,14 @@ class Command(BaseCommand):
         delta, delta_seed = seed_delta("Delta Studio", owner_identity, "")
         delta_ar, delta_ar_seed = seed_delta("دلتا ستوديو", identity("owner.ar@e2e.test"), ".ar")
 
-        lotus_owner = identity("lotus@e2e.test")
-        TOTP.activate(lotus_owner, LOTUS_TOTP_SECRET)
-        lotus, lotus_admin = bootstrap_organization("Lotus Agency", lotus_owner)
-        portal = seed_portal(lotus.id, lotus_admin)
-        client_user(lotus.id, "client@e2e.test", "Salma Hassan", portal["sun_hotels"])
-        client_user(lotus.id, "oasis@e2e.test", "Karim Fathy", portal["oasis_water"])
         operator = identity("support@e2e.test")  # Northstar support asks Lotus for access (SOD-7; admin.spec.ts)
         operator.name, operator.is_operator = "Mona Adel", True
         operator.save(update_fields=["name", "is_operator"])
-        with tenant_context(lotus.id):
-            from contexts.iam import support
+        lotus, lotus_seed = seed_lotus("Lotus Agency", "", "en")
+        lotus_ar, lotus_ar_seed = seed_lotus("لوتس للإبداع", ".ar", "ar")
+        client_user(lotus.id, "client@e2e.test", "Salma Hassan", lotus_seed["portal"]["sun_hotels"])
 
-            support.request(operator.email, "Lotus's invoice PDFs have failed to render since Monday.", 24)
-
-        finished_onboarding(nile.id, delta.id, delta_ar.id, lotus.id)
+        finished_onboarding(nile.id, delta.id, delta_ar.id, lotus.id, lotus_ar.id)
         # Two organizations just created, each by its own Owner (onboarding.spec.ts): Papyrus Studio is only looked at
         # (the wizard's screenshots); Scarab Media goes through the wizard, applying a pack and finishing.
         papyrus_owner = identity("papyrus@e2e.test")
@@ -941,9 +981,10 @@ class Command(BaseCommand):
             "companies": {"nile_foods": crm["Nile Foods"]},
             "commercial": {**commercial, **delta_seed["commercial"]},
             "delta_ar": delta_ar_seed,
-            "lotus": {"email": "lotus@e2e.test", "totp_secret": LOTUS_TOTP_SECRET, "organization": str(lotus.id)},
-            "clients": {"sun": "client@e2e.test", "oasis": "oasis@e2e.test"},
-            "portal": portal,
+            "lotus": lotus_seed,
+            "lotus_ar": lotus_ar_seed,
+            "clients": {"sun": "client@e2e.test", "oasis": lotus_seed["oasis"]},
+            "portal": lotus_seed["portal"],
             "papyrus": {
                 "email": "papyrus@e2e.test",
                 "totp_secret": PAPYRUS_TOTP_SECRET,

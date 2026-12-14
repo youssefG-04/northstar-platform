@@ -14,6 +14,8 @@ import {
   FINANCE_STATE,
   HR_STATE,
   LOTUS_STATE,
+  lotus as lotusOf,
+  lotusStateOf,
   OWNER_STATE,
   PAPYRUS_STATE,
   PM_STATE,
@@ -73,6 +75,12 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   // Lotus Agency and its client's portal user (the portal shares the site's cookies: same host, another port)
   await signIn(data.lotus, data.lotus.organization, LOTUS_STATE);
   await signIn({ email: data.clients.sun }, data.lotus.organization, CLIENT_STATE);
+  // Lotus's finance manager, and both in Lotus's twin, for the journeys' Arabic runs (S1.13 part 5d)
+  for (const locale of ['en', 'ar'] as const) {
+    const agency = lotusOf(locale);
+    if (locale === 'ar') await signIn(agency, agency.organization, lotusStateOf('owner', 'ar'));
+    await signIn(agency.finance, agency.organization, lotusStateOf('finance', locale));
+  }
   // two organizations just created, for the setup wizard
   await signIn(data.papyrus, data.papyrus.organization, PAPYRUS_STATE);
   await signIn(data.scarab, data.scarab.organization, SCARAB_STATE);

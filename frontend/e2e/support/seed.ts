@@ -23,6 +23,10 @@ export type Worker = 'sales' | 'admin' | 'hr' | 'pm' | 'finance';
 export const WORKERS: readonly Worker[] = ['sales', 'admin', 'hr', 'pm', 'finance'];
 export const stateOf = (who: Worker, locale: 'en' | 'ar'): string =>
   join(AUTH_DIR, locale === 'en' ? `${who}.json` : `${who}.ar.json`);
+/** Lotus Agency's people for the language a journey runs in: its owner and its finance manager (who approves change
+ * orders), in Lotus Agency in English and in its twin («لوتس للإبداع») in Arabic. */
+export const lotusStateOf = (who: 'owner' | 'finance', locale: 'en' | 'ar'): string =>
+  join(AUTH_DIR, `lotus${who === 'finance' ? '.finance' : ''}${locale === 'ar' ? '.ar' : ''}.json`);
 export { PORTAL_PORT };
 export const PORTAL = `http://localhost:${PORTAL_PORT}`;
 
@@ -41,9 +45,10 @@ export interface Seed {
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };
   commercial: { view_token: string; accept_token: string; draft_opportunity: string };
-  lotus: { email: string; totp_secret: string; organization: string };
+  lotus: LotusSeed;
+  lotus_ar: LotusSeed;
   clients: { sun: string; oasis: string };
-  portal: { sun_hotels: string; oasis_water: string; oasis_post: string };
+  portal: LotusSeed['portal'];
   papyrus: { email: string; totp_secret: string; organization: string };
   scarab: { email: string; totp_secret: string; organization: string };
   delta_ar: DeltaSeed;
@@ -55,6 +60,19 @@ interface DeltaSeed {
   rep: string;
   commercial: { accept_token: string; draft_opportunity: string };
 }
+
+/** Lotus Agency, or its twin for the Arabic runs. */
+export interface LotusSeed {
+  email: string;
+  totp_secret: string;
+  organization: string;
+  finance: { email: string; totp_secret: string };
+  oasis: string; // Oasis Water's portal user
+  portal: { sun_hotels: string; oasis_water: string; oasis_post: string; oasis_agreement: string };
+  support_reason: string;
+}
+
+export const lotus = (locale: 'en' | 'ar'): LotusSeed => (locale === 'ar' ? seed().lotus_ar : seed().lotus);
 
 /** Delta Studio, or its twin for the Arabic runs: the organization, its people and its single-use data. */
 export function delta(locale: 'en' | 'ar'): DeltaSeed {

@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
+from django.utils import translation
+
 from contexts.iam.policy import Actor
 from kernel import audit, clock
 from kernel.problems import Problem
@@ -75,8 +77,11 @@ def _target(company_id: uuid.UUID, kind: Kind, target_id: uuid.UUID, *, lock: bo
 
 
 def document(company_id: uuid.UUID, kind: Kind, target_id: uuid.UUID) -> DocumentDetail:
+    """In the language the client reads the portal in, as its PDF link: the lines and the agency's name in Arabic for
+    an Arabic reader, whichever language the document was written or sent in (each falls back to the other)."""
     target = _target(company_id, kind, target_id)
-    return DocumentDetail(_document(target), decisions.describe(target), target.decided_by_name)
+    reader = "ar" if (translation.get_language() or "").startswith("ar") else "en"
+    return DocumentDetail(_document(target), decisions.describe(target, reader), target.decided_by_name)
 
 
 def pdf(company_id: uuid.UUID, kind: Kind, target_id: uuid.UUID, lang: str) -> tuple[str, bytes]:

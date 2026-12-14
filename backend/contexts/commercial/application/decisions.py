@@ -60,8 +60,9 @@ def language_of(target: Proposal | ChangeOrder) -> str:
     return proposal.language if proposal is not None else "en"
 
 
-def describe(target: Proposal | ChangeOrder) -> DecisionView:
-    lang = language_of(target)
+def describe(target: Proposal | ChangeOrder, lang: str | None = None) -> DecisionView:
+    """What a decision is about, in `lang` (the portal reader's), else in the document's own language."""
+    lang = lang or language_of(target)
     if isinstance(target, Proposal):
         entity, company = target.legal_entity, target.company
         lines = [

@@ -55,7 +55,8 @@ export const amount = (locale: Locale, value: number): string =>
 export const digits = (locale: Locale, figure: string): string =>
   locale === 'ar' ? figure.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.charAt(Number(d))) : figure;
 
-const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** `s` matched literally in a pattern. */
+export const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The app's text for `key` as a pattern: the values given are filled in, any other becomes "anything" (a date, a
  * week). Plurals and selects are refused, as in `text`. */
@@ -76,4 +77,26 @@ export function pattern(locale: Locale, key: string, values: Record<string, stri
       })
       .join(''),
   );
+}
+
+/** A date as the apps write it (`@northstar/i18n` core `date`), e.g. `{ month: 'long', year: 'numeric' }`. */
+export const date = (locale: Locale, iso: string, options: Intl.DateTimeFormatOptions): string =>
+  new Intl.DateTimeFormat(tag(locale), options).format(new Date(iso));
+
+/** An amount in minor units with its currency, as the apps write it (`@northstar/i18n` core `money`). */
+export function money(locale: Locale, amountMinor: number, currency = 'EGP'): string {
+  const fractionDigits =
+    new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  return new Intl.NumberFormat(tag(locale), { style: 'currency', currency }).format(amountMinor / 10 ** fractionDigits);
+}
+
+/** One branch of a plural's text, e.g. the "none" branch (`=0` or Arabic's `zero`), with `#` left as it is. */
+export function branch(locale: Locale, key: string, selectors: readonly string[]): string {
+  const message = CATALOGS.staff[locale][key];
+  if (message === undefined) throw new Error(`no ${locale} text for ${key}`);
+  for (const selector of selectors) {
+    const found = new RegExp(`(?:^|[\\s,])${escape(selector)}\\s*\\{([^{}]*)\\}`).exec(message);
+    if (found?.[1] !== undefined) return found[1];
+  }
+  throw new Error(`${key} has none of ${selectors.join(', ')}`);
 }

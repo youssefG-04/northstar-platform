@@ -34,6 +34,30 @@ export interface Formatters<K extends string = string> {
 
 const cache = createIntlCache();
 
+const SIMPLE = /\{\s*(\w+)\s*\}/g;
+const FORMATTED = /\{\s*(\w+)\s*,/g;
+
+/**
+ * ICU writes a number given to a plain `{name}` as it is, in Western digits even in Arabic. Such a number is written
+ * here as the language writes numbers (Arabic-Indic digits in Arabic); a value a plural, a select or a `{name, number}`
+ * reads is left alone, as they need the number itself.
+ */
+export function localizedValues(
+  message: string | undefined,
+  values: MessageValues | undefined,
+  format: (value: number) => string,
+): MessageValues | undefined {
+  if (!message || !values) return values;
+  const formatted = new Set([...message.matchAll(FORMATTED)].map((m) => m[1]));
+  let out = values;
+  for (const [, name] of message.matchAll(SIMPLE)) {
+    const value = name === undefined ? undefined : values[name];
+    if (name !== undefined && typeof value === 'number' && !formatted.has(name))
+      out = { ...out, [name]: format(value) };
+  }
+  return out;
+}
+
 export function formattersFor<K extends string>(
   catalogs: Catalogs<K>,
   locale: Locale,
@@ -44,7 +68,11 @@ export function formattersFor<K extends string>(
   return {
     locale,
     dir: directionFor(locale),
-    t: (key, values) => intl.formatMessage({ id: key }, values) as string,
+    t: (key, values) =>
+      intl.formatMessage(
+        { id: key },
+        localizedValues(catalogs[locale][key], values, (n) => intl.formatNumber(n)),
+      ) as string,
     number: (value, options) => intl.formatNumber(value, options),
     money: (amountMinor, currency) => {
       const fractionDigits =

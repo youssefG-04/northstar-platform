@@ -43,7 +43,7 @@ function Asset({ approval }: { approval: Approval }) {
 }
 
 function Lines({ approval }: { approval: Approval }) {
-  const { t, money, locale } = useT();
+  const { t, money, number, locale } = useT();
   const { item } = approval;
   return (
     <section aria-label={t('approval.lines')} className="flex flex-col gap-3">
@@ -51,7 +51,8 @@ function Lines({ approval }: { approval: Approval }) {
         {approval.lines.map((line, i) => (
           <li key={i} className="flex justify-between gap-3 p-3">
             <span>
-              <bdi>{line.description}</bdi> <span className="text-sm text-ink-muted ns-tabular">× {line.quantity}</span>
+              <bdi>{line.description}</bdi>{' '}
+              <span className="text-sm text-ink-muted ns-tabular">× {number(Number(line.quantity))}</span>
             </span>
             <span className="ns-tabular">{money(line.total_minor, item.currency)}</span>
           </li>

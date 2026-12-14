@@ -98,6 +98,8 @@ _FOLDER = pytest.StashKey[Path]()
 
 @pytest.hookimpl(optionalhook=True)
 def pytest_configure_node(node: Any) -> None:  # xdist: tell each worker where to write
+    if not _enforced():  # e.g. `make quick`: a few files in parallel, without the audit check
+        return
     node.workerinput["ns_audit_folder"] = str(node.config.stash[_FOLDER])
 
 

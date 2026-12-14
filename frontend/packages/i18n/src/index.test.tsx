@@ -18,6 +18,13 @@ describe('i18n', () => {
     expect(await loadCatalog('ar')).toEqual(CATALOGS.ar);
   });
 
+  it('writes a number given to a plain value in the language’s digits, and leaves plurals their number', () => {
+    expect(makeFormatters('ar').t('billing.line', { n: 2 })).toBe('البند ٢');
+    expect(makeFormatters('ar', 'latn').t('billing.line', { n: 2 })).toBe('البند 2');
+    expect(makeFormatters('en').t('onboarding.stepOf', { n: 1, total: 4, name: 'Brand' })).toBe('Step 1 of 4: Brand');
+    expect(makeFormatters('ar').t('grid.rows', { count: 11 })).toMatch(/١١/);
+  });
+
   it('uses Arabic plural categories', () => {
     const { t } = makeFormatters('ar', 'latn');
     expect(t('grid.rows', { count: 0 })).not.toEqual(t('grid.rows', { count: 2 }));
