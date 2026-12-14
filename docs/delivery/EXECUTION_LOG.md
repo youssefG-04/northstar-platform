@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4 and 5a (the pilot rehearsal) delivered; next, part 5b (the accessibility and localization review, the screenshot threshold), then 5c (release notes, the acceptance pack) |
-| Last pushed commit | S1.13 part 5a, the pilot rehearsal (`make gate` passed: backend 1,254, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). The legacy demo company moved and signed in in 25.5 s; decisions 50 to 54 confirmed |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4, 5a and 5b delivered; next, part 5c (release notes EN/AR and the R1 acceptance pack, G-REL-6), then 5d (the remaining R1 journeys run in Arabic, G-REL-1) |
+| Last pushed commit | S1.13 part 5b, the accessibility and localization review (`make gate` passed: backend 1,380, 79 import contracts, audit coverage, `iac-scan`, e2e 846 on macOS and on Linux with 210 skipped). 205 out-of-date screenshots taken again at the 0.2% threshold |
 
 ## Slice status
 
@@ -51,8 +51,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10 Insights: profitability, burn, utilization (L-15, L-16, N-17) | pushed | (this commit) | [S1.10](slices/S1.10.md) |
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
-| S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, part 5d (this commit) | [S1.12](slices/S1.12.md) |
-| S1.13 Pilot hardening | **in progress**: part 1 (R1 security acceptance) pushed; decisions 1 to 11 confirmed by the user on 12 Dec 2026 | (this commit) | [S1.13](slices/S1.13.md) |
+| S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, `0038ba5` | [S1.12](slices/S1.12.md) |
+| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; decisions 1 to 61 confirmed by the user (12 to 14 Dec 2026); next 5c (release notes, acceptance pack) and 5d (the journeys in Arabic) | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, part 5b (this commit) | [S1.13](slices/S1.13.md) |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
 ## S1.6a result
@@ -383,6 +383,16 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Part 5 is now three steps: 5a the rehearsal, 5b the accessibility and localization review with the screenshot threshold, 5c the release notes and the acceptance pack.
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,254 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
 - Decisions 50 to 54 (S1.13.md) were confirmed by the user on 14 Dec 2026.
+
+## S1.13 part 5b: the accessibility and localization review (14 Dec 2026)
+
+- `sweep.spec.ts` opens 60 of the 62 routes of both apps as someone who may open each, on the desktop in English and light and in Arabic and dark, and on the phone in Arabic and light: a heading, loaded, language and direction, axe (WCAG 2.2 AA) and no sideways scrolling. A route missing from the sweep fails it. Found: the portal's invitation page had no heading when its link was missing or used; fixed.
+- `keyboard.spec.ts`: J1, the skip link, J5's week and J7's approval in English and Arabic, and leave asked for and approved in Arabic, with Tab and Shift+Tab only and the focus always visible. Found: a dialog removed by its page as it closed lost the focus; the design system's dialogs and drawers now give it back to their opener.
+- Arabic: the catalogues' tests check the same values in both languages, all six plural forms, Arabic letters and punctuation; the API's error titles and the 124 e-mail templates are checked in both languages. First-pass review: "holidays" completed, and «مشروعات», «الاتفاق» and «سجل الساعات» used throughout. `tools/i18n/review_sheet.py` writes the sheet for the native reviewer (2,256 texts).
+- Screenshots compare at 0.2% of a screen (was 1%): 205 out-of-date screenshots taken again (105 macOS, 100 Linux), each compared with its old copy: later slices' navigation and header, no page content changed.
+- Record: docs/quality/ACCESSIBILITY_AND_LOCALIZATION_REVIEW.md. The screen-reader pass, the native Arabic review and the screenshots' approval are a person's.
+- Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,380 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 846 browser tests on macOS and on Linux, 210 skipped).
+- Decisions 55 to 61 (S1.13.md) were confirmed by the user on 14 Dec 2026.
 
 ## How to resume
 

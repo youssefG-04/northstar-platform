@@ -3,6 +3,7 @@ import { useI18n } from '@northstar/i18n';
 import type { ReactNode } from 'react';
 
 import { Icon } from './icons';
+import { useReturnFocus } from './returnFocus';
 
 /**
  * Panel sliding in from the logical start (the sidebar on small screens, DESIGN_SYSTEM §4), or from the end for a
@@ -24,6 +25,7 @@ export function Drawer({
   header?: ReactNode; // shown under the title
 }) {
   const { t } = useI18n();
+  useReturnFocus(open);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>

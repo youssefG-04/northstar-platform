@@ -143,7 +143,14 @@ export function InvitationPage() {
     }
   };
 
-  if (!token) return <Notice>{t('invitation.invalid')}</Notice>;
+  if (!token) {
+    return (
+      <>
+        <h1 className="mb-4 text-heading-lg font-semibold text-ink">{t('invitation.title')}</h1>
+        <Notice>{t('invitation.invalid')}</Notice>
+      </>
+    );
+  }
   if (state.status === 'signed-in') {
     return (
       <>

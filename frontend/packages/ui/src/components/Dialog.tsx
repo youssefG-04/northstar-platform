@@ -3,6 +3,7 @@ import { useI18n } from '@northstar/i18n';
 import type { ReactNode } from 'react';
 
 import { Icon } from './icons';
+import { useReturnFocus } from './returnFocus';
 
 /** Modal dialog on Radix (focus trap, Escape, aria). The close button sits at the logical end. */
 export function Dialog({
@@ -19,6 +20,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const { t } = useI18n();
+  useReturnFocus(open);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
