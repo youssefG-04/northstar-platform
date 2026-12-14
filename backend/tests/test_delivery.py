@@ -207,6 +207,32 @@ def test_projects_start_from_a_template_with_dated_tasks_and_milestones(world: W
     assert kickoff[0]["job_role_id"] == str(world.job_role_id)
 
 
+def test_a_template_gives_its_titles_in_the_language_the_project_is_created_in(world: World) -> None:
+    client = owner(world)
+    template = send(client, "POST", "/api/v1/project-templates", {
+        "name_en": "Launch", "name_ar": "إطلاق",
+        "phases": [{"name_en": "Plan", "name_ar": "التخطيط", "tasks": [
+            {"title_en": "Kickoff", "title_ar": "اجتماع البدء", "offset_days": 0, "duration_days": 1},
+            {"title_en": "Brief", "offset_days": 0, "duration_days": 1},  # no Arabic title: the English one
+        ]}],
+        "milestones": [{"title_en": "Go live", "title_ar": "الإطلاق", "offset_days": 5}],
+    })  # fmt: skip
+    assert template.status_code == 201, template.content
+
+    def created_in(language: str) -> tuple[list[str], list[str]]:
+        body = {"name": f"Site {language}", "start_date": clock.now().date().isoformat(),
+                "template_id": template.json()["id"]}  # fmt: skip
+        response = client.post("/api/v1/projects", json.dumps(body), content_type="application/json",
+                               headers={"Accept-Language": language})  # fmt: skip
+        assert response.status_code == 201, response.content
+        project = response.json()
+        tasks = client.get(f"/api/v1/tasks?filter[project_id]={project['id']}").json()
+        return sorted(t["title"] for t in tasks), [m["title"] for m in project["milestones"]]
+
+    assert created_in("ar") == (["Brief", "اجتماع البدء"], ["الإطلاق"])
+    assert created_in("en") == (["Brief", "Kickoff"], ["Go live"])
+
+
 def test_the_budget_compares_planned_estimates_and_shows_cost_only_with_COST(world: World) -> None:
     client = owner(world)
     response = send(client, "PUT", f"/api/v1/projects/{world.project_id}/budget",

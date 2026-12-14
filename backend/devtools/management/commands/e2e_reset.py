@@ -829,6 +829,38 @@ def recreate_database(name: str, *, bucket: bool = True) -> None:
     cache.clear()  # rate-limit counters and cached permissions from earlier runs (each run has its own Valkey db)
 
 
+def seed_delta(name: str, owner_identity: Identity, suffix: str) -> tuple[Any, dict[str, Any]]:
+    """An organization the journeys change: Delta Studio for their English runs, and its twin for their Arabic runs
+    (S1.13 part 5d), each with its own people (`sales@e2e.test`, `sales.ar@e2e.test`), so a journey runs the same way
+    in both languages. Returns the organization and what the tests need of it."""
+    delta, delta_owner = bootstrap_organization(name, owner_identity)
+
+    def person(role_name: str, role: str, secret: str = "") -> tuple[Membership, dict[str, str]]:
+        email = f"{role_name}{suffix}@e2e.test"
+        who = identity(email)
+        if secret:
+            TOTP.activate(who, secret)
+        return member(delta.id, who, role), {"email": email, **({"totp_secret": secret} if secret else {})}
+
+    rep, sales = person("sales", "sales_rep")
+    _, admin = person("admin", "agency_admin", ADMIN_TOTP_SECRET)  # changes the sales structure in tests
+    commercial = seed_delta_commercial(delta.id, delta_owner, rep)
+    hr_member, hr = person("hr", "hr_manager", HR_TOTP_SECRET)  # edits profiles in tests (personal data, PERS)
+    seed_delta_delivery(delta.id, delta_owner)
+    pm_member, pm = person("pm", "project_manager")  # creates and closes projects
+    seed_delta_time(delta.id, delta_owner, pm_member, rep)
+    seed_delta_billing(delta.id, delta_owner)
+    _, finance = person("finance", "finance_manager", FINANCE_TOTP_SECRET)  # runs and issues invoices in tests
+    with tenant_context(delta.id):  # HR is the rep's line manager: the first step of the rep's leave chain
+        from contexts.people.application.profiles import ensure_profiles
+        from contexts.people.models import EmployeeProfile
+
+        ensure_profiles()
+        EmployeeProfile.objects.filter(membership_id=rep.id).update(manager_id=hr_member.id)
+    people = {"sales": sales, "admin": admin, "hr": hr, "pm": pm, "finance": finance}
+    return delta, {"organization": str(delta.id), "people": people, "rep": str(rep.id), "commercial": commercial}
+
+
 class Command(BaseCommand):
     help = "Drop, recreate, migrate and seed the e2e or demo database (development only)."
 
@@ -845,14 +877,7 @@ class Command(BaseCommand):
         TOTP.activate(owner_identity, TOTP_SECRET)
         recovery = RecoveryCodes.activate(owner_identity).get_unused_codes()
         nile, nile_owner = bootstrap_organization("Nile Creative", owner_identity)
-        delta, delta_owner = bootstrap_organization("Delta Studio", owner_identity)
         member(nile.id, identity("member@e2e.test"), "team_member")
-        # Changes made by end-to-end tests happen here, as a sales rep of another organization, so the seeded data
-        # behind the visual baselines (Nile Creative) never changes.
-        delta_rep = member(delta.id, identity("sales@e2e.test"), "sales_rep")
-        delta_admin = identity("admin@e2e.test")
-        TOTP.activate(delta_admin, ADMIN_TOTP_SECRET)
-        member(delta.id, delta_admin, "agency_admin")  # changes the Delta sales structure in tests
         roles = ["sales_rep", "project_manager", "account_manager", "team_member", "finance_staff", "team_lead"]
         colleagues = []
         for i in range(14):
@@ -867,11 +892,7 @@ class Command(BaseCommand):
         crm = seed_crm(nile.id, nile_owner, colleagues[2], reps)  # colleague03 is an account manager
         opportunities = seed_pipeline(nile.id, nile_owner, reps, crm)
         commercial = seed_commercial(nile.id, nile_owner, opportunities)
-        delta_commercial = seed_delta_commercial(delta.id, delta_owner, delta_rep)
         seed_people(nile.id, nile_owner, colleagues)
-        delta_hr = identity("hr@e2e.test")
-        TOTP.activate(delta_hr, HR_TOTP_SECRET)
-        hr_member = member(delta.id, delta_hr, "hr_manager")  # edits Delta profiles in tests (personal data, PERS)
         seed_leave(nile.id, colleagues[5])  # colleague06, the Design lead
         seed_delivery(nile.id, nile_owner, colleagues, crm["Nile Foods"])
         seed_time(nile.id, colleagues[9])
@@ -879,19 +900,10 @@ class Command(BaseCommand):
         seed_billing(nile.id, nile_owner, colleagues[7], crm["Nile Foods"])
         seed_expenses(nile.id, nile_owner, colleagues[7])
         seed_analytics(nile.id, nile_owner, colleagues[7])
-        seed_delta_delivery(delta.id, delta_owner)
-        delta_pm = member(delta.id, identity("pm@e2e.test"), "project_manager")  # creates and closes projects
-        seed_delta_time(delta.id, delta_owner, delta_pm, delta_rep)
-        seed_delta_billing(delta.id, delta_owner)
-        delta_finance = identity("finance@e2e.test")
-        TOTP.activate(delta_finance, FINANCE_TOTP_SECRET)
-        member(delta.id, delta_finance, "finance_manager")  # runs and issues invoices in tests
-        with tenant_context(delta.id):  # Delta HR is the rep's line manager: the first step of the rep's leave chain
-            from contexts.people.application.profiles import ensure_profiles
-            from contexts.people.models import EmployeeProfile
-
-            ensure_profiles()
-            EmployeeProfile.objects.filter(membership_id=delta_rep.id).update(manager_id=hr_member.id)
+        # Changes made by end-to-end tests happen in Delta Studio, so the seeded data behind the visual baselines (Nile
+        # Creative) never changes; the Arabic runs of the journeys change its twin (S1.13 part 5d).
+        delta, delta_seed = seed_delta("Delta Studio", owner_identity, "")
+        delta_ar, delta_ar_seed = seed_delta("دلتا ستوديو", identity("owner.ar@e2e.test"), ".ar")
 
         lotus_owner = identity("lotus@e2e.test")
         TOTP.activate(lotus_owner, LOTUS_TOTP_SECRET)
@@ -907,7 +919,7 @@ class Command(BaseCommand):
 
             support.request(operator.email, "Lotus's invoice PDFs have failed to render since Monday.", 24)
 
-        finished_onboarding(nile.id, delta.id, lotus.id)
+        finished_onboarding(nile.id, delta.id, delta_ar.id, lotus.id)
         # Two organizations just created, each by its own Owner (onboarding.spec.ts): Papyrus Studio is only looked at
         # (the wizard's screenshots); Scarab Media goes through the wizard, applying a pack and finishing.
         papyrus_owner = identity("papyrus@e2e.test")
@@ -921,17 +933,14 @@ class Command(BaseCommand):
             "password": PASSWORD,
             "owner": {"email": "owner@e2e.test", "totp_secret": TOTP_SECRET, "recovery_codes": recovery},
             "member": {"email": "member@e2e.test"},
-            "sales": {"email": "sales@e2e.test"},
-            "admin": {"email": "admin@e2e.test", "totp_secret": ADMIN_TOTP_SECRET},
-            "hr": {"email": "hr@e2e.test", "totp_secret": HR_TOTP_SECRET},
-            "pm": {"email": "pm@e2e.test"},
+            **delta_seed["people"],
             "account": {"email": "colleague03@e2e.test"},  # Nile's account manager (home baselines)
             "designer": {"email": "colleague10@e2e.test"},  # Nile's designer, a team member (My work)
-            "finance": {"email": "finance@e2e.test", "totp_secret": FINANCE_TOTP_SECRET},
-            "people": {"delta_rep": str(delta_rep.id), "nile_designer": str(colleagues[9].id)},
+            "people": {"delta_rep": delta_seed["rep"], "nile_designer": str(colleagues[9].id)},
             "organizations": {"nile": str(nile.id), "delta": str(delta.id)},
             "companies": {"nile_foods": crm["Nile Foods"]},
-            "commercial": {**commercial, **delta_commercial},
+            "commercial": {**commercial, **delta_seed["commercial"]},
+            "delta_ar": delta_ar_seed,
             "lotus": {"email": "lotus@e2e.test", "totp_secret": LOTUS_TOTP_SECRET, "organization": str(lotus.id)},
             "clients": {"sun": "client@e2e.test", "oasis": "oasis@e2e.test"},
             "portal": portal,

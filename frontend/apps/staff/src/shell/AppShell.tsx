@@ -309,7 +309,7 @@ export function AppShell() {
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <AskAiButton />
-            <LanguageToggle />
+            <LanguageToggle save />
             <ThemeMenu />
             <AccountMenu email={state.me.identity.email} />
           </div>

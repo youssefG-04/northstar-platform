@@ -10,7 +10,8 @@
 import { expect, test } from '@playwright/test';
 
 import { expectAccessible, expectDirection, expectNoHorizontalOverflow, prefer } from '../support/fixtures';
-import { LOCALES, OWNER_STATE, PM_STATE, SALES_STATE, THEMES } from '../support/seed';
+import { delta, LOCALES, OWNER_STATE, stateOf, THEMES } from '../support/seed';
+import { digits, pattern, text } from '../support/text';
 
 const FIXED = new Date('2026-11-20T10:00:00Z');
 
@@ -45,65 +46,75 @@ for (const locale of LOCALES) {
   }
 }
 
-test.describe('time: log, submit, approve (Delta Studio)', () => {
-  test('the PM logs time for the rep, the rep submits the week, the PM approves it', async ({ browser }, info) => {
-    test.skip(info.project.name !== 'desktop', 'one run: it changes data');
+for (const locale of LOCALES) {
+  test.describe(`time: log, submit, approve (Delta Studio) ${locale}`, () => {
+    const t = (key: string, values?: Record<string, string | number>) => text(locale, key, values);
+    const task = 'Write launch captions';
 
-    // 1. The project manager logs an hour and a half for the rep on the rep's task (D-8).
-    const pmContext = await browser.newContext({ storageState: PM_STATE });
-    const pm = await pmContext.newPage();
-    await prefer(pm, 'en', 'light');
-    await pm.goto('/tasks');
-    await pm.getByRole('link', { name: 'Write launch captions' }).first().click();
-    await pm.getByRole('button', { name: 'Log time' }).click();
-    const log = pm.getByRole('dialog', { name: 'Log time' });
-    await log.getByLabel('Duration').fill('1:30');
-    await log.getByRole('button', { name: 'Save time' }).click();
-    await expect(log).toBeHidden();
-    const logged = pm.getByRole('region', { name: 'Time' });
-    await expect(logged.getByText('sales@e2e.test')).toBeVisible();
-    await expect(logged.getByText('1:30').first()).toBeVisible();
-    await expectAccessible(pm);
+    test('the PM logs time for the rep, the rep submits the week, the PM approves it', async ({ browser }, info) => {
+      test.skip(info.project.name !== 'desktop', 'one run: it changes data');
+      const repEmail = delta(locale).people.sales.email;
 
-    // 2. The rep runs a timer from their week, which adds its minute (rounded up) to the day.
-    const repContext = await browser.newContext({ storageState: SALES_STATE });
-    const rep = await repContext.newPage();
-    await prefer(rep, 'en', 'light');
-    await rep.goto('/time');
-    await rep.getByRole('button', { name: 'Start a timer on Write launch captions' }).click();
-    await expect(rep.getByText(/Timer running/)).toBeVisible();
-    await expectAccessible(rep);
-    await rep.getByRole('button', { name: /^Stop/ }).click();
-    await expect(rep.getByText(/Timer running/)).toBeHidden();
+      // 1. The project manager logs an hour and a half for the rep on the rep's task (D-8).
+      const pmContext = await browser.newContext({ storageState: stateOf('pm', locale) });
+      const pm = await pmContext.newPage();
+      await prefer(pm, locale, 'light');
+      await pm.goto('/tasks');
+      await pm.getByRole('link', { name: task }).first().click();
+      await pm.getByRole('button', { name: t('time.log') }).click();
+      const log = pm.getByRole('dialog', { name: t('time.logTitle') });
+      await log.getByLabel(t('time.duration')).fill('1:30');
+      await log.getByRole('button', { name: t('time.save') }).click();
+      await expect(log).toBeHidden();
+      const logged = pm.getByRole('region', { name: t('time.taskTitle') });
+      await expect(logged.getByText(repEmail)).toBeVisible();
+      await expect(logged.getByText(digits(locale, '1:30')).first()).toBeVisible();
+      await expectAccessible(pm);
 
-    // They see the time in their week, correct it to two hours and submit the week.
-    // "today" as the browser sees it (the Linux image runs in UTC), the day the PM's dialog proposed
-    const today = await rep.evaluate(() =>
-      new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
-    );
-    const cell = rep.getByRole('textbox', { name: `Write launch captions on ${today}` });
-    await expect(cell).toHaveValue('1:31');
-    await cell.fill('2h');
-    await cell.press('Tab');
-    await expect(rep.getByRole('cell', { name: '2:00' }).first()).toBeVisible();
-    await expect(cell).toHaveValue('2:00');
-    await expectAccessible(rep);
-    await rep.getByRole('button', { name: 'Submit week' }).click();
-    await expect(rep.getByText('Waiting for approval').first()).toBeVisible();
-    await expect(cell).toBeDisabled();
+      // 2. The rep runs a timer from their week, which adds its minute (rounded up) to the day.
+      const repContext = await browser.newContext({ storageState: stateOf('sales', locale) });
+      const rep = await repContext.newPage();
+      await prefer(rep, locale, 'light');
+      await rep.goto('/time');
+      await rep.getByRole('button', { name: t('time.startTimerOn', { task }) }).click();
+      const running = rep.getByText(pattern(locale, 'time.timerRunning'));
+      await expect(running).toBeVisible();
+      await expectAccessible(rep);
+      await rep.getByRole('button', { name: new RegExp(`^${t('time.stopTimer')}`) }).click();
+      await expect(running).toBeHidden();
 
-    // 3. The PM approves it from the team's weeks; the rep's week is then locked.
-    await pm.goto('/time?view=team');
-    await pm.getByRole('link', { name: /sales@e2e\.test/ }).click();
-    await pm.getByRole('button', { name: 'Approve' }).click();
-    await expect(pm.getByText(/Approved time is locked/)).toBeVisible();
-    await expectAccessible(pm);
+      // They see the time in their week, correct it to two hours and submit the week.
+      // "today" as the browser sees it (the Linux image runs in UTC), the day the PM's dialog proposed
+      const tag = locale === 'ar' ? 'ar-EG-u-nu-arab' : 'en-GB';
+      const today = await rep.evaluate(
+        (tag) => new Date().toLocaleDateString(tag, { weekday: 'short', day: 'numeric', month: 'short' }),
+        tag,
+      );
+      const cell = rep.getByRole('textbox', { name: t('time.cellLabel', { task, day: today }) });
+      await expect(cell).toHaveValue(digits(locale, '1:31'));
+      await cell.fill('2h');
+      await cell.press('Tab');
+      await expect(rep.getByRole('cell', { name: digits(locale, '2:00') }).first()).toBeVisible();
+      await expect(cell).toHaveValue(digits(locale, '2:00'));
+      await expectAccessible(rep);
+      await rep.getByRole('button', { name: t('time.submit') }).click();
+      await expect(rep.getByText(t('time.status.submitted')).first()).toBeVisible();
+      await expect(cell).toBeDisabled();
 
-    await rep.reload();
-    await expect(rep.getByText(/Approved time is locked/)).toBeVisible();
-    await expect(rep.getByRole('button', { name: 'Recall' })).toHaveCount(0);
-    await expect(cell).toBeDisabled();
-    await pmContext.close();
-    await repContext.close();
+      // 3. The PM approves it from the team's weeks; the rep's week is then locked.
+      const locked = pattern(locale, 'time.approvedLocked');
+      await pm.goto('/time?view=team');
+      await pm.getByRole('link', { name: new RegExp(repEmail.replace(/[.]/g, '\\.')) }).click();
+      await pm.getByRole('button', { name: t('time.approve') }).click();
+      await expect(pm.getByText(locked)).toBeVisible();
+      await expectAccessible(pm);
+
+      await rep.reload();
+      await expect(rep.getByText(locked)).toBeVisible();
+      await expect(rep.getByRole('button', { name: t('time.recall') })).toHaveCount(0);
+      await expect(cell).toBeDisabled();
+      await pmContext.close();
+      await repContext.close();
+    });
   });
-});
+}

@@ -15,6 +15,7 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from django.utils import translation
 
 from contexts.commercial.application import catalogue
 from contexts.iam import directory
@@ -375,7 +376,15 @@ def create_project(actor: Actor, data: Mapping[str, Any]) -> ProjectView:
 
 
 def _instantiate(actor: Actor, project: Project, template: ProjectTemplate) -> None:
-    """Phases, backlog tasks at their dates, budget hours by job role, and milestones from the template."""
+    """Phases, backlog tasks at their dates, budget hours by job role, and milestones from the template. A task or a
+    milestone has one title: the template's in the language the person creating the project works in, or its other
+    language when that one is empty."""
+    arabic = (translation.get_language() or "").startswith("ar")
+
+    def title(item: Mapping[str, Any]) -> str:
+        en, ar = str(item.get("title_en") or ""), str(item.get("title_ar") or "")
+        return (ar or en) if arabic else (en or ar)
+
     budget: dict[uuid.UUID, int] = {}
     position = 0
     for i, ph in enumerate(template.phases):
@@ -385,7 +394,7 @@ def _instantiate(actor: Actor, project: Project, template: ProjectTemplate) -> N
         for t in ph["tasks"]:
             start = project.start_date + timedelta(days=t["offset_days"])
             role = uuid.UUID(t["job_role_id"]) if t.get("job_role_id") else None
-            tasks.append(Task(project=project, phase=phase, title=t["title_en"] or t["title_ar"], start_date=start,
+            tasks.append(Task(project=project, phase=phase, title=title(t), start_date=start,
                               due_date=start + timedelta(days=t["duration_days"] - 1), job_role_id=role,
                               estimate_minutes=t["estimate_minutes"], position=position, status="backlog",
                               created_by_id=actor.membership_id))  # fmt: skip
@@ -395,7 +404,7 @@ def _instantiate(actor: Actor, project: Project, template: ProjectTemplate) -> N
         Task.objects.bulk_create(tasks)
     BudgetLine.objects.bulk_create([BudgetLine(project=project, job_role_id=r, minutes=m) for r, m in budget.items()])
     Milestone.objects.bulk_create([
-        Milestone(project=project, title=m["title_en"] or m["title_ar"],
+        Milestone(project=project, title=title(m),
                   due_date=project.start_date + timedelta(days=m["offset_days"]))
         for m in template.milestones
     ])  # fmt: skip

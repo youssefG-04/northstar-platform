@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4 and 5a to 5c delivered; next, part 5d (the remaining R1 journeys run in Arabic from start to finish, and a J8 journey; G-REL-1), in two steps: 5d-1 J2 to J5, 5d-2 J7 to J15 |
-| Last pushed commit | S1.13 part 5c, the release notes and the R1 acceptance pack (`make gate` passed: backend 1,399, 79 import contracts, rule coverage 65 of 65, audit coverage, `iac-scan`, e2e 846 on macOS and on Linux with 210 skipped) |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 to 4, 5a to 5c and 5d-1 delivered; next, part 5d-2 (J7, a new J8 journey, J9, J11, J14 and J15 in Arabic from start to finish; G-REL-1). Decisions 68 to 72 wait for the user's confirmation |
+| Last pushed commit | S1.13 part 5d-1, J2 to J5 in Arabic (`make gate` passed: backend 1,400, 79 import contracts, rule coverage 65 of 65, audit coverage, `iac-scan`, e2e 858 on macOS and on Linux with 216 skipped) |
 
 ## Slice status
 
@@ -52,7 +52,7 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, `0038ba5` | [S1.12](slices/S1.12.md) |
-| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; decisions 1 to 67 confirmed by the user (12 to 14 Dec 2026); 5c (release notes, acceptance pack) pushed; next 5d (the journeys in Arabic) | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, `04ad87c`, part 5c (this commit) | [S1.13](slices/S1.13.md) |
+| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; decisions 1 to 67 confirmed by the user (12 to 14 Dec 2026); 5c (release notes, acceptance pack) and 5d-1 (J2 to J5 in Arabic) pushed; next 5d-2 | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, `04ad87c`, `db4a2bf`, part 5d-1 (this commit) | [S1.13](slices/S1.13.md) |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
 ## S1.6a result
@@ -402,6 +402,14 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Also found: the journeys that change data run in English only (G-REL-1 partial), J8 has no browser journey, and security acceptance is partial (AI-01, AI-04 need a model run; AI-07 a legal review). The notes and the pack say so; part 5d runs the journeys in Arabic and adds J8.
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,399 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 846 browser tests on macOS and on Linux, 210 skipped). No screen changed.
 - Decisions 62 to 67 (S1.13.md) were confirmed by the user on 14 Dec 2026.
+
+## S1.13 part 5d-1: J2 to J5 in Arabic (14 Dec 2026)
+
+- The journeys of J2 (a lead to an agreement), J3 (a project from the template, the timeline), J4 (booking and splitting) and J5 (logging, the timer, the week submitted and approved) run from start to finish in English and in Arabic. The Arabic runs change «دلتا ستوديو», Delta Studio's twin with its own people, seeded the same way.
+- `e2e/support/text.ts`: the journeys read their texts from the apps' catalogues and write numbers as the apps do (Arabic-Indic digits).
+- Found and fixed: a project created from a template in Arabic got the template's English titles (now the creator's language); the staff app never kept a person's language, so staff e-mails were always English (now kept when a signed-in person switches, as in the portal).
+- Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,400 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 858 browser tests on macOS and on Linux, 216 skipped). No screen changed.
+- Decisions 68 to 72 (S1.13.md) wait for the user's confirmation.
 
 ## How to resume
 

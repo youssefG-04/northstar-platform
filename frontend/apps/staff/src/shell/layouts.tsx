@@ -1,3 +1,4 @@
+import { api } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
 import { useI18n } from '@northstar/i18n';
 import { Button, LoadingState } from '@northstar/ui';
@@ -6,15 +7,21 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { usePreferences } from '../app/preferences';
 
-function LanguageToggle() {
+/** Switches the language. Signed in (`save`), it is also kept as the person's language, which their e-mails and
+ * notifications use (as in the client portal). */
+function LanguageToggle({ save = false }: { save?: boolean }) {
   const { t } = useI18n();
   const { locale, setLocale } = usePreferences();
+  const next = locale === 'en' ? 'ar' : 'en';
   return (
     <Button
       variant="ghost"
       compact
-      lang={locale === 'en' ? 'ar' : 'en'}
-      onClick={() => setLocale(locale === 'en' ? 'ar' : 'en')}
+      lang={next}
+      onClick={() => {
+        setLocale(next);
+        if (save) void api.PUT('/api/v1/me/locale', { body: { locale: next } }).catch(() => undefined);
+      }}
     >
       {t('shell.language.switchTo')}
     </Button>

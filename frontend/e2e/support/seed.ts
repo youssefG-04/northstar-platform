@@ -17,6 +17,12 @@ export const LOTUS_STATE = join(AUTH_DIR, 'lotus.json'); // the owner of Lotus A
 export const CLIENT_STATE = join(AUTH_DIR, 'client.json'); // Sun Hotels' portal user (baselines)
 export const PAPYRUS_STATE = join(AUTH_DIR, 'papyrus.json'); // Papyrus Studio's owner: a new organization, only looked at
 export const SCARAB_STATE = join(AUTH_DIR, 'scarab.json'); // Scarab Media's owner: a new organization, set up in tests
+/** The people who change data in the journeys, for the language they run in (S1.13 part 5d): Delta Studio's in
+ * English, its twin's («دلتا ستوديو») in Arabic. */
+export type Worker = 'sales' | 'admin' | 'hr' | 'pm' | 'finance';
+export const WORKERS: readonly Worker[] = ['sales', 'admin', 'hr', 'pm', 'finance'];
+export const stateOf = (who: Worker, locale: 'en' | 'ar'): string =>
+  join(AUTH_DIR, locale === 'en' ? `${who}.json` : `${who}.ar.json`);
 export { PORTAL_PORT };
 export const PORTAL = `http://localhost:${PORTAL_PORT}`;
 
@@ -40,6 +46,26 @@ export interface Seed {
   portal: { sun_hotels: string; oasis_water: string; oasis_post: string };
   papyrus: { email: string; totp_secret: string; organization: string };
   scarab: { email: string; totp_secret: string; organization: string };
+  delta_ar: DeltaSeed;
+}
+
+interface DeltaSeed {
+  organization: string;
+  people: Record<Worker, { email: string; totp_secret?: string }>;
+  rep: string;
+  commercial: { accept_token: string; draft_opportunity: string };
+}
+
+/** Delta Studio, or its twin for the Arabic runs: the organization, its people and its single-use data. */
+export function delta(locale: 'en' | 'ar'): DeltaSeed {
+  const data = seed();
+  if (locale === 'ar') return data.delta_ar;
+  return {
+    organization: data.organizations.delta,
+    people: { sales: data.sales, admin: data.admin, hr: data.hr, pm: data.pm, finance: data.finance },
+    rep: data.people.delta_rep,
+    commercial: { accept_token: data.commercial.accept_token, draft_opportunity: data.commercial.draft_opportunity },
+  };
 }
 
 export function seed(): Seed {

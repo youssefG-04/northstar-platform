@@ -20,6 +20,9 @@ import {
   SALES_STATE,
   SCARAB_STATE,
   seed,
+  delta as deltaOf,
+  stateOf,
+  WORKERS,
 } from './seed';
 import { forgetViolations } from './csp';
 import { totp } from './totp';
@@ -64,6 +67,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   await signIn(data.hr, delta, HR_STATE);
   await signIn(data.pm, delta, PM_STATE);
   await signIn(data.finance, delta, FINANCE_STATE);
+  // the same people in Delta Studio's twin, for the journeys' Arabic runs (S1.13 part 5d)
+  const twin = deltaOf('ar');
+  for (const who of WORKERS) await signIn(twin.people[who], twin.organization, stateOf(who, 'ar'));
   // Lotus Agency and its client's portal user (the portal shares the site's cookies: same host, another port)
   await signIn(data.lotus, data.lotus.organization, LOTUS_STATE);
   await signIn({ email: data.clients.sun }, data.lotus.organization, CLIENT_STATE);

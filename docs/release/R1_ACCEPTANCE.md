@@ -44,7 +44,7 @@ Every rule in scope has a test named after it, and the gate fails if one goes mi
 
 | # | Criterion | State | Evidence |
 | --- | --- | --- | --- |
-| 1 | L-1..L-10 pass; J2 completes in EN and AR | **Partial** | Rules: met. J2 runs end to end in English (`pipeline.spec.ts`, `commercial.spec.ts`); in Arabic every screen of it is checked, not the run (§4) |
+| 1 | L-1..L-10 pass; J2 completes in EN and AR | **Met** | Rules: `test_crm*.py`, `test_commercial*.py`. J2 runs from start to finish in English and in Arabic (`pipeline.spec.ts`, `commercial.spec.ts`; part 5d-1) |
 | 2 | A 5-line proposal from the catalogue in ≤ 10 min; totals match the server to the minor unit | **Usability test**; totals **Met** | Totals: the builder shows the server's totals (`commercial.spec.ts`, `test_commercial*.py`) |
 | 3 | Change orders make new versions; approved versions immutable (L-10); N-1, N-2 for retainers | **Met** | `test_commercial*.py`, `test_billing.py` |
 
@@ -111,7 +111,7 @@ Client results and reports, and integrations, are R2.
 
 | Gate | State | Evidence |
 | --- | --- | --- |
-| G-REL-1 Every journey on staging, EN and AR, 100% pass | **Partial** | 100% pass on the local stack. Every R1 journey runs end to end in English; in Arabic, every screen (screenshots, axe, the sweep), J1, J6 and J12 from start to finish with the keyboard, and parts of J5 and J7. The other journeys' runs in Arabic are part 5d |
+| G-REL-1 Every journey on staging, EN and AR, 100% pass | **Partial** | 100% pass on the local stack. Every R1 journey runs end to end in English; in Arabic, every screen (screenshots, axe, the sweep), and J1 to J6 and J12 from start to finish (part 5d-1). J7 to J15 in Arabic are part 5d-2 |
 | G-REL-2 Authenticated DAST, no high finding | **Met locally** | `make dast`, 12 Dec 2026: no high or medium alert |
 | G-REL-3 Security acceptance | **Partial** | As §2, Security |
 | G-REL-4 Performance, no p95 more than 10% slower | **Met locally** | `make perf` against `performance-baseline.json` |
@@ -123,7 +123,7 @@ Client results and reports, and integrations, are R2.
 
 | What | Who | Unblocks |
 | --- | --- | --- |
-| The other journeys run in Arabic from start to finish (J2, J3, J4, J5, J7, J8, J9, J11, J14, J15) | Part 5d | G-REL-1 |
+| The other journeys run in Arabic from start to finish (J7, J8, J9, J11, J14, J15; J2 to J5 do since part 5d-1) | Part 5d-2 | G-REL-1 |
 | AI evaluation with a model | The product owner: memory for the local model, or a Claude key and the cost | AI §2.1, AI-01, AI-04 |
 | Usability tests: J2 ≤ 10 min, J3 ≤ 20, J5 ≤ 3, J7 ≤ 1 (phone), J9 ≤ 45, J11 ≤ 10 | Pilot agencies' people, timed | The time targets |
 | Screen-reader pass and native Arabic review | A person with VoiceOver; a native Arabic reviewer | §2 Accessibility, Localization |
