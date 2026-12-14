@@ -6,6 +6,8 @@
 - **A monthly cap.** Questions are counted per organization and month. The cap is the fair-use allowance (questions
   per seat times active staff) unless the Owner sets a lower or higher one; at the cap, asking stops with a clear
   message and the date it resets.
+- **A few at once.** An organization's questions are answered at most NS_AI_AT_ONCE at a time (module `answering`):
+  one organization cannot hold every thread of the API while a model works.
 - **Answers only from tools.** The model reads through the person's own tools, and what it may show is checked by the
   answer envelope (domain/answer.py). When the provider cannot be reached the answer is "unavailable", never made up.
 - **Metering.** Every question records the model, the tokens and the time, with no content (AI_GOVERNANCE §2).
@@ -38,6 +40,7 @@ from ..infrastructure import providers
 from ..infrastructure.models import AiSettings, Conversation, Proposal, ToolCallLog, Turn, Usage
 from . import (
     actions,  # noqa: F401  (registers the write tools)
+    answering,
     proposals,
     tools,
 )
@@ -357,6 +360,11 @@ def ask(
         raise Problem("ai.off")
     if state.state == "over_cap":
         raise Problem("ai.over_cap", f"The monthly limit of {state.cap} questions is reached until {state.resets_on}.")
+    with answering.slot():  # at most NS_AI_AT_ONCE of the organization's questions at once
+        return _answer(actor, question, language, page, conversation_id)
+
+
+def _answer(actor: Actor, question: str, language: Language, page: str, conversation_id: uuid.UUID | None) -> TurnView:
     c = (
         _mine(actor, conversation_id)
         if conversation_id

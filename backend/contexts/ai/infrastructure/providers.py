@@ -14,6 +14,7 @@ raises ProviderUnavailable.
 import base64
 import json
 import logging
+import time
 from collections import deque
 from collections.abc import Iterable
 from typing import Any, ClassVar
@@ -242,6 +243,8 @@ class RehearsalProvider:
     formats_with_tools = True
 
     def complete(self, request: Request) -> Completion:
+        if settings.NS_AI_REHEARSAL_SECONDS:
+            time.sleep(settings.NS_AI_REHEARSAL_SECONDS)  # a model's time to answer, for the load tests (PT-4)
         if any(m.images for m in request.messages):
             return Completion(text=json.dumps(REHEARSAL_RECEIPT, ensure_ascii=False), usage=Usage(1500, 60))
         results = [m for m in request.messages if m.role == "tool"]

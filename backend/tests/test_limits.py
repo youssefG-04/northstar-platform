@@ -1,11 +1,14 @@
 """ST-DOS-01: API rate limits per person and per organization, and statement timeouts (MULTI_TENANCY_DESIGN §5)."""
 
 import json
+import threading
+import time
 import types
 import uuid
 from typing import Any
 
 import pytest
+import redis
 from django.db import OperationalError, connection
 from django.http import HttpRequest, HttpResponse
 from django.test import Client, RequestFactory
@@ -62,6 +65,78 @@ def test_ST_DOS_01_the_limiter_never_takes_the_service_down(
         raise ConnectionError("valkey is down")
 
     monkeypatch.setattr("kernel.ratelimit.cache.incr", unreachable)
+    assert [person.get("/api/v1/me").status_code for _ in range(3)] == [200, 200, 200]
+
+
+def test_ST_DOS_02_one_organization_has_a_few_requests_served_at_once(
+    settings: Any, worlds: tuple[World, World]
+) -> None:
+    settings.NS_ORG_IN_FLIGHT, settings.NS_ORG_WAITING = 1, 0
+    organization = worlds[0].organization_id
+    person = _person(organization)
+    assert [person.get("/api/v1/me").status_code for _ in range(2)] == [200, 200]  # one at a time: each one is served
+    serving = ratelimit.take(organization, 1)  # another of the organization's requests, still being served
+    assert serving
+    refused = person.get("/api/v1/me")
+    assert (refused.status_code, problem_code(refused), refused["Retry-After"]) == (429, "rate_limited", "1")
+    assert _person(worlds[1].organization_id).get("/api/v1/me").status_code == 200  # other organizations are served
+    ratelimit.leave(organization, serving)
+    assert person.get("/api/v1/me").status_code == 200
+
+    ratelimit.take(organization, 1, now=time.time() - ratelimit.IN_FLIGHT_STALE - 1)  # its process died long ago
+    assert person.get("/api/v1/me").status_code == 200
+
+
+def test_ST_DOS_02_a_request_over_the_limit_waits_a_moment_for_a_place(
+    settings: Any, worlds: tuple[World, World]
+) -> None:
+    settings.NS_ORG_IN_FLIGHT, settings.NS_ORG_WAITING, settings.NS_ORG_WAIT_SECONDS = 1, 1, 0.5
+    organization = worlds[0].organization_id
+    person = _person(organization)
+    serving = ratelimit.take(organization, 1)
+    assert serving
+    threading.Timer(0.1, ratelimit.leave, (organization, serving)).start()  # it ends while the next one waits
+    assert person.get("/api/v1/me").status_code == 200
+
+    serving = ratelimit.take(organization, 1)
+    assert serving
+    began = time.monotonic()
+    assert person.get("/api/v1/me").status_code == 429  # no place within the wait
+    assert time.monotonic() - began >= 0.5
+
+    ratelimit._valkey().zadd(ratelimit.waiting_key(organization), {"someone waiting": time.time()})
+    began = time.monotonic()
+    assert person.get("/api/v1/me").status_code == 429  # the waiting places are taken: refused at once
+    assert time.monotonic() - began < 0.5
+    ratelimit.leave(organization, serving)
+
+
+def test_ST_DOS_02_requests_waiting_for_a_place_are_served_in_turn(settings: Any, worlds: tuple[World, World]) -> None:
+    organization = worlds[0].organization_id
+    waiting = ratelimit._valkey()
+    waiting.zadd(ratelimit.waiting_key(organization), {"first": time.time() - 0.2, "second": time.time() - 0.1})
+    assert ratelimit.take(organization, 2) is None  # just arrived: two places free, but two requests wait before it
+    assert ratelimit.take(organization, 1, waiter="second") is None  # one place: "first" has waited longer
+    first = ratelimit.take(organization, 1, waiter="first")
+    assert first
+    waiting.zrem(ratelimit.waiting_key(organization), "first")
+    assert ratelimit.take(organization, 2, waiter="second")
+    waiting.zrem(ratelimit.waiting_key(organization), "second")
+    assert ratelimit.take(organization, 3)  # nobody waits: taken at once
+    waiting.delete(ratelimit.in_flight_key(organization))
+
+
+def test_ST_DOS_02_the_in_flight_limit_never_takes_the_service_down(
+    settings: Any, monkeypatch: pytest.MonkeyPatch, worlds: tuple[World, World]
+) -> None:
+    settings.NS_ORG_IN_FLIGHT = 1
+    person = _person(worlds[0].organization_id)
+
+    class Down:
+        def __getattr__(self, name: str) -> Any:
+            raise redis.ConnectionError("valkey is down")
+
+    monkeypatch.setattr("kernel.ratelimit._valkey", Down)
     assert [person.get("/api/v1/me").status_code for _ in range(3)] == [200, 200, 200]
 
 

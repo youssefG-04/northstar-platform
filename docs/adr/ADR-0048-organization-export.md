@@ -10,7 +10,7 @@
 ## Decision
 
 1. **The Owner asks for it, and confirms their password.** Asking for an export and downloading one both need `data.export_org:manage`, which only the Owner holds, and a sign-in in the last 5 minutes (step-up). Asking, finishing, failing, downloading and deleting are each audited (`organization.export.*`).
-2. **A worker builds it.** `POST /organization/export` answers 202 with the export, queued. A task (`lifecycle.export`) builds the archive inside the organization's tenant context, so row-level security limits every read to the organization. One export is built at a time: asking again while one is being built returns that one. A failure is recorded and another can be asked for.
+2. **A worker builds it.** `POST /organization/export` answers 202 with the export, queued. A task (`lifecycle.export`) builds the archive inside the organization's tenant context, so row-level security limits every read to the organization. One export is built at a time: asking again while one is being built returns that one. A failure is recorded and another can be asked for. Since S1.13 part 3c, at most one an hour: asking again within the hour after one is ready is refused with `export.too_soon` (ADR-0055).
 3. **What the archive holds.** One zip file:
    - `manifest.json`: format, organization, and for every entry its path, size, SHA-256, rows, columns and the columns left out;
    - `README.txt` in English and Arabic;

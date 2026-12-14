@@ -6,6 +6,8 @@ import { check } from 'k6';
 export const BASE = __ENV.BASE || 'http://host.docker.internal:8013';
 export const SESSIONS = JSON.parse(open('/local/perf/sessions.json'));
 export const PEOPLE = SESSIONS.people;
+/** Atlas Agency's people: the sessions also hold the billing studios' finance managers (PT-2). */
+export const ATLAS = PEOPLE.filter((p) => !p.organization || p.organization === SESSIONS.organization);
 
 function headers(person, write) {
   const h = {
@@ -19,27 +21,27 @@ function headers(person, write) {
   return h;
 }
 
-/** A read; `name` groups URLs with ids, `kind` is read or dashboard (their targets differ). */
-export function get(person, path, name, kind = 'read') {
+/** A read; `name` groups URLs with ids, `kind` is read or dashboard (their targets differ); `tags` adds tags (PT-4). */
+export function get(person, path, name, kind = 'read', tags = {}) {
   const response = http.get(`${BASE}${path}`, {
     headers: headers(person, false),
-    tags: { name, kind },
+    tags: { name, kind, ...tags },
   });
   check(response, { [`${name} 200`]: (r) => r.status === 200 });
   return response;
 }
 
-/** The options of a write, for http.request or http.batch; `extra` adds headers (If-Match). */
-export function writing(person, name, extra = {}, ok = [200, 201]) {
+/** The options of a write, for http.request or http.batch; `extra` adds headers (If-Match), `tags` tags. */
+export function writing(person, name, extra = {}, ok = [200, 201], tags = {}) {
   return {
     headers: { ...headers(person, true), ...extra },
-    tags: { name, kind: 'write' },
+    tags: { name, kind: 'write', ...tags },
     responseCallback: http.expectedStatuses(...ok),
   };
 }
 
-export function send(person, method, path, body, name, ok = [200, 201], extra = {}) {
-  const response = http.request(method, `${BASE}${path}`, JSON.stringify(body), writing(person, name, extra, ok));
+export function send(person, method, path, body, name, ok = [200, 201], extra = {}, tags = {}) {
+  const response = http.request(method, `${BASE}${path}`, JSON.stringify(body), writing(person, name, extra, ok, tags));
   check(response, {
     [`${name} ${ok.join('/')}`]: (r) => ok.includes(r.status),
   });

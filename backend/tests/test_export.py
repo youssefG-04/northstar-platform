@@ -180,6 +180,21 @@ def test_a_failed_export_is_recorded_and_another_can_be_asked_for(
     assert second["id"] != first["id"]
 
 
+def test_ST_DOS_02_at_most_one_export_an_hour(world: World, django_capture_on_commit_callbacks: Any) -> None:
+    client = owner(world)
+    with django_capture_on_commit_callbacks(execute=True):
+        first = client.post("/api/v1/organization/export").json()
+    assert client.get("/api/v1/organization/exports").json()[0]["status"] == "ready"
+    soon = client.post("/api/v1/organization/export")
+    assert (soon.status_code, soon.json()["code"]) == (429, "export.too_soon")
+    assert soon.json()["available_at"] > first["requested_at"]
+    later = clock.FrozenClock(clock.now() + exports.EVERY + timedelta(seconds=1))
+    with clock.use_clock(later):
+        again = client.post("/api/v1/organization/export")
+    assert again.status_code == 202
+    assert again.json()["id"] != first["id"]
+
+
 def test_archive_names_and_secret_columns() -> None:
     day = clock.now().date()
     assert archive_name("Nile Creative!", day) == f"northstar-export-nile-creative-{day.isoformat()}.zip"

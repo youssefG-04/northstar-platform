@@ -46,7 +46,7 @@ Thresholds come from [TEST_STRATEGY.md](TEST_STRATEGY.md), [../security/SECURITY
 | G-REL-1 | Full E2E suite (all journeys, EN + AR) on staging: 100% pass |
 | G-REL-2 | DAST baseline (authenticated): no high findings |
 | G-REL-3 | Security acceptance for the release (SECURITY_TEST_PLAN §4); pentest gate for R2 (GA) |
-| G-REL-4 | Performance: PT scenarios for changed areas; no p95 regression of more than 10% vs the last baseline |
+| G-REL-4 | Performance: PT scenarios for changed areas; no p95 regression of more than 10% vs the last baseline (checked by `make perf` against docs/quality/performance-baseline.json, with a 10 ms noise floor: ADR-0054) |
 | G-REL-5 | Restore drill passed within the current quarter |
 | G-REL-6 | Product acceptance sign-off (ACCEPTANCE_CRITERIA DoD-11) and release notes (EN/AR) |
 | G-REL-7 | Canary: 10% of traffic for ≥ 30 min with no SLO burn. Automatic rollback otherwise |

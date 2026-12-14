@@ -2,8 +2,8 @@
 
 - **Only one's own receipt:** a picture (PNG, JPEG or WebP, at most 5 MB) the person uploaded for an expense, scanned
   and clean. The expenses context checks that, with the person's right to claim expenses.
-- **Only when AI is on,** within the monthly cap. A reading counts like a question and is metered (feature "receipt"),
-  with no content kept.
+- **Only when AI is on,** within the monthly cap and the organization's questions at once (module answering). A
+  reading counts like a question and is metered (feature "receipt"), with no content kept.
 - **The organization's provider reads it:** Claude, or the local vision model under Ollama. It fills a fixed schema,
   and code checks every value (contexts/ai/domain/receipt.py). Text on the receipt is data, never instructions.
 - **Tesseract when no model reads it:** when the model cannot be reached, or its reading has neither the total nor the
@@ -14,7 +14,9 @@
 import json
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 from contexts.expenses.application import expenses as expense_claims
@@ -26,7 +28,7 @@ from ..domain import receipt
 from ..domain.messages import Image, Message, ProviderUnavailable, Request, Usage
 from ..infrastructure import ocr, providers
 from ..infrastructure.models import Usage as UsageRow
-from . import assistant
+from . import answering, assistant
 
 MAX_BYTES = 5 * 1024 * 1024
 PICTURES = ("image/png", "image/jpeg", "image/webp")
@@ -75,7 +77,13 @@ def read(actor: Actor, file_id: uuid.UUID) -> ReceiptView:
     today = clock.now().date()
     currencies = expense_claims.options(actor).currencies
     categories = expense_claims.categories()
+    with answering.slot():  # a reading holds a thread like a question (module answering)
+        return _read(actor, data, media_type, today, currencies, categories)
 
+
+def _read(
+    actor: Actor, data: bytes, media_type: str, today: date, currencies: Sequence[str], categories: Sequence[str]
+) -> ReceiptView:
     chosen = assistant.chosen_provider()
     started = time.monotonic()
     usage, calls, outcome, refusal = Usage(), 0, "unavailable", ""

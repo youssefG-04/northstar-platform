@@ -8,11 +8,11 @@ Since 8 Dec 2026 Northstar runs only on this Mac (ADR-0043). Every run here is l
 
 | Part | What |
 | --- | --- |
-| Machine | MacBook Pro, 8 cores, 8 GB of memory, Low Power Mode off: on mains power for PT-1 and PT-5, on battery (above 90%) from PT-3 on |
+| Machine | MacBook Pro, 8 cores, 8 GB of memory, Low Power Mode off: on mains power for PT-1, PT-5 and PT-4, on battery (above 90%) for PT-3 and PT-6 |
 | Docker | 4 cores and 4 GB: PostgreSQL 17, PgBouncer and Valkey (`make up`), and other projects' containers |
-| API | gunicorn as a cell runs it: 3 workers of 4 threads, `DEBUG` off, through PgBouncer, with the statement timeouts and rate limits of ADR-0052 (`make perf-api`) |
+| API | gunicorn as a cell's task runs it: 3 workers of 4 threads (for PT-4, 6 workers: a cell's two tasks), `DEBUG` off, through PgBouncer, with the statement timeouts and rate limits of ADR-0052 and, from PT-4 on, the fairness limits of ADR-0055 (`make perf-api`); the worker as a cell runs it, 4 at once (`make perf-worker`); the assistant answered by the rehearsal model, 2 seconds a reply |
 | Load | k6 2.4.0 in its container, on the same Mac (`make perf`) |
-| Data | `make perf-seed`, in about 7.5 minutes. **Atlas Agency:** 150 staff, 80 clients, 120 agreements, 370 projects, about 8,100 tasks, 12,100 timesheets, 137,000 time entries and 1,200 issued invoices over three years (the history ends on the day of the build, so the counts move a little). **20 billing studios** (PT-2): 7 people, 40 clients and 200 agreements each, all due this month, e-invoicing on. **300 team studios** (PT-3): 20 people each, last week filled in and not submitted |
+| Data | `make perf-seed`, in about 7.5 minutes. **Atlas Agency:** 150 staff, 80 clients, 120 agreements, 370 projects, about 8,100 tasks, 12,100 timesheets, 137,000 time entries and 1,200 issued invoices over three years (the history ends on the day of the build, so the counts move a little). **20 billing studios** (PT-2): 7 people, 40 clients and 200 agreements each, all due this month, e-invoicing on. **300 team studios** (PT-3): 20 people each, last week filled in and not submitted. **679 quiet studios** (PT-4): 3 people each, making 1,000 organizations; about 10.5 minutes in all |
 
 The database, the API and the load generator share one laptop, so these numbers are this machine's. They show the targets are met at the sizes of the scenarios, and they are the baseline for later runs on the same machine. The acceptance criterion "PT-1..PT-6 targets met on staging at production size" needs a hosted environment, which is not approved (ADR-0043).
 
@@ -29,6 +29,16 @@ The database, the API and the load generator share one laptop, so these numbers 
 | Dashboards | < 1.5 s | **141 ms** | 56 ms | 201 ms |
 
 By page, p95: invoices list 227 ms, home 147 ms, timesheets 138 ms, log time 84 ms, utilization 85 ms, time week 65 ms; every other page under 55 ms.
+
+**With the fairness limits (14 Dec 2026).** PT-1 again, held 10 minutes, with ADR-0055's limits (4 of Atlas's requests served at once and 8 waiting, in turn): 26,177 requests, 4 failed (0.015%; 3 refused because the waiting places were taken). The same day, the same run with no limit:
+
+| Kind | p95 with the limits | p95 with no limit, the same day | p95 on 13 Dec (the baseline) |
+| --- | --- | --- | --- |
+| Reads | **85 ms** | 130 ms | 59 ms |
+| Writes | **117 ms** | 197 ms | 83 ms |
+| Dashboards | **148 ms** | 221 ms | 141 ms |
+
+The medians were the same as on 13 Dec (reads 28 ms): the Mac was slower in the tail that day, with its memory swapped out, and the limits made Atlas quicker, not slower, because its own requests no longer crowd the database's 4 processors. The 13 Dec run stays the baseline. Before the requests were served in turn, 4 waiting places refused 0.73% of these requests (a request that had just arrived could take a place freed while others waited); 8 waiting places without the turn refused 0.023% but let a waiting request wait up to 2 s (reads p95 577 ms).
 
 ### PT-5: large-tenant analytics (13 Dec 2026)
 
@@ -73,9 +83,40 @@ The 300 team studios' 5,700 staff: 90% of them (5,130) open last week and submit
 
 Atlas has no stored files. The export with files was measured in S1.12 part 5d: 100 people, a year of activity and 300 files of 1 MB in 19.5 s (a 323 MB archive).
 
-### Not yet measured
+### PT-4: fairness across 1,000 organizations (14 Dec 2026)
 
-PT-4 (fairness) comes with S1.13 part 3c. PT-7 (soak) is not in S1.13.
+One person of each of the 999 small organizations works throughout, 20 pages a second in all (their week, their tasks, notifications, home). Three phases of 6 minutes:
+
+- **quiet:** only the others;
+- **flood:** Atlas floods the assistant (30 of its people ask again as soon as they are answered, each answer taking the model 4 seconds) and its Owner asks for the export every few seconds;
+- **limit:** Atlas's people open their home 110 times a second, above their organization's 6,000 a minute (the rate-limit review).
+
+The API runs as a cell's two smallest tasks, 24 threads (`make perf-api WORKERS=6`), with ADR-0055's limits. 70,900 requests; none of the others' 21,584 failed.
+
+| Measure | Target | Result |
+| --- | --- | --- |
+| The others' p95 during the flood | within 10% of before | **74 ms**, against 90 ms before (`tools/perf/check.py`) |
+| The assistant's limits | engage | 3 questions answered at once: **7,037** refused `ai.busy` at once; **202** answered until the monthly cap of 200 (two in flight as it was reached), then **2,427** refused `ai.over_cap` |
+| Exports | one at a time | **1** built; **112** refused `export.too_soon` (one an hour); never two open |
+| The others' reads | p95 < 300 ms | **90 ms** quiet, **74 ms** flood |
+| The others during the limit phase | recorded | p95 **1.1 s** (median 204 ms); **28,075** of Atlas's requests refused 429, nearly all because 4 were served and 8 waited |
+
+How the limits were chosen (ADR-0055), the others' p95 while Atlas opened its home 110 times a second:
+
+| Requests an organization may have served at once | API threads | The others' p95 |
+| --- | --- | --- |
+| no limit (13 Dec, PT-4's first run) | 12 | **37 s**; Atlas never reached its 6,000 a minute |
+| 8, refused beyond | 12 | 8.2 s |
+| 4, refused beyond (2-minute phases) | 12 | 176 ms |
+| 2, refused beyond (2-minute phases) | 12 | 120 ms |
+| 4, and 4 waiting up to 2 s | 12 | 1.3 s; but 0.73% of Atlas's PT-1 requests refused |
+| 4, and 8 waiting, in turn | 12 | 2.6 s: Atlas's 12 requests hold every thread |
+| 4, and 8 waiting, in turn (2-minute phases) | 24 | 256 ms |
+| **4, and 8 waiting, in turn** (chosen) | 24 | **1.1 s** (median 204 ms); 0.015% of Atlas's PT-1 requests refused |
+
+Waiting lets Atlas's busy moments through instead of refusing them, at the cost of the waiting requests' threads during a flood: on 12 threads the waiting places would take them all, so a cell runs at least two tasks. Two-minute phases flattered the limits; the 6-minute phases are what is recorded. Back-to-back exports, before they were spaced an hour apart, took the others' p95 from 242 ms to 921 ms.
+
+PT-7 (soak) is not in S1.13.
 
 ## Watch items
 
@@ -95,8 +136,21 @@ make perf PT=pt2-invoice-runs            # PT-2, then:
 make perf-job JOB=numbering              # PT-2's numbering and e-invoice check
 make perf PT=pt3-timesheets              # PT-3 (RATE=3 a second, about 28.5 minutes)
 make perf-job JOB=export                 # PT-6
+make perf-worker                         # in its own terminal, for PT-4's exports
+make perf PT=pt4-fairness                # PT-4, against `make perf-api WORKERS=6` (PHASE_MINUTES=6: about 19 minutes)
+make perf-check PT=pt1-interactive       # G-REL-4 again for the newest run; RECORD=1 makes it the baseline
 ```
 
 PT-2 and PT-3 change the data (invoices issued, weeks submitted): rebuild with `make perf-seed` before running them again.
 
 Each run's full summary is written to `.local/perf`. A run fails when a target is missed or more than 0.1% of requests fail.
+
+**G-REL-4.** `make perf` ends with `tools/perf/check.py`, which compares the run's p95 of every request group with [performance-baseline.json](performance-baseline.json): a group fails when it is more than 10% **and** more than 10 ms slower (10% of a 20 ms read is noise). For PT-4 it also gives the fairness verdict. The baseline holds the runs of this page; a run becomes the baseline with `make perf-check PT=... RECORD=1`, when its results are accepted. The tail also moves with the Mac's state (PT-1 with the fairness limits, above): repeat a failed comparison on the previous release's code the same day before calling it a regression.
+
+Before PT-4, Atlas's AI usage and the time of its last export decide what the run can show: a rebuilt dataset starts with neither. To run PT-4 again on the same dataset, clear them first (the perf database only):
+
+```bash
+docker exec northstar-local-postgres-1 psql -U postgres -d northstar_perf -c "delete from ai_usage; update lifecycle_export set finished_at = finished_at - interval '2 hours', requested_at = requested_at - interval '2 hours' where finished_at > now() - interval '2 hours';"
+```
+
+The small studios' sessions expire: open them again with `make perf-sessions` when the others' requests answer 401.

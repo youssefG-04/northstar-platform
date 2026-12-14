@@ -38,6 +38,7 @@ from .e2e_reset import PASSWORD, _agreement, identity, member, recreate_database
 
 TOTP_SECRET = "KBSWY3DPEHPK3PXPKBSWY3DPEHPK3PXP"  # noqa: S105  # gitleaks:allow - fixed perf-only TOTP secret
 YEARS = 3
+AI_CAP = 200  # Atlas's monthly questions: PT-4's flood reaches it
 SEED = 20261213
 
 # (role, how many); 150 in all. Privileged roles sign in with a TOTP code.
@@ -524,9 +525,23 @@ class Command(BaseCommand):
             took = stopwatch.monotonic()
             refresh.refresh(today)
             log(f"analytics built in {stopwatch.monotonic() - took:.1f} s")
+            from contexts.ai.application import assistant
+
+            assistant.save_settings(  # PT-4: Atlas floods the assistant, until its monthly cap
+                load_actor(plan.owner, mfa_enabled=True),
+                enabled=True,
+                provider="local",
+                monthly_questions=AI_CAP,
+                accept_disclosure=True,
+            )
         hashed = make_password(PASSWORD)
         studios = perf_tenants.billing_studios(hashed, TOTP_SECRET, today, log)
-        team = perf_tenants.team_studios(hashed, today, log)
+        team = perf_tenants.small_studios(
+            hashed, today, log, label="team", count=perf_tenants.TEAM_STUDIOS, size=perf_tenants.TEAM_SIZE
+        )
+        quiet = perf_tenants.small_studios(
+            hashed, today, log, label="quiet", count=perf_tenants.QUIET_STUDIOS, size=perf_tenants.QUIET_SIZE
+        )
         Path(options["out"]).write_text(json.dumps({
             "password": PASSWORD, "totp_secret": TOTP_SECRET, "organization": str(atlas.id),
             "counts": counts, "ids": plan.ids,
@@ -542,5 +557,12 @@ class Command(BaseCommand):
                          "email": s.finance_email, "agreements": s.agreements} for s in studios],
             # PT-3: the staff who submit last week (sessions from perf_sessions, not signin.py)
             "team": team,
+            # PT-4: one person of every small organization (sessions from perf_sessions too)
+            "quiet": [
+                *({**t, "group": "quiet"} for t in {t["organization"]: t for t in reversed(team)}.values()),
+                *({**q, "group": "quiet"} for q in {q["organization"]: q for q in reversed(quiet)}.values()),
+                *({"email": s.staff_email, "membership": str(s.staff_membership), "organization": str(s.organization),
+                   "week_start": team[0]["week_start"], "group": "quiet"} for s in studios),
+            ],
         }, indent=2))  # fmt: skip
         log(f"wrote {options['out']}")

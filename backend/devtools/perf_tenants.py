@@ -4,6 +4,8 @@
   instalment, or an hourly agreement's approved time of last week. E-invoicing is on, as in Egypt, so every invoice
   issued gets its submission.
 - PT-3: 300 team studios of 20 people, each with last week's timesheet filled in and not yet submitted.
+- PT-4: 679 quiet studios of 3 people, so that with Atlas and the others there are 1,000 organizations; one person
+  of each small organization works through PT-4 while Atlas floods the assistant and exports.
 
 Structure goes through the application, as in perf_seed; time and timesheets are inserted in bulk.
 """
@@ -30,6 +32,8 @@ CLIENTS_PER_STUDIO = 40
 BILLING_STAFF = 5
 TEAM_STUDIOS = 300
 TEAM_SIZE = 20  # the Owner and 19 staff
+QUIET_STUDIOS = 679  # 1 + 20 + 300 + 679 = 1,000 organizations (PT-4)
+QUIET_SIZE = 3
 HOURLY = 60_000  # EGP minor units an hour
 ADDRESS = {"kind": "B", "country": "EG", "governorate": "Cairo", "city": "Maadi", "street": "Road 9", "building": "12"}
 
@@ -41,6 +45,8 @@ class Studio:
     finance_email: str
     finance_membership: uuid.UUID
     agreements: int
+    staff_email: str
+    staff_membership: uuid.UUID
 
 
 def identity(email: str, hashed: str, totp: str | None = None) -> Identity:
@@ -225,13 +231,24 @@ def billing_studios(hashed: str, totp: str, today: date, log: Any) -> list[Studi
             ProjectMember.objects.bulk_create(members)
             Timesheet.objects.bulk_create(list(sheets.values()))
             TimeEntry.objects.bulk_create(entries)
-        studios.append(Studio(studio.id, entity.id, finance_email, finance.id, AGREEMENTS_PER_STUDIO))
+        studios.append(
+            Studio(
+                studio.id,
+                entity.id,
+                finance_email,
+                finance.id,
+                AGREEMENTS_PER_STUDIO,
+                f"billing-{k:02d}-staff-1@perf.test",
+                staff[0].id,
+            )
+        )
         log(f"billing studio {k}: {AGREEMENTS_PER_STUDIO} agreements")
     return studios
 
 
-def team_studios(hashed: str, today: date, log: Any) -> list[dict[str, str]]:
-    """Each studio's staff with last week filled in (seven hours a working day) and still open."""
+def small_studios(hashed: str, today: date, log: Any, *, label: str, count: int, size: int) -> list[dict[str, str]]:
+    """Studios of `size` people (the Owner and staff) and each one's staff, with last week filled in (seven hours a
+    working day) and still open. `label` names them: "team" (PT-3) or "quiet" (PT-4)."""
     from contexts.delivery.application import projects as delivery
     from contexts.delivery.models import ProjectMember, Task
     from contexts.people.application.profiles import ensure_profiles
@@ -240,15 +257,15 @@ def team_studios(hashed: str, today: date, log: Any) -> list[dict[str, str]]:
     last_week = week_start(today) - timedelta(days=7)
     days = [last_week + timedelta(days=d) for d in range(5)]
     out: list[dict[str, str]] = []
-    for k in range(TEAM_STUDIOS):
-        owner_identity = identity(f"team-{k:03d}-owner@perf.test", hashed)
-        studio, owner = bootstrap_organization(f"Team Studio {k:03d}", owner_identity)
+    for k in range(count):
+        owner_identity = identity(f"{label}-{k:03d}-owner@perf.test", hashed)
+        studio, owner = bootstrap_organization(f"{label.title()} Studio {k:03d}", owner_identity)
         staff = [
             (
-                f"team-{k:03d}-staff-{i + 1:02d}@perf.test",
-                member(studio.id, identity(f"team-{k:03d}-staff-{i + 1:02d}@perf.test", hashed), "team_member"),
+                f"{label}-{k:03d}-staff-{i + 1:02d}@perf.test",
+                member(studio.id, identity(f"{label}-{k:03d}-staff-{i + 1:02d}@perf.test", hashed), "team_member"),
             )
-            for i in range(TEAM_SIZE - 1)
+            for i in range(size - 1)
         ]
         with tenant_context(studio.id):
             ensure_profiles()
@@ -298,6 +315,6 @@ def team_studios(hashed: str, today: date, log: Any) -> list[dict[str, str]]:
             }
             for email, m in staff
         ]
-        if (k + 1) % 50 == 0:
-            log(f"team studios: {k + 1}")
+        if (k + 1) % 100 == 0 or k + 1 == count:
+            log(f"{label} studios: {k + 1}")
     return out

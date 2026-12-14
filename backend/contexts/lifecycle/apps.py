@@ -10,4 +10,4 @@ class LifecycleConfig(AppConfig):
     verbose_name = "Lifecycle"
 
     def ready(self) -> None:
-        from . import jobs  # noqa: F401 - deleting expired exports
+        from . import jobs, tasks  # noqa: F401 - deleting expired exports; building one (in every worker process)

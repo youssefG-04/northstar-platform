@@ -189,18 +189,21 @@ def test_api_schema_names_are_unique() -> None:
 # ST-ISO-06: cache keys name their organization, so one tenant can never read another's cached value. Every module
 # that uses the cache is listed here with the key it builds; a new one fails until it is added.
 CACHE_USERS = {
+    "contexts/ai/application/answering.py": "the questions being answered, keyed by the organization in context",
     "contexts/analytics/application/refresh.py": "the pending-rebuild flag, keyed by the organization in context",
     "contexts/iam/policy.py": "the actor, keyed by organization, membership and permission version",
-    "kernel/ratelimit.py": "request counts, keyed by membership or organization id",
+    "kernel/ratelimit.py": "request counts by membership or organization id; requests in flight by organization id",
 }
 
 
 def test_ST_ISO_06_every_cache_key_names_its_organization() -> None:
     import uuid
 
+    from contexts.ai.application import answering
     from contexts.analytics.application import refresh
     from contexts.iam.policy import actor_cache_key
     from contexts.tenancy import services as tenancy
+    from kernel import ratelimit
     from kernel.tenancy import tenant_context
 
     users = sorted(
@@ -214,3 +217,27 @@ def test_ST_ISO_06_every_cache_key_names_its_organization() -> None:
     with tenant_context(organization):
         assert str(organization) in refresh._pending_key()
     assert actor_cache_key(organization, membership, 3) == f"ns:{organization}:actor:{membership}:v3"
+    assert answering.slot_key(organization, 0) == f"ns:{organization}:ai:answering:0"
+    assert ratelimit.in_flight_key(organization) == f"ns:{organization}:in-flight"
+    assert ratelimit.waiting_key(organization) == f"ns:{organization}:in-flight-waiting"
+
+
+def test_a_worker_process_started_fresh_knows_every_task() -> None:
+    """On macOS a worker's pool processes start as fresh interpreters (billiard 4.3): they know only the tasks
+    imported while Django starts, not what Celery's discovery finds. Every task must be among them (S1.13 part 3c:
+    the export was refused as never registered)."""
+    import os
+    import subprocess
+    import sys
+
+    code = (
+        "import django; django.setup()\n"
+        "from celery import Celery\n"
+        "fresh = Celery('fresh'); fresh.finalize(); known = set(fresh.tasks)\n"
+        "from northstar.celery import app\n"
+        "app.loader.import_default_modules()\n"
+        "print(sorted(set(app.tasks) - known))\n"
+    )
+    env = {**os.environ, "DJANGO_SETTINGS_MODULE": "northstar.settings.test"}
+    run = subprocess.run([sys.executable, "-c", code], cwd=BACKEND, env=env, capture_output=True, text=True, check=True)  # noqa: S603
+    assert run.stdout.strip().splitlines()[-1] == "[]"

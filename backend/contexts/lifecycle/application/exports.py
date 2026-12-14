@@ -2,6 +2,11 @@
 
 The Owner asks for it (step-up at the API); a worker builds the archive and keeps it in storage for KEEP_DAYS; the
 Owner downloads it through a link valid for minutes. Asking, downloading and deleting are audited.
+
+One at a time, and at most one an hour (ST-DOS-02, S1.13 part 3c): building reads every row of the organization, and
+exports asked for back to back slowed the other organizations by a factor of four in PT-4. Within the hour after
+an export is ready, asking again is refused (`export.too_soon`) and the ready one can be downloaded; a failed one
+does not count.
 """
 
 import hashlib
@@ -10,7 +15,7 @@ import os
 import tempfile
 import uuid
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.db import transaction
@@ -27,6 +32,7 @@ from . import archive
 
 log = logging.getLogger(__name__)
 SHOWN = 10  # the most recent exports listed
+EVERY = timedelta(hours=1)  # the least time between two exports
 
 
 def recent() -> list[Export]:
@@ -40,6 +46,10 @@ def request(actor: Actor) -> Export:
     building = Export.objects.select_for_update().filter(status__in=OPEN).first()
     if building is not None:
         return building
+    last = Export.objects.filter(status="ready", finished_at__isnull=False).order_by("-finished_at").first()
+    if last is not None and last.finished_at is not None and clock.now() - last.finished_at < EVERY:
+        after = last.finished_at + EVERY
+        raise Problem("export.too_soon", extra={"available_at": after.isoformat()})
     export = Export(requested_by_id=actor.membership_id, requested_at=clock.now())
     export.save(force_insert=True)
     audit.record("organization.export.requested", "export", export.id, {}, actor_id=actor.identity_id)

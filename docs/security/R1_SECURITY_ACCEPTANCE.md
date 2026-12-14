@@ -55,10 +55,9 @@ Since 8 Dec 2026 Northstar runs only on this Mac (ADR-0043). "Staging" in the pl
 | OPS-01 | Pass | `test_support_access.py` (SOD-7: Owner approval with step-up, at most 72 hours, every read in the tenant's audit log) |
 | EXP-01 | Pass | `test_N_20_only_the_owner_signed_in_recently_may_export`, links of at most 5 minutes, `test_the_archive_is_kept_a_week_then_deleted`. The archive is encrypted at rest by the bucket's encryption in cells; the local SeaweedFS store does not encrypt |
 | DOS-01 | **Pass (new)** | `test_limits.py`: 1,200 requests a minute per person and 6,000 per organization (429 with `Retry-After`; never blocks when Valkey is down); statements cancelled after 5 s in a request and 60 s in a job, answered 503 `busy` |
-| Load and fairness test reviewed (DOS-02) | Open | PT-1 to PT-6, PT-4 for fairness: S1.13 part 3 |
+| Load and fairness test reviewed (DOS-02) | **Pass (local), new** | PT-1 to PT-6 met their targets on this Mac ([PERFORMANCE_BASELINE](../quality/PERFORMANCE_BASELINE.md)); PT-4 found three ways one organization could slow the others and ADR-0055 limits them: the assistant three at a time (`test_ST_DOS_02_an_organization_has_its_questions_answered_a_few_at_once`), 4 requests served at once and 8 waiting, in turn (`test_ST_DOS_02_one_organization_has_a_few_requests_served_at_once`, `..._waits_a_moment_for_a_place`, `test_ST_DOS_02_requests_waiting_for_a_place_are_served_in_turn`, `..._never_takes_the_service_down`), one export an hour (`test_ST_DOS_02_at_most_one_export_an_hour`). The rate limits were reviewed and kept. A hosted run at production size waits for hosting |
 
 ## What is still open for R1
 
-1. PT-1 to PT-6 and the fairness review (part 3).
-2. AI-01 and AI-04 with a model: needs memory on the Mac for the local model, or a Claude key and approval of the cost.
-3. AI-07's legal-basis review, with the pilot sign-off.
+1. AI-01 and AI-04 with a model: needs memory on the Mac for the local model, or a Claude key and approval of the cost.
+2. AI-07's legal-basis review, with the pilot sign-off.

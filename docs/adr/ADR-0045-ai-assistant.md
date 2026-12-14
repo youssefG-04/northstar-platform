@@ -45,7 +45,7 @@
    - Keys that must never leave are dropped: secrets, pay, national ids, IBANs, leave reasons, medical details.
    - Text that reads like an instruction is flagged, in English or Arabic, and the model is told it is data. The flag is logged.
    - Permissions never depend on the model's obedience.
-7. **A monthly cap per organization.** By default it is the fair-use allowance: 40 questions per active staff member, pooled. The Owner may set another. At the cap, asking stops with the date it resets (`ai.over_cap`, 429).
+7. **A monthly cap per organization.** By default it is the fair-use allowance: 40 questions per active staff member, pooled. The Owner may set another. At the cap, asking stops with the date it resets (`ai.over_cap`, 429). Since S1.13 part 3c an organization's questions are also answered at most three at a time (`ai.busy`, 429; ADR-0055).
 8. **Metering and retention.**
    - **Usage:** a row per question with the provider, model, requests, tokens (input, output, cache read and write), time and outcome. It holds no content and is kept for billing.
    - **Conversations:** questions, the answers shown and the tool calls (arguments and outcome, never results) are kept for 12 months after the last question, then deleted by a daily job.

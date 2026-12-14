@@ -55,7 +55,7 @@ locals {
     {
       api = {
         command = ["api"], cpu = var.api.cpu, memory = var.api.memory, count = var.api.min, owner = false,
-        extra   = {}, port = 8000
+        extra   = { NS_ORG_IN_FLIGHT = tostring(var.org_in_flight), NS_ORG_WAITING = tostring(var.org_waiting) }, port = 8000
       }
       beat = {
         command = ["beat"], cpu = 256, memory = 512, count = 1, owner = false, extra = {}, port = null

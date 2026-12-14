@@ -357,6 +357,38 @@ def test_the_monthly_cap_stops_questions_and_unanswered_ones_do_not_count(world:
     assert len(usage) == 6
 
 
+def test_ST_DOS_02_an_organization_has_its_questions_answered_a_few_at_once(
+    world: World, scripted: Any, settings: Any, monkeypatch: Any
+) -> None:
+    from django.core.cache import cache
+
+    from contexts.ai.application import answering
+
+    turn_on(world)
+    other = build_world("AI elsewhere")
+    turn_on(other)
+    settings.NS_AI_AT_ONCE = 1
+    taken = answering.slot_key(world.organization_id, 0)
+    cache.set(taken, "someone else's question", 60)
+    with tenant_context(world.organization_id):
+        before = (Conversation.objects.count(), UsageRow.objects.count())
+    busy = send(member(world), "POST", ASK, {"question": "Anything late?"})
+    assert (busy.status_code, problem_code(busy)) == (429, "ai.busy")
+    with tenant_context(world.organization_id):
+        assert (Conversation.objects.count(), UsageRow.objects.count()) == before  # nothing saved, nothing counted
+    assert send(member(other), "POST", ASK, {"question": "Anything late?"}).status_code == 201  # others are not held
+
+    cache.delete(taken)
+    assert send(member(world), "POST", ASK, {"question": "Anything late?"}).status_code == 201
+    assert cache.get(taken) is None  # freed when the answer is given
+
+    def unreachable(*args: Any, **kwargs: Any) -> None:
+        raise ConnectionError("valkey down")
+
+    monkeypatch.setattr("contexts.ai.application.answering.cache.add", unreachable)
+    assert send(member(world), "POST", ASK, {"question": "Anything late?"}).status_code == 201  # open, not closed
+
+
 def test_ST_AI_08_the_owners_hear_at_80_and_100_percent_of_the_cap_once_each(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:

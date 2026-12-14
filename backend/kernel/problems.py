@@ -99,6 +99,16 @@ TITLES: dict[str, tuple[int, str, str]] = {
         "This month's limit of AI questions is reached.",
         "بلغت المؤسسة حد أسئلة الذكاء الاصطناعي لهذا الشهر.",
     ),
+    "export.too_soon": (
+        429,
+        "An export was prepared less than an hour ago. Download it, or prepare another later.",
+        "تم تجهيز نسخة من البيانات قبل أقل من ساعة. نزّلها، أو جهّز نسخة أخرى لاحقًا.",
+    ),
+    "ai.busy": (
+        429,
+        "The assistant is answering other questions from your organization. Try again in a moment.",
+        "المساعد يجيب الآن عن أسئلة أخرى من مؤسستك. حاول مرة أخرى بعد قليل.",
+    ),
     "ai.proposal_decided": (
         409,
         "This proposal was already confirmed or dismissed.",

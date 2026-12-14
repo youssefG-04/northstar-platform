@@ -149,6 +149,18 @@ variable "email_from" {
   type        = string
 }
 
+variable "org_in_flight" {
+  description = "Requests one organization may have served at once across the cell (ST-DOS-02, kernel/ratelimit.py, ADR-0055); measured in PT-4. 0 turns it off."
+  type        = number
+  default     = 4
+}
+
+variable "org_waiting" {
+  description = "Requests of one organization that may wait a moment for a place when org_in_flight are being served (ADR-0055); measured in PT-1 and PT-4."
+  type        = number
+  default     = 8
+}
+
 variable "waf_rate_limit" {
   description = "Requests per 5 minutes from one IP address before WAF blocks it."
   type        = number

@@ -34,10 +34,16 @@ The pilot's exit criteria include PT-1 to PT-6 and a baseline for G-REL-4. There
 - A run that slows a page by more than 10% is visible against the table; the automated comparison comes with part 3c.
 - The numbers do not predict a hosted cell's: they come from a laptop where one process's load slows the others.
 
-## Addendum: part 3b (13 Dec 2026, proposed; S1.13 decisions 25 to 31 wait for the user's confirmation)
+## Addendum: part 3b (13 Dec 2026; S1.13 decisions 25 to 31, confirmed by the user on 13 Dec 2026)
 
 7. **The scenarios' small agencies are built beside Atlas** in the same database: 20 billing studios for PT-2 and 300 team studios for PT-3 (`devtools/perf_tenants.py`).
 8. **Thousands of load users are signed in within the process** (`make perf-sessions`), with the real session and organization code and without the password check. Only staff without two-factor are signed in this way; the people with it still sign in through the API (point 4).
 9. **A scenario may run faster than the plan's peak**, never slower: PT-3 submits at four times the plan's rate.
 10. **Targets that need a missing integration are reported as not measurable**, with what could be checked instead: PT-2's e-invoice queue drain waits for an e-invoicing provider; every issued invoice is checked for its submission.
+
+## Addendum: part 3c (14 Dec 2026, proposed; S1.13 decisions 37 to 39 wait for the user's confirmation)
+
+11. **PT-4 runs 1,000 organizations in one database**: Atlas, the 320 studios of PT-2 and PT-3, and 679 quiet studios of 3 people. One person of each of the 999 small ones works throughout while Atlas floods the assistant and the export, then sends costly requests above its limit. The perf API and worker use their own queues (`ns-perf-`), and the assistant is answered by the rehearsal model with a set time a reply: no model is loaded on the Mac, and no question leaves it.
+12. **G-REL-4 is checked by `tools/perf/check.py`** after every `make perf`: each request group's p95 against [performance-baseline.json](../quality/performance-baseline.json). A group fails when it is more than 10% and more than 10 ms slower: 10% of a 20 ms read is noise. A run becomes the baseline only when recorded (`make perf-check RECORD=1`), after its results are accepted. On this laptop the tail also moves with the machine's state: on 14 Dec 2026, with memory swapped out, PT-1 on unchanged code and with no fairness limit had a read p95 of 130 ms, against 60 ms on 13 Dec, while the medians were the same. So a failed comparison is repeated on the previous release's code the same day before it counts as a regression.
+13. **PT-4 runs on an API sized as a cell's smallest**: two tasks of 12 threads (`make perf-api WORKERS=6`). The other scenarios run on one task's 12 threads, as before. A waiting request holds a thread, so the fairness limits are measured on the threads a cell has.
 

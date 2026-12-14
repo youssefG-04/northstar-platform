@@ -5,7 +5,7 @@
 //   VUS (200), HOLD (30m): the load and how long it is held, after a two-minute ramp.
 import { sleep } from 'k6';
 
-import { PEOPLE, get, may, pick, send, summary } from './lib.js';
+import { ATLAS, get, may, pick, send, summary } from './lib.js';
 
 const VUS = Number(__ENV.VUS || 200);
 const HOLD = __ENV.HOLD || '30m';
@@ -262,7 +262,7 @@ function weighted(person, list) {
 }
 
 export default function () {
-  const person = PEOPLE[((__VU - 1) * 7) % PEOPLE.length]; // 7 and 150 share no factor: any VUS mixes the roles
+  const person = ATLAS[((__VU - 1) * 7) % ATLAS.length]; // 7 and 150 share no factor: any VUS mixes the roles
   weighted(person, pages[persona(person)])(person);
   sleep(3 + Math.random() * 5);
 }

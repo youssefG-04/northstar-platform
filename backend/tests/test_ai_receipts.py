@@ -186,6 +186,21 @@ def test_the_model_reads_ones_own_receipt_into_a_draft_and_nothing_is_saved(worl
     assert used(world) == 2  # the reading counts like a question, after the one the test world holds
 
 
+def test_a_reading_waits_for_a_free_slot_like_a_question(world: World, settings: Any) -> None:
+    from django.core.cache import cache
+
+    from contexts.ai.application import answering
+
+    turn_on(world)
+    file_id = stored_receipt(world, world.owner_membership_id)
+    settings.NS_AI_AT_ONCE = 1
+    cache.set(answering.slot_key(world.organization_id, 0), "a question", 60)
+    response = read(world, file_id)
+    assert (response.status_code, problem_code(response)) == (429, "ai.busy")
+    assert receipt_usage(world) == []
+    cache.delete(answering.slot_key(world.organization_id, 0))
+
+
 def test_tesseract_reads_it_when_no_model_answers(world: World, scripted: Any, tmp_path: Path) -> None:
     turn_on(world)
     file_id = stored_receipt(world, world.owner_membership_id)

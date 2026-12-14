@@ -1,4 +1,4 @@
-"""Open sessions for the PT-3 staff of the performance dataset (S1.13 part 3b; development only).
+"""Open sessions for the PT-3 and PT-4 staff of the performance dataset (S1.13 parts 3b and 3c; development only).
 
 PT-3 needs thousands of people signed in, and allauth lets one address sign in 30 times a minute: through the API that
 would take hours. Here each person is signed in within the process, through the same session and organization code
@@ -19,7 +19,7 @@ from contexts.iam.models import Identity
 
 
 class Command(BaseCommand):
-    help = "Open sessions for the PT-3 staff of the perf dataset and save them (development only)."
+    help = "Open sessions for the PT-3 and PT-4 staff of the perf dataset and save them (development only)."
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--seed", required=True, help="the perf dataset's description (perf_seed --out)")
@@ -31,9 +31,10 @@ class Command(BaseCommand):
             raise CommandError(f"refusing to run on {name!r}: set NS_DB_NAME to a database ending in _perf")
         settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "testserver"]
         seed = json.loads(Path(options["seed"]).read_text())
-        identities = {i.email: i for i in Identity.objects.filter(email__in=[p["email"] for p in seed["team"]])}
+        wanted = [*seed["team"], *seed["quiet"]]
+        identities = {i.email: i for i in Identity.objects.filter(email__in=[p["email"] for p in wanted])}
         out = []
-        for n, person in enumerate(seed["team"], 1):
+        for n, person in enumerate(wanted, 1):
             client = Client()
             client.force_login(identities[person["email"]])
             client.get("/_allauth/browser/v1/auth/session")  # sets the CSRF cookie, as the apps' first call does
@@ -52,5 +53,6 @@ class Command(BaseCommand):
             if n % 1000 == 0:
                 self.stdout.write(f"sessions: {n}")
         Path(options["out"]).parent.mkdir(parents=True, exist_ok=True)
-        Path(options["out"]).write_text(json.dumps({"people": out}))
+        team = len(seed["team"])  # PT-3's people, then one person of every small organization (PT-4)
+        Path(options["out"]).write_text(json.dumps({"people": out[:team], "quiet": out[team:]}))
         self.stdout.write(f"sessions: {len(out)} -> {options['out']}")

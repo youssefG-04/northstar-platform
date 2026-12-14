@@ -49,5 +49,5 @@ Measuring the R1 acceptance list against the code found these gaps:
 
 - An inline style or script in our code, or in a new library, fails the browser tests before it reaches anyone.
 - A new command that forgets its audit event fails the gate. A new route that is not audited must say why in the list.
-- A burst from one person or one organization is stopped at 1,200 or 6,000 requests a minute. Pilot traffic is far below that (PT-1 plans 200 users). PT-4 (S1.13 part 3) measures fairness and may tune the limits.
+- A burst from one person or one organization is stopped at 1,200 or 6,000 requests a minute. Pilot traffic is far below that (PT-1 plans 200 users). PT-4 (S1.13 part 3) measures fairness and may tune the limits. It kept them, and added limits on what an organization has served at once and on its exports (ADR-0055).
 - A request whose query runs past 5 seconds fails with `busy`; slow reports belong in read models or jobs.

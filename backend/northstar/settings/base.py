@@ -80,6 +80,11 @@ NS_APP_DB_ROLE = env("NS_APP_DB_ROLE", "ns_app")
 # ST-DOS-01: requests per minute (kernel/ratelimit.py) and the longest a statement may run (BACKEND_ARCHITECTURE §13).
 NS_RATE_KEYS = "contexts.iam.session.rate_keys"
 NS_RATE_LIMITS = {"membership": int(env("NS_RATE_MEMBERSHIP", "1200")), "organization": int(env("NS_RATE_ORG", "6000"))}
+# ST-DOS-02: requests one organization may have served at once across the cell, and waiting for a place (kernel/
+# ratelimit.py); 0 is off. Cells set 4 and 4 (S1.13 part 3c, ADR-0055).
+NS_ORG_IN_FLIGHT = int(env("NS_ORG_IN_FLIGHT", "0"))
+NS_ORG_WAITING = int(env("NS_ORG_WAITING", "8"))
+NS_ORG_WAIT_SECONDS = float(env("NS_ORG_WAIT_SECONDS", "2"))
 NS_STATEMENT_TIMEOUT_MS = int(env("NS_STATEMENT_TIMEOUT_MS", "5000"))
 NS_JOB_STATEMENT_TIMEOUT_MS = int(env("NS_JOB_STATEMENT_TIMEOUT_MS", "60000"))
 NS_FRONTEND_URL = env("NS_FRONTEND_URL", "http://localhost:5173")
@@ -195,6 +200,8 @@ NS_AI_CLAUDE_KEY = env("NS_AI_CLAUDE_KEY", "")
 NS_AI_CLAUDE_MODEL = env("NS_AI_CLAUDE_MODEL", "claude-opus-5-5")
 NS_AI_TIMEOUT_SECONDS = float(env("NS_AI_TIMEOUT_SECONDS", "120"))
 NS_AI_QUESTIONS_PER_SEAT = int(env("NS_AI_QUESTIONS_PER_SEAT", "40"))  # the monthly fair-use allowance, pooled
+NS_AI_AT_ONCE = int(env("NS_AI_AT_ONCE", "3"))  # ST-DOS-02: questions one organization may have answered at once
+NS_AI_REHEARSAL_SECONDS = float(env("NS_AI_REHEARSAL_SECONDS", "0"))  # how long each rehearsal reply takes (load tests)
 NS_AI_OFF = env("NS_AI_OFF", "0") == "1"
 
 # ST-SEC-02: every log line is scrubbed of personal data (kernel/logs.py); workers keep this configuration.

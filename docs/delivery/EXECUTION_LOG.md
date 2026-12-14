@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance) and 2 (scans) delivered; parts 3a (dataset, harness, PT-1, PT-5) and 3b (PT-2, PT-3, PT-6) done; next, part 3c (PT-4 fairness, the rate-limit review, the G-REL-4 comparison) |
-| Last pushed commit | S1.13 part 3b, PT-2, PT-3 and PT-6 (`make gate` passed: backend 1,234, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). Every measurable target met on this machine; PT-2's e-invoice queue drain needs a provider |
+| Slice in progress | **S1.13 Pilot hardening**: parts 1 (R1 security acceptance), 2 (scans) and 3 (performance: 3a, 3b, 3c) delivered; next, part 4 (the restore drill and the runbooks) |
+| Last pushed commit | S1.13 part 3c, PT-4 fairness, the fairness limits and the G-REL-4 check (`make gate` passed: backend 1,242, 79 import contracts, audit coverage, `iac-scan`, e2e 445 on macOS and on Linux with 21 skipped). PT-4's fairness target met; decisions 32 to 39 wait for confirmation |
 
 ## Slice status
 
@@ -352,7 +352,18 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - PT-6, Atlas's export (150 people): 11.9 s against 15 minutes.
 - Results in docs/quality/PERFORMANCE_BASELINE.md. From PT-3 on the Mac was on battery (above 90%, Low Power Mode off).
 - Gate: `make gate` passed on battery with Low Power Mode off, as the user chose (backend 1,234 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed. The first run stopped at semgrep's self-test (PyPI timed out fetching semgrep), so the stages from there on were run on the same code; in that run, the first 35 Linux browser tests could not reach the Linux browser container (socket hang up) while the other 410 passed, and the Linux run was repeated and passed in full.
-- Decisions 25 to 31 (S1.13.md) wait for the user's confirmation.
+- Decisions 25 to 31 (S1.13.md) were confirmed by the user on 13 Dec 2026.
+
+## S1.13 part 3c: PT-4 fairness, the rate-limit review and the G-REL-4 check (14 Dec 2026)
+
+- PT-4 runs 1,000 organizations: the 999 small ones work throughout while Atlas floods the assistant and the export, then sends costly requests above its limit. Its first runs found three ways one organization could slow the others, each within every limit: questions to the assistant holding the API's threads, costly requests taking the database (the others' p95 37 s), and exports one after the other.
+- ADR-0055 limits them: the assistant three at a time per organization; 4 requests served at once per organization and 8 waiting up to 2 s, in turn; one export an hour. The rate limits a minute were reviewed and kept.
+- The user chose on 14 Dec 2026 that a request over the limit waits a moment. With 4 waiting places and no turn, 0.73% of Atlas's normal PT-1 traffic was refused; served in turn with 8 waiting places, 0.015%, and Atlas's reads were quicker than with no limit the same day. A waiting request holds an API thread, so PT-4 now runs on 24 threads, a cell's two smallest tasks.
+- PT-4: the others' p95 74 ms during the flood against 90 ms before; every cap engaged; none of the others' requests failed; 1.1 s while Atlas sent costly requests.
+- `tools/perf/check.py` checks G-REL-4 after every `make perf`. PT-1 on 14 Dec was slower in the tail than on 13 Dec with or without the limits (memory swapped out; medians unchanged), so the 13 Dec run stays its baseline.
+- A Mac worker could not build exports or send e-mail (its pool's processes start fresh); every task is now imported while Django starts.
+- Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,242 tests, 79 import contracts, audit coverage, dependency audits, semgrep, `iac-scan`, 445 browser tests on macOS and on Linux, 21 skipped). No screen changed.
+- Decisions 32 to 39 (S1.13.md) wait for the user's confirmation.
 
 ## How to resume
 

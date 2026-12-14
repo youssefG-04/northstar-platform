@@ -5,12 +5,12 @@
 //   VUS (30), HOLD (5m).
 import { sleep } from 'k6';
 
-import { PEOPLE, get, may, pick, summary } from './lib.js';
+import { ATLAS, get, may, pick, summary } from './lib.js';
 
 const VUS = Number(__ENV.VUS || 30);
 const HOLD = __ENV.HOLD || '5m';
 const VIEWS = ['owner', 'finance', 'operations', 'people', 'sales', 'account', 'project', 'member'];
-const READERS = PEOPLE.filter((p) => !['team_member', 'team_lead'].includes(p.role));
+const READERS = ATLAS.filter((p) => !['team_member', 'team_lead'].includes(p.role));
 
 const thresholds = {
   'http_req_duration{kind:dashboard}': ['p(95)<1500'],
