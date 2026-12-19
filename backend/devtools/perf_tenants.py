@@ -16,7 +16,6 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from allauth.account.models import EmailAddress
-from allauth.mfa.totp.internal.auth import TOTP
 
 from contexts.iam.models import Identity
 from contexts.iam.policy import load_actor
@@ -49,13 +48,11 @@ class Studio:
     staff_membership: uuid.UUID
 
 
-def identity(email: str, hashed: str, totp: str | None = None) -> Identity:
+def identity(email: str, hashed: str) -> Identity:
     """A verified identity with the dataset's password hash (hashing one per person would take minutes)."""
     person = Identity.objects.create_user(email, None)
     Identity.objects.filter(id=person.id).update(password=hashed)
     EmailAddress.objects.create(user=person, email=email, verified=True, primary=True)
-    if totp:
-        TOTP.activate(person, totp)
     return person
 
 
@@ -97,7 +94,7 @@ def _entity(actor: Any, name: str, prefix: str) -> tuple[Any, Any]:
     return entity, vat
 
 
-def billing_studios(hashed: str, totp: str, today: date, log: Any) -> list[Studio]:
+def billing_studios(hashed: str, today: date, log: Any) -> list[Studio]:
     from contexts.billing.application import einvoices
     from contexts.billing.models import ClientTaxAddress
     from contexts.commercial.application import catalogue
@@ -112,16 +109,16 @@ def billing_studios(hashed: str, totp: str, today: date, log: Any) -> list[Studi
     studios = []
     for k in range(1, BILLING_STUDIOS + 1):
         name = f"Billing Studio {k:02d}"
-        owner_identity = identity(f"billing-{k:02d}-owner@perf.test", hashed, totp)
+        owner_identity = identity(f"billing-{k:02d}-owner@perf.test", hashed)
         studio, owner = bootstrap_organization(name, owner_identity)
         finance_email = f"billing-{k:02d}-finance@perf.test"
-        finance = member(studio.id, identity(finance_email, hashed, totp), "finance_manager")
+        finance = member(studio.id, identity(finance_email, hashed), "finance_manager")
         staff = [
             member(studio.id, identity(f"billing-{k:02d}-staff-{i + 1}@perf.test", hashed), "team_member")
             for i in range(BILLING_STAFF)
         ]
         with tenant_context(studio.id):
-            actor = load_actor(owner, mfa_enabled=True)
+            actor = load_actor(owner)
             entity, vat = _entity(actor, name, "BS")
             einvoices.save_profile(actor, entity.id, EINVOICING)
             designer = catalogue.save_job_role(actor, None, {"name_en": "Designer", "name_ar": "مصمم"}).id
@@ -269,7 +266,7 @@ def small_studios(hashed: str, today: date, log: Any, *, label: str, count: int,
         ]
         with tenant_context(studio.id):
             ensure_profiles()
-            actor = load_actor(owner, mfa_enabled=True)
+            actor = load_actor(owner)
             project = delivery.create_project(
                 actor,
                 {"name": "Studio work", "billable": False, "start_date": (last_week - timedelta(days=30)).isoformat()},

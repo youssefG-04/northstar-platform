@@ -43,7 +43,6 @@ class IdentityOut(Schema):
     email: str
     name: str
     locale: str
-    mfa_enabled: bool
 
 
 class MembershipBrief(Schema):
@@ -67,7 +66,6 @@ class MeOut(Schema):
     organization: OrganizationBrief | None
     membership: MembershipBrief | None
     capabilities: dict[str, list[str]]
-    mfa_required: bool
     # the features of the plan this organization has (FR-TEN-03); screens hide the rest
     features: list[str] = Field(default_factory=list)
     # a support session (SOD-7): when its read-only access ends
@@ -156,8 +154,6 @@ class RoleTemplateOut(Schema):
 
 
 def _me(request: HttpRequest) -> MeOut:
-    from allauth.mfa.utils import is_mfa_enabled
-
     identity = _identity(request)
     actor: policy.Actor | None = getattr(request, "actor", None)
     identity_out = IdentityOut(
@@ -165,10 +161,9 @@ def _me(request: HttpRequest) -> MeOut:
         email=identity.email,
         name=identity.name,
         locale=identity.locale,
-        mfa_enabled=is_mfa_enabled(identity),
     )
     if actor is None:
-        return MeOut(identity=identity_out, organization=None, membership=None, capabilities={}, mfa_required=False)
+        return MeOut(identity=identity_out, organization=None, membership=None, capabilities={})
     from contexts.tenancy.models import Organization
 
     organization = Organization.objects.get(id=actor.organization_id)
@@ -179,7 +174,6 @@ def _me(request: HttpRequest) -> MeOut:
             id=actor.membership_id, type=actor.member_type, roles=sorted(actor.roles), classes=sorted(actor.classes)
         ),
         capabilities={p: sorted(s) for p, s in sorted(actor.grants.items())},
-        mfa_required=actor.requires_mfa and not actor.mfa_enabled,
         features=entitlements.features(),
         support_ends_at=_support_ends_at(actor),
     )
@@ -195,7 +189,7 @@ def _support_ends_at(actor: policy.Actor) -> datetime | None:
 @router.get("/me", response=MeOut)
 @policy.identity()
 def me(request: HttpRequest) -> MeOut:
-    """Identity, bound organization and effective capabilities. Allowed before MFA enrolment so the UI can prompt."""
+    """Identity, bound organization and effective capabilities. Allowed before an organization is chosen."""
     return _me(request)
 
 

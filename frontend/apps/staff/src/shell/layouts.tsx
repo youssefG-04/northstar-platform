@@ -54,7 +54,7 @@ export function FullPageLoading() {
   );
 }
 
-type Target = '/account/login' | '/organizations' | '/account/security';
+type Target = '/account/login' | '/organizations';
 
 /**
  * Navigates exactly once, to the target captured at mount, and shows the loading state meanwhile.
@@ -77,7 +77,7 @@ export function RedirectTo({ to, returnTo }: { to: Target; returnTo?: string }) 
   return <FullPageLoading />;
 }
 
-/** Requires a signed-in identity; organization and MFA are not required yet (choosing one, enrolling MFA). */
+/** Requires a signed-in identity; an organization is not required yet (choosing one). */
 export function RequireSignedIn({ children }: { children: ReactNode }) {
   const { state } = useAuth();
   const location = useLocation();

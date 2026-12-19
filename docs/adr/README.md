@@ -14,7 +14,7 @@
 | [0010](ADR-0010-cloud-hosting-and-cells.md) | AWS with regional cells | Accepted (proposal), legal dependency |
 | [0011](ADR-0011-ci-cd-and-quality-gates.md) | CI/CD and quality gates | Accepted (proposal) |
 | [0012](ADR-0012-observability.md) | Observability | Accepted (proposal) |
-| [0013](ADR-0013-identity-and-authentication.md) | Identity: Django + allauth, MFA; SSO in R3 | Accepted (proposal) |
+| [0013](ADR-0013-identity-and-authentication.md) | Identity: Django + allauth; SSO in R3 (MFA removed by 0058) | Accepted (proposal) |
 | [0014](ADR-0014-authorization-policy-layer.md) | Authorization policy layer | Accepted (proposal) |
 | [0015](ADR-0015-ai-integration.md) | AI integration | Accepted (proposal) |
 | [0016](ADR-0016-search.md) | PostgreSQL full-text search first | Accepted (proposal) |
@@ -61,3 +61,4 @@
 | [0055](ADR-0055-fairness-limits.md) | Fairness limits between organizations: at most three questions to the assistant answered at once per organization (`ai.busy`); at most 4 requests served at once per organization across the cell and 8 waiting up to 2 s, in turn, counted in Valkey, open when it is down, off in development; at most one export an hour; the limits a minute kept; every background task imported while Django starts |
 | [0056](ADR-0056-local-restore-drill.md) | The restore drill on this Mac: `make restore-drill` backs up a database and the files it needs, restores beside the original (never over it), and compares rows, schema, row-level security and grants, checks isolation as the app role and the files' checksums, and records the recovery time; on the Mac the recovery point is the last backup |
 | [0057](ADR-0057-working-through-an-outage.md) | Working through a service outage: the cache never takes a request down (a miss when Valkey is down, its limits open); a job a change asks for is sent after the change is saved and kept in the outbox when the queue is down; e-mail is sent at once then; `make game-day` each quarter, its findings in RUNBOOKS |
+| [0058](ADR-0058-sign-in-without-two-factor.md) | Sign-in with e-mail and password only: no second factor, passkeys or recovery codes for anyone (the product owner's decision, 19 Dec 2026, risk accepted); step-up, sign-in limits, breached-password check and shorter privileged idle sessions kept |

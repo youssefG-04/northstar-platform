@@ -88,7 +88,7 @@ class Role:
     name_en: str
     name_ar: str  # pending native-speaker review (ACCEPTANCE_CRITERIA, Localization)
     member_type: str  # staff | contractor | client
-    privileged: bool = False  # SOD-2: only an Owner grants it; MFA mandatory
+    privileged: bool = False  # SOD-2: only an Owner grants it; shorter idle sessions
 
 
 ROLES: dict[str, Role] = {
@@ -126,8 +126,8 @@ PRIVILEGED_PERMISSIONS = frozenset(
         "people.evaluations:publish",
     }
 )
-# SECURITY_ARCHITECTURE §4: MFA is mandatory for privileged roles and for holders of these classes.
-MFA_CLASSES = frozenset({"COMP", "HLTH"})
+# SECURITY_ARCHITECTURE §4: holders of these classes, like privileged roles, have the shorter idle session.
+SENSITIVE_CLASSES = frozenset({"COMP", "HLTH"})
 # SOD-7: what a Northstar operator with support access may read: the organization's records at organization scope,
 # never a sensitive class (no class is granted), compensation, evaluations, the audit log, the organization's export
 # or the AI assistant (which acts and costs). Nothing that changes data: the session refuses every write

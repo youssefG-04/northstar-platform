@@ -14,7 +14,7 @@ frontend/
 │  ├─ api-client/     # GENERATED from OpenAPI (types + fetchers + TanStack Query hooks); never hand-edited
 │  ├─ ui/             # design system: tokens, primitives (Radix-based), data grid, scheduler, charts, forms
 │  ├─ i18n/           # ICU message catalogs (en, ar), formatters (money, dates, numbers, digits), RTL helpers
-│  ├─ auth/           # session, CSRF, MFA step-up flows, membership switcher
+│  ├─ auth/           # session, CSRF, step-up flows, membership switcher
 │  ├─ permissions/    # capability checks for UI affordances (server remains authoritative)
 │  └─ testing/        # MSW handlers generated from OpenAPI, test utils, a11y + RTL helpers
 └─ e2e/               # Playwright suites (en + ar), visual regression baselines (LTR + RTL)
@@ -79,7 +79,7 @@ There is **no global client store** (Redux and similar). This avoids a second so
 
 ## 5. Authentication flows
 
-- Login, MFA challenge (TOTP or passkey), password reset and invitation acceptance are the allauth-backed endpoints, wrapped in the `auth` package.
+- Login (e-mail and password; no MFA since ADR-0058), password reset and invitation acceptance are the allauth-backed endpoints, wrapped in the `auth` package.
 - **Step-up re-authentication** is required for privileged actions: role grants, data export, break-glass approval and ownership transfer.
 - The **membership switcher** lists the identity's organizations; switching clears the caches. A tenant in another cell redirects to that cell's origin (MULTI_TENANCY §2).
 

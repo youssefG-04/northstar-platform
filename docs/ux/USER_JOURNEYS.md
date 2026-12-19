@@ -22,7 +22,7 @@ Journeys marked ★ are the critical paths covered by end-to-end tests in both l
 
 **Trigger:** sign-up, or a vendor invite.
 
-1. **S-01:** create the account, with MFA enrolment required for the Owner.
+1. **S-01:** create the account (e-mail and password; no MFA since ADR-0058).
 2. **S-02 Onboarding wizard:**
    1. Organization: language, currency, timezone.
    2. First legal entity: country, tax ID, e-invoicing profile.

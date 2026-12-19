@@ -31,7 +31,7 @@ Only the key columns are listed. The full DDL comes from Django models plus migr
 
 - `organizations` (id, name, default_locale, default_currency, timezone, status, plan_id). This is the tenant root; row-level security uses `id = setting`.
 - `legal_entities` (organization_id, id, legal_name_en/ar, country, base_currency, tax_registration, einvoice_profile, numbering prefix).
-- `identities` (id, email citext unique per cell, password hash, mfa flags). These are per-cell rows, not tenant-owned; they are reachable only through IAM services.
+- `identities` (id, email citext unique per cell, password hash). These are per-cell rows, not tenant-owned; they are reachable only through IAM services.
 - `memberships` (organization_id, id, identity_id, type CHECK in (staff, contractor, client), status, client_company_id NULL, employee_profile_id NULL).
 - `role_templates`, `role_template_permissions`, `membership_roles` (with scope and scope target), `membership_class_grants` (`COMP`, `PERS`, `HLTH`, `PERF`, `COST`).
 - `sessions`, `api_tokens` (hashed), `invitations`, `break_glass_grants`.
@@ -159,7 +159,7 @@ The domain layer is the primary enforcer. The database is the backstop.
   - **Append-only:** `ns_app` has INSERT and SELECT only; there is no UPDATE or DELETE grant.
   - Partitioned by month.
   - Retention per tenant policy, minimum per country financial rules (NFR-COMP-01).
-- **`audit.security_events`:** logins, MFA, failed access, privileged grants, break-glass grants. Separate retention.
+- **`audit.security_events`:** logins, failed access, privileged grants, break-glass grants. Separate retention.
 - **`platform.idempotency_keys`:** `(organization_id, key, endpoint)` unique; stores the response hash and resource ID; 24 h time-to-live.
 
 ## 5. Read models (analytics)

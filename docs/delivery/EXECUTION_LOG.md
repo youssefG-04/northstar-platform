@@ -19,8 +19,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | Item | State |
 | --- | --- |
 | Phase | R1, Pilot MVP |
-| Slice in progress | **S1.13 Pilot hardening**: every part delivered (1 to 4, 5a to 5d-2); every R1 journey runs in English and in Arabic (G-REL-1 met locally). Decisions 68 to 76 wait for the user's confirmation; what remains is people's (R1_ACCEPTANCE §4) |
-| Last pushed commit | S1.13 part 5d-2, J7, J8, J9, J11, J14 and J15 in Arabic (`make gate` passed: backend 1,401, 79 import contracts, rule coverage 65 of 65, audit coverage, `iac-scan`, e2e 880 on macOS and on Linux with 221 skipped) |
+| Slice in progress | **S1.13 Pilot hardening**: every part delivered (1 to 4, 5a to 5d-2) and every decision confirmed; what remains is people's (R1_ACCEPTANCE §4). **S1.14** (sign-in without two-factor) delivered on 19 Dec 2026 |
+| Last pushed commit | S1.14, sign-in with e-mail and password only (`make gate` passed: backend 1,398, 79 import contracts, rule coverage 65 of 65, audit coverage, `iac-scan`, e2e 874 on macOS and on Linux with 218 skipped) |
 
 ## Slice status
 
@@ -52,7 +52,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.10b Role dashboards (FR-ANA-05) | **pushed**: all eight homes (owner, finance, operations, project manager, account manager, sales, HR, My work) | `fb27e33`, `434c38d`, `0e7136f` | [S1.10b](slices/S1.10b.md) |
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, `0038ba5` | [S1.12](slices/S1.12.md) |
-| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; decisions 1 to 67 confirmed by the user (12 to 14 Dec 2026); 5c (release notes, acceptance pack), 5d-1 (J2 to J5 in Arabic) and 5d-2 (J7, J8, J9, J11, J14, J15 in Arabic) pushed | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, `04ad87c`, `db4a2bf`, `d5628da`, part 5d-2 (this commit) | [S1.13](slices/S1.13.md) |
+| S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; 5c (release notes, acceptance pack), 5d-1 (J2 to J5 in Arabic) and 5d-2 (J7, J8, J9, J11, J14, J15 in Arabic) pushed; decisions 1 to 76 confirmed by the user (12 to 19 Dec 2026) | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, `04ad87c`, `db4a2bf`, `d5628da`, `a4aa03a` | [S1.13](slices/S1.13.md) |
+| S1.14 Sign-in without two-factor | **pushed**: the product owner's request of 19 Dec 2026 (ADR-0058); decisions 77 to 82 confirmed by the user on 19 Dec 2026 | this commit | [S1.14](slices/S1.14.md) |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
 ## S1.6a result
@@ -409,7 +410,7 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - `e2e/support/text.ts`: the journeys read their texts from the apps' catalogues and write numbers as the apps do (Arabic-Indic digits).
 - Found and fixed: a project created from a template in Arabic got the template's English titles (now the creator's language); the staff app never kept a person's language, so staff e-mails were always English (now kept when a signed-in person switches, as in the portal).
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,400 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 858 browser tests on macOS and on Linux, 216 skipped). No screen changed.
-- Decisions 68 to 72 (S1.13.md) wait for the user's confirmation.
+- Decisions 68 to 72 (S1.13.md) were confirmed by the user on 19 Dec 2026.
 
 ## S1.13 part 5d-2: J7, J8, J9, J11, J14 and J15 in Arabic (14 Dec 2026)
 
@@ -417,7 +418,14 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - The Arabic runs of J7, J8, J14 and J15 change «لوتس للإبداع», Lotus Agency's twin, written in Arabic, with its own owner, a finance manager and Oasis Water's portal user.
 - Found and fixed: a number given to a plain message value was written in Western digits on Arabic screens (now in the language's digits, in every app); the portal showed proposals and change orders in the document's language, so change orders on an agreement made without a proposal were English for every client (now the reader's language); the portal's line quantities were in Western digits; `make quick` stopped at start-up when it ran tests in parallel.
 - Gate: `make gate` passed on mains power with Low Power Mode off (backend 1,401 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 880 browser tests on macOS and on Linux, 221 skipped). The Arabic portal proposal's eight screenshots changed (Arabic lines, the agency's Arabic name, Arabic digits) and were checked by eye.
-- Decisions 73 to 76 (S1.13.md) wait for the user's confirmation, with 68 to 72.
+- Decisions 73 to 76 (S1.13.md) were confirmed by the user on 19 Dec 2026.
+
+## S1.14: sign-in with e-mail and password only (19 Dec 2026)
+
+- The product owner asked to "remove Two-factor code from all project, just mail and password to sign in" and chose to remove it from the product (ADR-0058). allauth's `mfa` app is gone and its endpoints answer 404. `/me` no longer has the two-factor fields, and the problem `auth.mfa_required` is gone. The staff app and the portal go from the password straight in. The code and set-up pages, their texts in both languages, and `make demo-code` are removed.
+- Kept: sign-in limits, the breached-password check, reset without enumeration, e-mail confirmation, step-up with the password, and the 30-minute idle session for privileged roles, `COMP` and `HLTH` holders and support (`Actor.privileged`). THREAT_MODEL TM-09's residual risk is now high, accepted by the product owner.
+- Gate: `make gate` passed (backend 1,398 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 874 browser tests on macOS and on Linux, 218 skipped). No screen changed.
+- Decisions 68 to 76 (S1.13.md) and 77 to 82 (S1.14.md) were confirmed by the user on 19 Dec 2026.
 
 ## How to resume
 

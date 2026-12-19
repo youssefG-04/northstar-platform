@@ -158,7 +158,7 @@ def test_L_5_a_converted_opportunity_keeps_its_client_stage_value_and_currency(o
     post(owner, f"/api/v1/opportunities/{world.opportunity_id}/move-stage", {"stage_id": ids["Won"], "confirmed": True},
          {"If-Match": '"1"'})  # fmt: skip
     with tenant_context(world.organization_id):
-        actor = load_actor(Membership.objects.get(id=world.owner_membership_id), mfa_enabled=True)
+        actor = load_actor(Membership.objects.get(id=world.owner_membership_id))
         opportunity_app.freeze_for_agreement(actor, world.opportunity_id, uuid.uuid4())
     path = f"/api/v1/opportunities/{world.opportunity_id}"
     for change in ({"value_minor": 1}, {"currency": "USD"}):
@@ -267,7 +267,7 @@ def test_performance_credits_the_team_at_closing_even_after_the_owner_moves(worl
     manager_identity, manager_id = add_member(org_id, "sales_manager")
     rep_identity, rep_id = add_member(org_id, "sales_rep")
     with tenant_context(org_id):
-        owner_actor = load_actor(Membership.objects.get(id=world.owner_membership_id), mfa_enabled=True)
+        owner_actor = load_actor(Membership.objects.get(id=world.owner_membership_id))
         group = org.create_unit(
             owner_actor, kind="group", name_en="Group", name_ar="", parent_id=world.sales_unit_id
         ).id

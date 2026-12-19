@@ -20,13 +20,9 @@ def test_every_imported_role_signs_in_for_the_first_time_and_reads_its_pages(tmp
     assert {"owner", "hr_manager", "agency_admin", "team_lead", "team_member"} <= set(results)
     owner = results["owner"]["steps"]
     assert owner["first sign-in asks to confirm the address"]  # no address is taken as verified
-    assert (owner["two-factor required"], owner["two-factor enrolled"], owner["two-factor still required"]) == (
-        True,
-        200,
-        False,
-    )
+    assert (owner["signed in"], owner["organization"]) == (200, 200)  # e-mail and password alone (S1.14)
     assert results["owner"]["pages"]["people"]["count"] == outcome.counts["profiles"]
-    assert not results["team_member"]["steps"]["two-factor required"]
+    assert results["team_member"]["steps"]["signed in"] == 200
 
 
 def test_the_check_says_what_an_imported_person_could_not_open(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

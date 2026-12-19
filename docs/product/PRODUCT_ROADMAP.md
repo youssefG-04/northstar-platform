@@ -33,7 +33,7 @@ flowchart LR
 **Goal:** a deployable, secure, multi-tenant skeleton that every later slice builds on.
 
 - Tenancy and organization, legal entity basics (FR-TEN-01).
-- Identity: login, MFA, password reset, invitations, sessions, memberships, role templates, scopes, sensitive classes (FR-IAM-01…03).
+- Identity: login, password reset, invitations, sessions, memberships, role templates, scopes, sensitive classes (FR-IAM-01…03).
 - Policy layer with the matrix tests; SOD framework (USER_ROLES).
 - Audit and security event logs (FR-AUD-01, FR-AUD-02).
 - Files (scan, versions), notifications (in-app and email), approvals engine skeleton.
@@ -45,7 +45,7 @@ flowchart LR
 
 - Cross-tenant test suite green.
 - Restore drill passed.
-- MFA enforced for privileged roles.
+- MFA enforced for privileged roles (removed in R1 by ADR-0058).
 - One slice deployed to staging, both languages.
 
 ## R1 — Pilot MVP: agency core for Egypt (indicative 5–7 months, in vertical slices)

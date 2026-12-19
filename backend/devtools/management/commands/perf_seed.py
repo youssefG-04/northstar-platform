@@ -20,7 +20,6 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from allauth.mfa.totp.internal.auth import TOTP
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -36,18 +35,16 @@ from kernel.tenancy import tenant_context
 
 from .e2e_reset import PASSWORD, _agreement, identity, member, recreate_database
 
-TOTP_SECRET = "KBSWY3DPEHPK3PXPKBSWY3DPEHPK3PXP"  # noqa: S105  # gitleaks:allow - fixed perf-only TOTP secret
 YEARS = 3
 AI_CAP = 200  # Atlas's monthly questions: PT-4's flood reaches it
 SEED = 20261213
 
-# (role, how many); 150 in all. Privileged roles sign in with a TOTP code.
+# (role, how many); 150 in all.
 ROLES = [
     ("owner", 1), ("agency_admin", 1), ("executive", 1), ("operations_manager", 1), ("finance_manager", 1),
     ("finance_staff", 3), ("hr_manager", 1), ("department_head", 4), ("project_manager", 12),
     ("account_manager", 8), ("sales_manager", 1), ("sales_rep", 6), ("team_lead", 10), ("team_member", 100),
 ]  # fmt: skip
-PRIVILEGED = {"owner", "agency_admin", "finance_manager", "hr_manager"}
 LOGS_TIME = {"team_member", "team_lead", "department_head", "project_manager"}
 # (English, Arabic, sell and cost per hour in EGP minor units)
 JOB_ROLES = [
@@ -79,7 +76,6 @@ class Person:
     membership: Membership
     email: str
     role: str
-    totp: bool
     job_role: int = 0  # index into JOB_ROLES
     team: int = 0
 
@@ -124,9 +120,8 @@ def _structure(rng: random.Random, start: date) -> tuple[Any, Plan]:
     hashed = make_password(PASSWORD)  # one hash for all: hashing 150 passwords would take minutes
     people: list[Person] = []
     owner_identity = identity("owner@perf.test")
-    TOTP.activate(owner_identity, TOTP_SECRET)
     atlas, owner = bootstrap_organization("Atlas Agency", owner_identity)
-    people.append(Person(owner, "owner@perf.test", "owner", True))
+    people.append(Person(owner, "owner@perf.test", "owner"))
     n = 0
     for role, count in ROLES:
         for _ in range(count if role != "owner" else 0):
@@ -137,12 +132,10 @@ def _structure(rng: random.Random, start: date) -> tuple[Any, Plan]:
             from allauth.account.models import EmailAddress
 
             EmailAddress.objects.create(user=person, email=email, verified=True, primary=True)
-            if role in PRIVILEGED:
-                TOTP.activate(person, TOTP_SECRET)
-            people.append(Person(member(atlas.id, person, role), email, role, role in PRIVILEGED))
+            people.append(Person(member(atlas.id, person, role), email, role))
 
     with tenant_context(atlas.id):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         entity = finance.save_entity(actor, None, {
             "name_en": "Atlas Agency LLC", "name_ar": "وكالة أطلس ذ.م.م", "country": "EG", "base_currency": "EGP",
             "prefix": "AT", "tax_registration": "987-654-321", "address": "5 Tahrir Square, Cairo",
@@ -182,7 +175,7 @@ def _structure(rng: random.Random, start: date) -> tuple[Any, Plan]:
 
 def _agreements(plan: Plan, rng: random.Random, start: date, today: date) -> None:
     """40 retainers, 40 hourly and 40 fixed-fee agreements, starting over the three years."""
-    actor = load_actor(plan.owner, mfa_enabled=True)
+    actor = load_actor(plan.owner)
     span = (today - start).days - 60
     for i in range(AGREEMENTS):
         kind = ("retainer", "tm", "fixed")[i % 3]
@@ -528,14 +521,14 @@ class Command(BaseCommand):
             from contexts.ai.application import assistant
 
             assistant.save_settings(  # PT-4: Atlas floods the assistant, until its monthly cap
-                load_actor(plan.owner, mfa_enabled=True),
+                load_actor(plan.owner),
                 enabled=True,
                 provider="local",
                 monthly_questions=AI_CAP,
                 accept_disclosure=True,
             )
         hashed = make_password(PASSWORD)
-        studios = perf_tenants.billing_studios(hashed, TOTP_SECRET, today, log)
+        studios = perf_tenants.billing_studios(hashed, today, log)
         team = perf_tenants.small_studios(
             hashed, today, log, label="team", count=perf_tenants.TEAM_STUDIOS, size=perf_tenants.TEAM_SIZE
         )
@@ -543,14 +536,14 @@ class Command(BaseCommand):
             hashed, today, log, label="quiet", count=perf_tenants.QUIET_STUDIOS, size=perf_tenants.QUIET_SIZE
         )
         Path(options["out"]).write_text(json.dumps({
-            "password": PASSWORD, "totp_secret": TOTP_SECRET, "organization": str(atlas.id),
+            "password": PASSWORD, "organization": str(atlas.id),
             "counts": counts, "ids": plan.ids,
-            "people": [{"email": p.email, "role": p.role, "membership": str(p.membership.id), "totp": p.totp,
+            "people": [{"email": p.email, "role": p.role, "membership": str(p.membership.id),
                         "tasks": plan.acts[str(p.membership.id)]["tasks"],
                         "projects": plan.acts[str(p.membership.id)]["projects"]}
                        for p in plan.people] + [
                 {"email": s.finance_email, "role": "finance_manager", "membership": str(s.finance_membership),
-                 "totp": True, "tasks": [], "projects": [], "organization": str(s.organization)}
+                 "tasks": [], "projects": [], "organization": str(s.organization)}
                 for s in studios],
             # PT-2: each studio's finance manager runs and issues the month's invoices
             "billing": [{"organization": str(s.organization), "legal_entity": str(s.legal_entity),

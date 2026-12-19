@@ -213,7 +213,7 @@ def test_N_21_a_past_period_is_recalculated_with_the_policy_in_force_then(hr: Cl
         from contexts.iam.models import Membership
         from contexts.iam.policy import load_actor
 
-        actor = load_actor(Membership.objects.get(id=world.owner_membership_id), mfa_enabled=True)
+        actor = load_actor(Membership.objects.get(id=world.owner_membership_id))
         calendar.add_work_week(actor, {"valid_from": "2026-06-01", "days": [0, 1, 2, 3, 4], "minutes_per_day": 420})
     with clock.use_clock(clock.FrozenClock(datetime(2026, 8, 1, tzinfo=UTC))):
         may = owner.get(profile_path(world) + "/capacity", {"from": "2026-05-01", "to": "2026-05-31"}).json()

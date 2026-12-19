@@ -83,7 +83,7 @@ flowchart LR
 
 | Aggregate | Key attributes | Invariants |
 | --- | --- | --- |
-| **Identity** | email, authentication methods (password, SSO, MFA), locale | Global; one identity may belong to several organizations |
+| **Identity** | email, authentication methods (password; SSO in R3), locale | Global; one identity may belong to several organizations |
 | **Membership** | identity, organization, type (Staff/Contractor/Client), role templates, scopes, status | Client memberships link to exactly one client company (SOD-8) |
 | **Role Template** | permissions, default scopes, sensitive classes, privileged flag | Guardrails in USER_ROLES §5; SOD invariants cannot be overridden |
 | **Invitation**, **Session**, **API Token**, **Break-glass Grant** | expiry, scope, issuer | Break-glass ≤ 72 h, tenant-approved, audited (SOD-7) |

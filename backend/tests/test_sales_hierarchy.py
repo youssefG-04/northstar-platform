@@ -54,7 +54,7 @@ class SalesOrg:
     def owner_actor(self) -> Any:
         with tenant_context(self.world.organization_id):
             membership = Membership.objects.get(id=self.world.owner_membership_id)
-            return load_actor(membership, mfa_enabled=True)
+            return load_actor(membership)
 
 
 ROLES = {
@@ -76,7 +76,7 @@ def sales() -> SalesOrg:
     org_id = world.organization_id
     people = {name: add_member(org_id, role) for name, role in ROLES.items()}
     with tenant_context(org_id):
-        owner = load_actor(Membership.objects.get(id=world.owner_membership_id), mfa_enabled=True)
+        owner = load_actor(Membership.objects.get(id=world.owner_membership_id))
 
         def unit(kind: str, name: str, parent: uuid.UUID | None, function: str = "") -> uuid.UUID:
             return org.create_unit(owner, kind=kind, name_en=name, name_ar="", parent_id=parent, function=function).id

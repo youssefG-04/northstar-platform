@@ -46,7 +46,6 @@ const ROUTES: Route[] = [
   { path: '/decide/$token', who: 'nobody', url: () => `/decide/${seed().commercial.view_token}` },
   // the staff app, as Nile Creative's owner (whose data no test changes)
   { path: '/organizations', who: OWNER_STATE },
-  { path: '/account/security', who: OWNER_STATE },
   { path: '/', who: OWNER_STATE },
   { path: '/settings/members', who: OWNER_STATE },
   { path: '/clients', who: OWNER_STATE },
@@ -108,7 +107,6 @@ const ROUTES: Route[] = [
 
 /** Routes not swept, and why. */
 const NOT_SWEPT: Record<string, string> = {
-  '/account/mfa': 'only reached half signed in: auth.spec.ts signs in through it',
   '/dev/charts': 'a development page, not in production builds',
 };
 

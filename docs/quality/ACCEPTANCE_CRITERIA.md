@@ -25,7 +25,7 @@ Rule IDs are in [business_rules.yaml](business_rules.yaml). FR, NFR and journey 
 ### Tenancy and IAM (R0)
 
 1. A new tenant is usable without vendor intervention. Two tenants with mirrored data show **zero cross-tenant reads or writes** across all routes, jobs, files, cache, search, exports and AI tools (ST-ISO-01..06; R-1..R-3).
-2. MFA is enforced for every privileged role and class holder. Password reset and invitations work, with no user enumeration.
+2. Every role signs in with e-mail and password, with no second factor (ADR-0058, 19 Dec 2026). Password reset and invitations work, with no user enumeration.
 3. SOD-2, SOD-3, SOD-9 and N-23 hold, including through the API directly.
 4. A restore drill of a staging cell meets RPO ≤ 15 min and RTO ≤ 4 h.
 

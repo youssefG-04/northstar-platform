@@ -44,7 +44,7 @@ def this_month() -> str:
 
 
 def actor_of(world: World, membership_id: uuid.UUID) -> Any:
-    return load_actor(Membership.objects.get(id=membership_id), mfa_enabled=True)
+    return load_actor(Membership.objects.get(id=membership_id))
 
 
 def approve_time(world: World, cost: int | None = COST_PER_HOUR) -> None:

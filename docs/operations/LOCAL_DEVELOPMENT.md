@@ -55,7 +55,7 @@ To run a single process in its own terminal instead, use `make api`, `make staff
 2. Confirm the e-mail address from Mailpit.
 3. Sign in, and create your organization.
 
-Owners must turn on two-factor authentication with any authenticator app.
+Signing in takes only the e-mail address and the password (no two-factor code since S1.14).
 
 ## Demo data
 
@@ -64,7 +64,6 @@ The demo is a separate database, `northstar_demo`, with three agencies. Nile Cre
 ```bash
 make demo               # (re)creates the demo database; your own data is not touched
 make dev DEMO=1         # run everything against the demo database
-make demo-code          # the owner's current two-factor code (WHO=admin|hr|finance|lotus for others)
 ```
 
 Sign in at http://localhost:5173 as `owner@e2e.test`. The password is in `.local/demo-seed.json`.

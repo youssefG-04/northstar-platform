@@ -51,7 +51,6 @@ INSTALLED_APPS = [
     "contexts.migration",
     "allauth",
     "allauth.account",
-    "allauth.mfa",
     "allauth.headless",
     "allauth.usersessions",
 ]
@@ -147,9 +146,6 @@ HEADLESS_FRONTEND_URLS = {
     "account_reset_password_from_key": NS_FRONTEND_URL + "/account/password/reset/{key}",
     "account_signup": NS_FRONTEND_URL + "/account/signup",
 }
-MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
-MFA_PASSKEY_LOGIN_ENABLED = True
-MFA_TOTP_ISSUER = "Northstar"
 DEFAULT_FROM_EMAIL = env("NS_EMAIL_FROM", "Northstar <no-reply@northstar.invalid>")
 
 # E-mail goes through the worker (kernel.mail); the worker delivers over SMTP (Mailpit locally, SES SMTP in cells).

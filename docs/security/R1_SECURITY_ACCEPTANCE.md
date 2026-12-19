@@ -17,7 +17,7 @@ Since 8 Dec 2026 Northstar runs only on this Mac (ADR-0043). "Staging" in the pl
 | --- | --- | --- |
 | ISO-01..05 | Pass | `test_isolation_generated.py` (every route × method × role with the other tenant's ids), `test_rules_tenancy.py` (R-1 to R-5), `test_pooler_isolation.py`, `test_worker.py`, `test_architecture.py` |
 | AUTHZ-01, AUTHZ-03 | Pass | `test_policy_matrix.py`; `test_rules_iam.py` (SOD-2, SOD-3, self-grant) |
-| AUTHN-01..04, 06 | Pass | `test_authn.py` (login limits and lockout, MFA, reset, breached passwords, sessions) |
+| AUTHN-01..04, 06 | Pass | `test_authn.py` (login limits and lockout, e-mail and password alone (ADR-0058), reset, breached passwords, sessions) |
 | WEB-02, WEB-03 | Pass (local) | CSRF: `test_ST_AUTHN_06_csrf_enforced_on_unsafe_methods`. Headers: the API's in `test_health.py` and `test_files.py`; the apps' from `tools/security-headers.mjs` (with `Permissions-Policy` and `Cross-Origin-Opener-Policy` since S1.13 part 2), the policy checked by `security.spec.ts` and the headers by `make dast`. HSTS is set at the edge only (no TLS locally) |
 | SAST-01, SAST-02 | Pass | `make semgrep` (14 custom rules, with their self-test) in the gate and in CI; eslint |
 | SCA-01 | Pass | `make backend-audit` (pip-audit) in the gate; pip-audit and `pnpm audit` in CI |

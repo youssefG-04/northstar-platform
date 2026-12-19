@@ -75,7 +75,7 @@ def person(world: World, role: str) -> tuple[Client, uuid.UUID]:
 @contextmanager
 def as_owner(world: World) -> Iterator[Actor]:
     with tenant_context(world.organization_id):
-        yield load_actor(Membership.objects.get(id=world.owner_membership_id), mfa_enabled=True)
+        yield load_actor(Membership.objects.get(id=world.owner_membership_id))
 
 
 def etag(response: Any) -> str:

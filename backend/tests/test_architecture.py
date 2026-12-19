@@ -130,7 +130,6 @@ GLOBAL_TABLES = {
     "iam_identity": "global login (an identity may belong to several organizations)",
     "account_emailaddress": "allauth: identity e-mail addresses",
     "account_emailconfirmation": "allauth: e-mail confirmation keys",
-    "mfa_authenticator": "allauth: TOTP, recovery codes and passkeys of an identity",
     "usersessions_usersession": "allauth: an identity's sessions, for listing and revocation",
     "tenancy_organization": "the tenant root itself; RLS on id (tested above)",
 }

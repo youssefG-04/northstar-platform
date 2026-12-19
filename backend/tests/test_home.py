@@ -36,7 +36,7 @@ def world() -> World:
 
 
 def actor_of(world: World, membership_id: uuid.UUID) -> Any:
-    return load_actor(Membership.objects.get(id=membership_id), mfa_enabled=True)
+    return load_actor(Membership.objects.get(id=membership_id))
 
 
 def views_of(world: World, role: str) -> list[str]:

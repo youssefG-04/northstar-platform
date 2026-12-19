@@ -59,7 +59,7 @@ def personas(organizations: dict[str, str]) -> dict[str, Persona]:
         org_id = organizations[organization]
         with tenant_context(org_id):
             membership = Membership.objects.get(identity__email=email)
-            found[key] = Persona(org_id, load_actor(membership, mfa_enabled=True))
+            found[key] = Persona(org_id, load_actor(membership))
     return found
 
 

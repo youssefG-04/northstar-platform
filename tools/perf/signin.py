@@ -2,19 +2,15 @@
 
 The load tests reuse the sessions, so a run does not spend its first minutes signing in. A saved session that still
 answers is kept; the others are signed in again, at most 29 a minute: allauth allows 30 sign-ins a minute from one
-address, and every load test comes from one. Privileged people (TOTP) sign in with a code from the dataset's secret.
+address, and every load test comes from one.
 
     python3 tools/perf/signin.py --base http://127.0.0.1:8013 --seed .local/perf-seed.json \
         --out .local/perf/sessions.json
 """
 
 import argparse
-import base64
-import hashlib
-import hmac
 import http.cookiejar
 import json
-import struct
 import time
 import urllib.error
 import urllib.request
@@ -22,13 +18,6 @@ from pathlib import Path
 from typing import Any
 
 PACE = 60 / 29  # seconds between sign-ins
-
-
-def totp(secret: str, at: float) -> str:
-    key = base64.b32decode(secret)
-    digest = hmac.new(key, struct.pack(">Q", int(at // 30)), hashlib.sha1).digest()
-    offset = digest[-1] & 0x0F
-    return f"{(struct.unpack('>I', digest[offset : offset + 4])[0] & 0x7FFFFFFF) % 1_000_000:06d}"
 
 
 def call(opener: Any, url: str, body: Any = None, headers: dict[str, str] | None = None) -> int:
@@ -63,11 +52,6 @@ def sign_in(base: str, person: dict[str, Any], seed: dict[str, Any]) -> dict[str
     call(opener, f"{base}/_allauth/browser/v1/auth/session")
     login = {"email": person["email"], "password": seed["password"]}
     status = call(opener, f"{base}/_allauth/browser/v1/auth/login", login, csrf())
-    if person["totp"]:
-        if status != 401:  # 401: a code is awaited
-            raise SystemExit(f"{person['email']}: login answered {status}")
-        status = call(opener, f"{base}/_allauth/browser/v1/auth/2fa/authenticate",
-                      {"code": totp(seed["totp_secret"], time.time())}, csrf())  # fmt: skip
     if status != 200:
         raise SystemExit(f"{person['email']}: sign-in answered {status}")
     organization = person.get("organization", seed["organization"])  # Atlas, unless the person works elsewhere

@@ -13,7 +13,6 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.db import DatabaseError, transaction
 from django.test import Client
 
@@ -109,7 +108,6 @@ def test_FR_MIG_01_invoices_payments_and_schedules_are_imported_as_they_were(leg
 def test_FR_MIG_01_imported_invoices_and_payments_read_like_any_other(legacy: Legacy) -> None:
     imported(legacy)
     owner = Identity.objects.get(email="owner@cairo.test")
-    TOTP.activate(owner, generate_totp_secret())
     client = sign_in(Client(), owner, uuid.UUID(legacy.m["owner"]), uuid.UUID(legacy.org))
     invoice = client.get(f"/api/v1/invoices/{legacy.f['inv_paid']}").json()
     assert (invoice["status"], invoice["number"], invoice["total_minor"]) == ("issued", "INV-001", 2_500_000)

@@ -9,7 +9,7 @@ Every screen follows a page type from [INFORMATION_ARCHITECTURE.md §3](INFORMAT
 
 | ID | Screen | Type | Route | Primary roles | Rel |
 | --- | --- | --- | --- | --- | --- |
-| S-01 | Login, MFA, reset, invitation | Auth | `/login` … | All | R0 |
+| S-01 | Login, reset, invitation | Auth | `/login` … | All | R0 |
 | S-02 | Onboarding wizard | Wizard | `/onboarding` | Owner, Admin | R1 |
 | S-03 | Owner / Executive home | Dashboard | `/home` | Owner, Exec | R1 |
 | S-04 | Operations home | Dashboard | `/home` | Ops | R1 |

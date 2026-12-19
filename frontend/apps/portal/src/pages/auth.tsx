@@ -1,4 +1,4 @@
-/** Signing in (with a second factor when the client set one up), and the first visit from an invitation. */
+/** Signing in with e-mail and password, and the first visit from an invitation. */
 import { api, ProblemError } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
 import { Button, TextField } from '@northstar/ui';
@@ -18,11 +18,10 @@ function Notice({ children }: { children: string }) {
 
 export function LoginPage() {
   const { t } = useT();
-  const { signIn, completeMfa } = useAuth();
+  const { signIn } = useAuth();
   const navigate = useNavigate();
   const { redirect } = useSearch({ from: '/public/login' });
-  const [form, setForm] = useState({ email: '', password: '', code: '' });
-  const [step, setStep] = useState<'password' | 'code'>('password');
+  const [form, setForm] = useState({ email: '', password: '' });
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const done = () => navigate({ to: redirect ?? '/' });
@@ -32,15 +31,8 @@ export function LoginPage() {
     setFailure(null);
     setBusy(true);
     try {
-      if (step === 'code') {
-        const result = await completeMfa(form.code.trim());
-        if (result === 'done') await done();
-        else setFailure(t('login.codeFailed'));
-        return;
-      }
       const result = await signIn(form.email.trim(), form.password);
       if (result === 'done') await done();
-      else if (result === 'mfa') setStep('code');
       else setFailure(t(result === 'too_many_login_attempts' ? 'login.locked' : 'login.failed'));
     } finally {
       setBusy(false);
@@ -52,39 +44,24 @@ export function LoginPage() {
       <h1 className="mb-6 text-heading-lg font-semibold text-ink">{t('login.title')}</h1>
       {failure ? <Notice>{failure}</Notice> : null}
       <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-        {step === 'password' ? (
-          <>
-            <TextField
-              id="email"
-              label={t('login.email')}
-              type="email"
-              autoComplete="username"
-              required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-            <TextField
-              id="password"
-              label={t('login.password')}
-              type="password"
-              autoComplete="current-password"
-              required
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-          </>
-        ) : (
-          <TextField
-            id="code"
-            label={t('login.code')}
-            hint={t('login.codeHint')}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            required
-            value={form.code}
-            onChange={(e) => setForm({ ...form, code: e.target.value })}
-          />
-        )}
+        <TextField
+          id="email"
+          label={t('login.email')}
+          type="email"
+          autoComplete="username"
+          required
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+        <TextField
+          id="password"
+          label={t('login.password')}
+          type="password"
+          autoComplete="current-password"
+          required
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
         <Button type="submit" variant="primary" busy={busy}>
           {t('login.submit')}
         </Button>

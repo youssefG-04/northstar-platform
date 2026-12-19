@@ -3,7 +3,7 @@
 A Northstar operator (an identity marked `is_operator`) asks for access to one organization, with a reason and at most
 72 hours (`manage.py request_support_access`). The Owners are told. An Owner approves it, signed in within the last
 minutes (step-up), or declines it. While it lasts the operator holds a support membership: fixed read-only grants
-(catalogue.SUPPORT_GRANTS), MFA required, every write refused and every read that returns data recorded in the
+(catalogue.SUPPORT_GRANTS), every write refused and every read that returns data recorded in the
 organization's audit log (session.ActorMiddleware). An Owner can revoke it at any time; at its end the membership is
 closed and the next request is refused.
 """

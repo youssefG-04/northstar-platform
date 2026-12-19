@@ -47,11 +47,10 @@ describe('guards', () => {
 
   it('sends a signed-in identity without an organization to the organization picker', async () => {
     const me = {
-      identity: { id: 'i', email: 'a@b.c', name: '', locale: 'en', mfa_enabled: false },
+      identity: { id: 'i', email: 'a@b.c', name: '', locale: 'en' },
       organization: null,
       membership: null,
       capabilities: {},
-      mfa_required: false,
     };
     vi.stubGlobal(
       'fetch',

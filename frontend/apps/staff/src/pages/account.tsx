@@ -1,11 +1,11 @@
-/** Organization choice, invitation acceptance and two-factor set-up: signed in, organization not required yet. */
+/** Organization choice and invitation acceptance: signed in, organization not required yet. */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { $api, allauth, api, ProblemError } from '@northstar/api-client';
+import { $api, api, ProblemError } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
 import { useI18n } from '@northstar/i18n';
 import { Button, ErrorState, Icon, LoadingState, TextField } from '@northstar/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -94,104 +94,6 @@ export function AcceptInvitationPage() {
           {t('invitation.accept')}
         </Button>
       )}
-    </>
-  );
-}
-
-const codeSchema = z.object({ code: z.string().trim().min(6, 'required') });
-
-export function SecurityPage() {
-  const { t } = useI18n();
-  const { refresh, state } = useAuth();
-  const [secret, setSecret] = useState<string | null>(null);
-  const [active, setActive] = useState<boolean | null>(null);
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const form = useForm({ resolver: zodResolver(codeSchema), defaultValues: { code: '' } });
-  const required = state.status === 'signed-in' && state.me.mfa_required;
-
-  useEffect(() => {
-    void allauth.totp().then((r) => {
-      setActive(r.status === 200);
-      const meta = r.meta as { secret?: string } | undefined;
-      if (r.status === 404 && meta?.secret) setSecret(meta.secret);
-    });
-  }, []);
-
-  const submit = form.handleSubmit(async ({ code }) => {
-    const result = await allauth.activateTotp(code.replace(/\s/g, ''));
-    if (result.status === 200) {
-      setActive(true);
-      const generated = await allauth.generateRecoveryCodes();
-      setCodes(generated.data?.unused_codes ?? null);
-      await refresh();
-    } else setFailed(true);
-  });
-
-  return (
-    <>
-      <h1 className="mb-4 text-heading-lg font-semibold">{t('auth.mfaSetup.title')}</h1>
-      {required ? (
-        <p className="mb-4 rounded-md border border-warning-border bg-warning-bg p-3 text-warning">
-          {t('auth.mfaSetup.required')}
-        </p>
-      ) : null}
-      {active === null ? <LoadingState rows={2} /> : null}
-      {active ? (
-        <p role="status" className="mb-4 rounded-md border border-success-border bg-success-bg p-3 text-success">
-          {t('auth.mfaSetup.active')}
-        </p>
-      ) : null}
-      {active === false && secret ? (
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <p className="text-ink-secondary">{t('auth.mfaSetup.scan')}</p>
-          <div>
-            <p className="text-sm font-medium">{t('auth.mfaSetup.secret')}</p>
-            <code dir="ltr" className="block break-all rounded-sm bg-subtle p-2 ns-tabular">
-              {secret}
-            </code>
-          </div>
-          {failed ? (
-            <p role="alert" className="rounded-md border border-danger-border bg-danger-bg p-3 text-danger">
-              {t('auth.mfa.invalid')}
-            </p>
-          ) : null}
-          <TextField
-            id="code"
-            label={t('auth.mfa.code')}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            dir="ltr"
-            required
-            error={form.formState.errors.code ? t('form.required') : undefined}
-            {...form.register('code')}
-          />
-          <Button type="submit" variant="primary" busy={form.formState.isSubmitting}>
-            {t('auth.mfaSetup.submit')}
-          </Button>
-        </form>
-      ) : null}
-      {active && !codes ? (
-        <Button
-          className="mt-4"
-          onClick={() => void allauth.recoveryCodes().then((r) => setCodes(r.data?.unused_codes ?? []))}
-        >
-          {t('auth.recovery.show')}
-        </Button>
-      ) : null}
-      {codes ? (
-        <section aria-labelledby="recovery" className="mt-6">
-          <h2 id="recovery" className="text-heading-sm font-semibold">
-            {t('auth.recovery.title')}
-          </h2>
-          <p className="my-2 text-ink-secondary">{t('auth.recovery.body')}</p>
-          <ul dir="ltr" className="grid grid-cols-2 gap-1 rounded-sm bg-subtle p-3 ns-tabular">
-            {codes.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </>
   );
 }

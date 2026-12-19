@@ -23,7 +23,6 @@ const TEXT = {
     signIn: 'Sign in',
     email: 'Email',
     password: 'Password',
-    code: 'Code',
     verify: 'Verify',
     skip: 'Skip to main content',
     leave: 'Leave',
@@ -37,7 +36,6 @@ const TEXT = {
     signIn: 'تسجيل الدخول',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
-    code: 'الرمز',
     verify: 'تحقق',
     skip: 'انتقل إلى المحتوى الرئيسي',
     leave: 'الإجازات',
@@ -78,7 +76,7 @@ for (const locale of ['en', 'ar'] as const) {
   const t = TEXT[locale];
 
   test.describe(`keyboard ${locale}`, () => {
-    test('J1: sign in with a password and two-factor', async ({ browser }, info) => {
+    test('J1: sign in with e-mail and password', async ({ browser }, info) => {
       test.skip(info.project.name !== 'desktop', 'one run');
       const data = seed();
       const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -89,12 +87,6 @@ for (const locale of ['en', 'ar'] as const) {
       await page.keyboard.type(data.owner.email);
       await tabTo(page, page.getByLabel(t.password));
       await page.keyboard.type(data.password);
-      await page.keyboard.press('Enter');
-      const code = page.getByRole('textbox', { name: t.code, exact: true });
-      await expect(code).toBeVisible({ timeout: 15_000 });
-      await tabTo(page, code);
-      // a recovery code (single use: auth.spec.ts takes the first), so that no code of the moment is used twice
-      await page.keyboard.type(data.owner.recovery_codes[locale === 'en' ? 1 : 2] ?? '');
       await page.keyboard.press('Enter');
       await expect(page).not.toHaveURL(/\/account\//, { timeout: 15_000 });
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

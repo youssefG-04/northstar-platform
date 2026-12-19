@@ -33,7 +33,7 @@ Northstar needs a four-level sales organization: Sales Director → Sales Manage
    - `sales.structure` covers units, placements and leaders, within the actor's own subtree. Nobody reshapes or appoints the leadership of a unit they lead.
    - `sales.targets` and `sales.reports`.
 7. **Roles:**
-   - **Sales Director**, scope D, is **privileged**: only an Owner grants it (SOD-2), and MFA is mandatory *(user decision)*. It has no capability outside Sales.
+   - **Sales Director**, scope D, is **privileged**: only an Owner grants it (SOD-2). MFA was mandatory *(user decision)* until ADR-0058 removed it. It has no capability outside Sales.
    - **Sales Team Leader** is new, with scope T.
    - Sales Manager (T) and Sales Representative (O) are extended.
 8. **Moving a person is explicit about their records:** they *follow* the person (the default, as in Dynamics), or *stay* with the old unit. Hooks run in the same transaction.

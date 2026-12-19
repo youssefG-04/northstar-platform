@@ -15,9 +15,8 @@ export type AuthState = { status: 'loading' } | { status: 'signed-out' } | { sta
 export interface AuthApi {
   state: AuthState;
   refresh: () => Promise<void>;
-  /** Returns 'done', 'mfa' (second factor pending) or an allauth error code. */
-  signIn: (email: string, password: string) => Promise<'done' | 'mfa' | string>;
-  completeMfa: (code: string) => Promise<'done' | string>;
+  /** Returns 'done' or an allauth error code. */
+  signIn: (email: string, password: string) => Promise<'done' | string>;
   signOut: () => Promise<void>;
   switchOrganization: (organizationId: string) => Promise<void>;
   can: (permission: string) => boolean;
@@ -55,20 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await reset();
         return 'done' as const;
       }
-      if (pendingFlow(result) === 'mfa_authenticate') return 'mfa' as const;
       return result.errors?.[0]?.code ?? (pendingFlow(result) ? `flow.${pendingFlow(result)}` : 'unknown');
-    },
-    [reset],
-  );
-
-  const completeMfa = useCallback(
-    async (code: string) => {
-      const result = await allauth.mfaAuthenticate(code);
-      if (result.status === 200) {
-        await reset();
-        return 'done' as const;
-      }
-      return result.errors?.[0]?.code ?? 'unknown';
     },
     [reset],
   );
@@ -96,8 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AuthApi>(
-    () => ({ state, refresh: reset, signIn, completeMfa, signOut, switchOrganization, can, has }),
-    [state, reset, signIn, completeMfa, signOut, switchOrganization, can, has],
+    () => ({ state, refresh: reset, signIn, signOut, switchOrganization, can, has }),
+    [state, reset, signIn, signOut, switchOrganization, can, has],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

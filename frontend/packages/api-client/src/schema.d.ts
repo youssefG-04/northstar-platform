@@ -2626,7 +2626,7 @@ export interface paths {
         };
         /**
          * Me
-         * @description Identity, bound organization and effective capabilities. Allowed before MFA enrolment so the UI can prompt.
+         * @description Identity, bound organization and effective capabilities. Allowed before an organization is chosen.
          */
         get: operations["contexts_iam_api_me"];
         put?: never;
@@ -7727,8 +7727,6 @@ export interface components {
             id: string;
             /** Locale */
             locale: string;
-            /** Mfa Enabled */
-            mfa_enabled: boolean;
             /** Name */
             name: string;
         };
@@ -8641,8 +8639,6 @@ export interface components {
             features?: string[];
             identity: components["schemas"]["IdentityOut"];
             membership: components["schemas"]["MembershipBrief"] | null;
-            /** Mfa Required */
-            mfa_required: boolean;
             organization: components["schemas"]["OrganizationBrief"] | null;
             /** Support Ends At */
             support_ends_at?: string | null;

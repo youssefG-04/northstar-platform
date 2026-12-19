@@ -165,7 +165,7 @@ def test_FR_MIG_01_imported_people_read_their_own_records(legacy: Legacy) -> Non
     assert balances["Annual leave"] == 18
     owner = Identity.objects.get(email="owner@cairo.test")
     as_owner = sign_in(Client(), owner, uuid.UUID(legacy.m["owner"]), org)
-    assert as_owner.get("/api/v1/people").json()["code"] == "auth.mfa_required"  # the Owner enrols MFA first
+    assert as_owner.get("/api/v1/people").status_code == 200  # e-mail and password are enough (S1.14)
 
 
 @pytest.mark.parametrize(

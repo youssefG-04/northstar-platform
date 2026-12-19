@@ -33,7 +33,7 @@
    - the legacy ledger is kept as it was (entitlements as accruals, usage, unexplained differences as adjustments); imported leave types have no yearly policy, so HR sets next year's;
    - the legacy phone, the only one the legacy kept per person, becomes the protected personal phone.
 6. **Everything else is kept aside, as it was**, in `HeldRecord`: every entity Northstar does not load yet (delivery, time and finance until part 5c; billing schedules, legacy list prices and CRM custom fields; employment terms, KPIs, evaluations), and every legacy archive. Restricted ones (payroll, cases, candidates, attendance, HR history, performance, personal and health data) are encrypted with the field keys. `ExternalId` records which legacy row each record came from.
-7. **No legacy password and no verified e-mail address.** People choose a password with "Forgot password", confirm their address at the first sign-in, and enrol MFA where their role or data classes require it.
+7. **No legacy password and no verified e-mail address.** People choose a password with "Forgot password", and confirm their address at the first sign-in (no MFA since ADR-0058).
 8. **Seats:** an import whose current people exceed the plan's seats is refused; the operator passes `--seats`, as with `set_plan`.
 9. **The reconciliation after loading** compares, with the validator's own figures where it has them: employee profiles, logins, the monthly pay total, every person's leave balance per year, the records kept aside per entity, and the legacy ids recorded. The outcome, the counts, what was kept aside and the review queue (the interchange's and the importer's own items) are stored in `LegacyImport`, one per organization.
 

@@ -131,7 +131,7 @@ def test_ST_AUTHN_03_reset_email_is_sent_by_the_worker_in_the_requesters_languag
     from tests.support import make_identity
 
     settings.EMAIL_BACKEND = "kernel.mail.QueuedEmailBackend"  # pytest-django swaps in locmem; use the real path
-    identity = make_identity(mfa=False)
+    identity = make_identity()
     mail.outbox.clear()
     response = Client().post(
         "/_allauth/browser/v1/auth/password/request",

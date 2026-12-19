@@ -27,7 +27,7 @@ Every rule in scope has a test named after it, and the gate fails if one goes mi
 | # | Criterion | State | Evidence |
 | --- | --- | --- | --- |
 | 1 | A new tenant is usable without vendor help; zero cross-tenant reads or writes everywhere | **Met** | Sign-up and the setup wizard (`auth.spec.ts`, `onboarding.spec.ts`); every route × method × role with the other tenant's ids (`test_isolation_generated.py`), jobs, files, cache keys, export and AI tools (R1_SECURITY_ACCEPTANCE ISO-01..06); R-1..R-5 |
-| 2 | MFA for every privileged role and class holder; reset and invitations without user enumeration | **Met** | `test_authn.py`, `test_rules_iam.py`; J1 with the second factor in `auth.spec.ts` and `keyboard.spec.ts` |
+| 2 | Sign-in with e-mail and password only (ADR-0058, 19 Dec 2026); reset and invitations without user enumeration | **Met** | `test_authn.py`, `test_rules_iam.py`; J1 with e-mail and password in `auth.spec.ts` and `keyboard.spec.ts`. No second factor: an accepted risk (THREAT_MODEL TM-09) |
 | 3 | SOD-2, SOD-3, SOD-9 and N-23 hold, through the API too | **Met** | `test_rules_iam.py`, `test_policy_matrix.py` |
 | 4 | Restore drill: RPO ≤ 15 min, RTO ≤ 4 h | **Met locally** | 14 Dec 2026 on the perf dataset: recovered in 12.8 s ([RESTORE_DRILLS](../quality/RESTORE_DRILLS.md)). RPO needs continuous archiving on a hosted cell: **Hosting** |
 

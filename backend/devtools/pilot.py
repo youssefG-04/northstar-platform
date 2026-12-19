@@ -1,7 +1,7 @@
 """The pilot rehearsal's check of an imported organization (S1.13 part 5; MIGRATION_STRATEGY §7 step 5).
 
 After a legacy import, one person of each role signs in for the first time as people will: "Forgot password",
-a password of their own, the address confirmed from the e-mail, two-factor enrolment where the role needs it. They
+a password of their own, the address confirmed from the e-mail, then signing in with e-mail and password. They
 then open what their pages read, through the API in-process. No legacy password exists to carry over (ADR-0051).
 
 E-mail is kept in memory, and the breached-password check is answered here, offline: the rehearsal sets many
@@ -15,7 +15,6 @@ import uuid
 from typing import Any
 from urllib.parse import unquote
 
-from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
 from django.conf import settings
 from django.core import mail
 from django.test import Client
@@ -126,14 +125,6 @@ def first_sign_in(membership: Membership, organization_id: uuid.UUID) -> dict[st
     steps["organization"] = client.post(
         "/api/v1/session/organization", {"organization_id": str(organization_id)}, content_type="application/json"
     ).status_code
-    me = client.get("/api/v1/me").json()
-    steps["two-factor required"] = bool(me.get("mfa_required"))
-    if steps["two-factor required"]:
-        steps["password confirmed"] = post("/auth/reauthenticate", {"password": chosen}).status_code  # as the app asks
-        secret = client.get(f"{AUTH}/account/authenticators/totp").json().get("meta", {}).get("secret", "")
-        code = format_hotp_value(hotp_value(secret, int(time.time()) // 30))
-        steps["two-factor enrolled"] = post("/account/authenticators/totp", {"code": code}).status_code
-        steps["two-factor still required"] = bool(client.get("/api/v1/me").json().get("mfa_required"))
     steps["seconds"] = round(time.monotonic() - started, 2)
     pages = {}
     for name, path in PAGES.items():
@@ -164,8 +155,6 @@ def check(organization_id: uuid.UUID, loaded: dict[str, int]) -> tuple[dict[str,
             steps, pages = results[role]["steps"], results[role]["pages"]
             if steps["signed in"] != 200 or steps["organization"] != 200:
                 problems.append(f"{role}: could not sign in ({steps['signed in']}, {steps['organization']})")
-            if steps.get("two-factor still required"):
-                problems.append(f"{role}: two-factor enrolment did not complete")
             problems += [
                 f"{role}: {p} answered {pages[p]['status']}" for p in EVERYONE_READS if pages[p]["status"] != 200
             ]

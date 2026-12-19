@@ -34,7 +34,7 @@ make dev                # API, worker, relay, scheduler, staff app and portal in
 | API docs | http://127.0.0.1:8001/api/v1/docs |
 | E-mail (Mailpit; nothing leaves the Mac) | http://127.0.0.1:8025 |
 
-For demo data, run `make demo`, then `make dev DEMO=1`. Sign in as `owner@e2e.test`; the password is in `.local/demo-seed.json`, and `make demo-code` prints the current two-factor code. To start from your own data instead, sign up at `/account/signup` and confirm the e-mail in Mailpit.
+For demo data, run `make demo`, then `make dev DEMO=1`. Sign in as `owner@e2e.test`; the password is in `.local/demo-seed.json`. Signing in takes only the e-mail and the password. To start from your own data instead, sign up at `/account/signup` and confirm the e-mail in Mailpit.
 
 ```bash
 make quick              # while working: lint, types, tests

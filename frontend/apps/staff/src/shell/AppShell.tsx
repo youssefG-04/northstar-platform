@@ -1,7 +1,7 @@
 /**
  * The staff application shell (INFORMATION_ARCHITECTURE §1; DESIGN_SYSTEM §4, §11, §12): skip link, sticky header with
  * organization switcher, language, theme and account menus; sidebar at the logical start (a drawer below md).
- * Guards: signed in -> organization bound -> MFA enrolled when the role requires it.
+ * Guards: signed in -> organization bound.
  */
 import { $api } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -234,11 +234,6 @@ function AccountMenu({ email }: { email: string }) {
       items={[
         { key: 'email', label: <bdi className="text-ink-muted">{email}</bdi>, onSelect: () => undefined },
         {
-          key: 'security',
-          label: t('shell.user.security'),
-          onSelect: () => void navigate({ to: '/account/security' }),
-        },
-        {
           key: 'signout',
           label: (
             <>
@@ -281,7 +276,6 @@ export function AppShell() {
   if (state.status === 'loading') return <FullPageLoading />;
   if (state.status === 'signed-out') return <RedirectTo to="/account/login" returnTo={location.href} />;
   if (!state.me.organization) return <RedirectTo to="/organizations" />;
-  if (state.me.mfa_required) return <RedirectTo to="/account/security" />;
 
   return (
     <AiPanelProvider>

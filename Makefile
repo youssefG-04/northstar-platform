@@ -7,7 +7,7 @@ TEST_WORKERS ?= 4
 TESTS ?= tests
 # extra Playwright arguments, e.g. E2E_ARGS=--update-snapshots=changed
 E2E_ARGS ?=
-.PHONY: pilot-rehearsal up down setup migrate dev api staff portal worker relay beat demo demo-code ai-eval db-backup db-restore backup files-restore restore-drill game-day quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf-worker perf perf-check perf-job perf-sessions ci
+.PHONY: pilot-rehearsal up down setup migrate dev api staff portal worker relay beat demo ai-eval db-backup db-restore backup files-restore restore-drill game-day quick gate e2e e2e-linux frontend-checks api-client api-client-check backend-install backend-lint backend-migrations backend-types backend-test backend-audit frontend-install frontend-lint frontend-types frontend-test frontend-build semgrep semgrep-test catalogue iac-scan image-scan dast perf-seed perf-api perf-worker perf perf-check perf-job perf-sessions ci
 
 up:            ## start local Postgres 17, Valkey, PgBouncer, S3 (SeaweedFS), SQS (ElasticMQ), ClamAV, Mailpit
 	docker compose -f infra/docker-compose.yml up -d --wait
@@ -19,8 +19,6 @@ down:
 DEMO ?=
 DEV_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev $(if $(DEMO),NS_DB_NAME=northstar_demo NS_CACHE_URL=redis://127.0.0.1:6379/1)
 DEMO_SEED = $(CURDIR)/.local/demo-seed.json
-# who `make demo-code` prints a sign-in code for: owner, admin, hr, finance or lotus
-WHO ?= owner
 DB ?= northstar
 
 setup:         ## first run: local services, dependencies, migrations and the S3 bucket
@@ -47,9 +45,7 @@ demo:          ## a separate demo database (northstar_demo) with three agencies;
 	mkdir -p .local
 	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_demo NS_CACHE_URL=redis://127.0.0.1:6379/1 \
 		$(UV) run python manage.py e2e_reset --out $(DEMO_SEED)
-	@echo "Sign in at http://localhost:5173 as owner@e2e.test; password in $(DEMO_SEED); two-factor code: make demo-code"
-demo-code:     ## the current two-factor code of a demo account (WHO=owner|admin|hr|finance|lotus)
-	@cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev $(UV) run python manage.py demo_code --seed $(DEMO_SEED) --who $(WHO)
+	@echo "Sign in at http://localhost:5173 as owner@e2e.test; password in $(DEMO_SEED)"
 EVAL_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_eval_e2e NS_CACHE_URL=redis://127.0.0.1:6379/12
 PROVIDER ?= local
 ai-eval:       ## the AI evaluation suite on its own seeded database (PROVIDER=local|claude|rehearsal; EVAL_ARGS=--only facts)

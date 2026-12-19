@@ -37,7 +37,7 @@ The pilot's exit criteria include PT-1 to PT-6 and a baseline for G-REL-4. There
 ## Addendum: part 3b (13 Dec 2026; S1.13 decisions 25 to 31, confirmed by the user on 13 Dec 2026)
 
 7. **The scenarios' small agencies are built beside Atlas** in the same database: 20 billing studios for PT-2 and 300 team studios for PT-3 (`devtools/perf_tenants.py`).
-8. **Thousands of load users are signed in within the process** (`make perf-sessions`), with the real session and organization code and without the password check. Only staff without two-factor are signed in this way; the people with it still sign in through the API (point 4).
+8. **Thousands of load users are signed in within the process** (`make perf-sessions`), with the real session and organization code and without the password check. The dataset's other people sign in through the API (point 4); since ADR-0058 none needs a code.
 9. **A scenario may run faster than the plan's peak**, never slower: PT-3 submits at four times the plan's rate.
 10. **Targets that need a missing integration are reported as not measurable**, with what could be checked instead: PT-2's e-invoice queue drain waits for an e-invoicing provider; every issued invoice is checked for its submission.
 

@@ -46,7 +46,7 @@ def export(organization_id: str) -> dict[str, Any]:
             raise CommandError("the organization has no Owner")
         owner = Membership.objects.get(id=owner_id)
         with transaction.atomic():
-            asked = exports.request(load_actor(owner, mfa_enabled=True))
+            asked = exports.request(load_actor(owner))
         with transaction.atomic():
             built = exports.build(asked.id)
     assert built is not None

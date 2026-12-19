@@ -91,10 +91,10 @@ A "no known vulnerabilities" result reflects the advisory databases on this date
 | ST-PORTAL-02 | I | Client membership cannot reach internal routes; `company_id` tampering is ignored | TM-08 | ✓ | R1 |
 | ST-PORTAL-03 | E | Portal shows only published, client-visible items (EN/AR) | TM-08 | ✓ | R1 |
 | ST-AUTHN-01 | I | Login rate limits and lockout backoff (distributed, Valkey) | TM-09 | ✓ | R0 |
-| ST-AUTHN-02 | I | MFA enforced for privileged roles and class holders; recovery codes single-use | TM-09 | ✓ | R0 |
+| ST-AUTHN-02 | I | E-mail and password alone sign in every role; the second-factor endpoints answer 404 (ADR-0058; was: MFA enforced for privileged roles) | TM-09 | ✓ | R0 |
 | ST-AUTHN-03 | I | Password reset: single-use, expiring, no user enumeration (identical responses and timing) | TM-09 | ✓ | R0 |
 | ST-AUTHN-04 | I | Breached-password check | TM-09 | — | R0 |
-| ST-AUTHN-05 | E | Passkey enrolment and login; password-manager paste allowed (WCAG 3.3.8) | TM-09 | — | R1 |
+| ST-AUTHN-05 | E | Withdrawn with ADR-0058 (passkeys removed). Password-manager paste allowed (WCAG 3.3.8) | TM-09 | — | R1 |
 | ST-AUTHN-06 | I | Session rotation on login and privilege change; idle and absolute timeouts; revocation on role change | TM-10 | ✓ | R0 |
 | ST-WEB-01 | E/D | CSP (no `unsafe-inline`), Trusted Types enforced, XSS payload corpus in all rich-text and name fields renders inert | TM-12 | ✓ | R1 |
 | ST-WEB-02 | I | CSRF: unsafe methods without a token → 403; cross-origin requests rejected | TM-11 | ✓ | R0 |

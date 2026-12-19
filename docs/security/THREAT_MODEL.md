@@ -23,7 +23,7 @@ This document extends the STRIDE summary in [../architecture/SECURITY_ARCHITECTU
 | A3 | Compensation and cost data | High-sensitivity internal data | `COMP`, `COST` |
 | A4 | Performance and evaluation records | Employment decisions; fairness | `PERF` |
 | A5 | Financial documents: invoices, credit notes, payments, numbering | Legal and tax integrity; fraud | — |
-| A6 | Credentials: password hashes, sessions, API tokens, MFA secrets | Account takeover | — |
+| A6 | Credentials: password hashes, sessions, API tokens | Account takeover | — |
 | A7 | Integration secrets: OAuth tokens (Google/Microsoft, ad platforms), e-invoice provider credentials, accounting tokens | Pivot into customers' external accounts | — |
 | A8 | AI provider keys and usage | Cost abuse; data exposure | — |
 | A9 | Audit and security logs | Accountability; forensics | — |
@@ -72,7 +72,7 @@ The risk column shows the raw score, then the residual band after mitigation.
 | TM-06 | E | Policy | Self-approval of leave, timesheets, expenses, discounts or evaluations | 4 | 3 | 12 M | Central `sod_check`; database CHECK backstops | Low | ST-AUTHZ-04 |
 | TM-07 | I | Response masking | `COMP`, `PERS`, `HLTH` or `PERF` fields leak through list or detail endpoints, exports or search | 3 | 4 | 12 M | `visible_fields` schema masking; class grants; export uses the same serializers | Low | ST-AUTHZ-05 |
 | TM-08 | I | Portal | A client user sees internal comments, costs or other clients | 3 | 5 | 15 H | Separate portal router; allowlisted schemas; contract test bans internal and class-tagged fields; comment visibility defaults to internal | Low | ST-PORTAL-01..03 |
-| TM-09 | S | Authentication | Credential stuffing or phishing of privileged users | 4 | 5 | **20 H** | MFA mandatory for privileged roles and class holders; passkeys; breached-password check; rate limits; new-device alerts | Medium (phishing of TOTP) | ST-AUTHN-01..05 |
+| TM-09 | S | Authentication | Credential stuffing or phishing of privileged users | 4 | 5 | **20 H** | Breached-password check; rate limits; step-up for privileged actions; shorter idle sessions; new-device alerts. No MFA since ADR-0058 | **High** (a phished or reused password opens the account; accepted by the product owner, 19 Dec 2026) | ST-AUTHN-01..04 |
 | TM-10 | S/E | Sessions | Session fixation or theft; stale sessions after role change | 3 | 4 | 12 M | Rotation on login and privilege change; HttpOnly, Secure, SameSite; idle and absolute timeouts; revoke on role change | Low | ST-AUTHN-06 |
 | TM-11 | T | CSRF | Cross-site writes through the staff SPA | 2 | 4 | 8 M | SameSite cookie + CSRF token; JSON-only; Semgrep `ns-csrf-exempt` | Low | ST-WEB-02 |
 | TM-12 | T/E | XSS | Stored XSS via rich text, file names, client comments or AI output | 3 | 5 | 15 H | React escaping; Trusted Types; strict CSP; sanitizer-only HTML path; Semgrep frontend rules | Low | ST-WEB-01, ST-SAST-02 |
@@ -112,12 +112,12 @@ The risk column shows the raw score, then the residual band after mitigation.
 | AC-11 | Any user | Upload `invoice.pdf` that is HTML with script, or a zip bomb | Magic-byte mismatch → rejected; decompression limits; served as an attachment |
 | AC-12 | Tenant user | Use the AI assistant to ask about another agency's clients | Tools return only in-scope data; the answer says "not found" |
 | AC-13 | Insider | Delete audit rows that show their changes | No grant; attempts logged as security events |
-| AC-14 | Attacker | Brute-force the MFA code | Rate limit and lockout with backoff; alert |
+| AC-14 | Attacker | Brute-force the password | Rate limit and lockout with backoff; alert (no MFA code since ADR-0058) |
 | AC-15 | Tenant user | Import a CSV with `=HYPERLINK(...)` cells, then export | Stored as text; neutralized on export |
 
 ## 6. Top risks after mitigation (watch list)
 
-1. **TM-09: phishing of TOTP-based MFA.** Push passkeys for privileged users; consider requiring passkeys for Owners (R2).
+1. **TM-09: account takeover with a password alone.** MFA was removed (ADR-0058); bringing a second factor back for privileged roles is the main mitigation, and a new decision.
 2. **TM-25: supply chain.** Residual risk is inherent. Monitor, keep dependencies minimal, and review new dependencies.
 3. **TM-20: legal basis for cross-border AI and hosting.** Depends on the Egyptian legal opinion (open).
 4. **TM-19: prompt injection.** Defenses are structural, but the threat evolves. Run a continuous red-team set (ST-AI).

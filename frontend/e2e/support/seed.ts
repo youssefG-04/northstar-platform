@@ -32,15 +32,15 @@ export const PORTAL = `http://localhost:${PORTAL_PORT}`;
 
 export interface Seed {
   password: string;
-  owner: { email: string; totp_secret: string; recovery_codes: string[] };
+  owner: { email: string };
   member: { email: string };
   sales: { email: string };
-  admin: { email: string; totp_secret: string };
-  hr: { email: string; totp_secret: string };
+  admin: { email: string };
+  hr: { email: string };
   pm: { email: string };
   account: { email: string };
   designer: { email: string };
-  finance: { email: string; totp_secret: string };
+  finance: { email: string };
   people: { delta_rep: string; nile_designer: string };
   organizations: { nile: string; delta: string };
   companies: { nile_foods: string };
@@ -49,14 +49,14 @@ export interface Seed {
   lotus_ar: LotusSeed;
   clients: { sun: string; oasis: string };
   portal: LotusSeed['portal'];
-  papyrus: { email: string; totp_secret: string; organization: string };
-  scarab: { email: string; totp_secret: string; organization: string };
+  papyrus: { email: string; organization: string };
+  scarab: { email: string; organization: string };
   delta_ar: DeltaSeed;
 }
 
 interface DeltaSeed {
   organization: string;
-  people: Record<Worker, { email: string; totp_secret?: string }>;
+  people: Record<Worker, { email: string }>;
   rep: string;
   commercial: { accept_token: string; draft_opportunity: string };
 }
@@ -64,9 +64,8 @@ interface DeltaSeed {
 /** Lotus Agency, or its twin for the Arabic runs. */
 export interface LotusSeed {
   email: string;
-  totp_secret: string;
   organization: string;
-  finance: { email: string; totp_secret: string };
+  finance: { email: string };
   oasis: string; // Oasis Water's portal user
   portal: { sun_hotels: string; oasis_water: string; oasis_post: string; oasis_agreement: string };
   support_reason: string;

@@ -1,6 +1,6 @@
 # ADR-0013: Identity and authentication
 
-- **Status:** Accepted (Gate 4 proposal)
+- **Status:** Accepted (Gate 4 proposal). Its MFA part is superseded by [ADR-0058](ADR-0058-sign-in-without-two-factor.md) (19 Dec 2026): sign-in is e-mail and password only.
 
 ## Context
 

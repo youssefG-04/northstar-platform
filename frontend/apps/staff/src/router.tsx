@@ -2,8 +2,8 @@ import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet 
 
 import { AppShell } from './shell/AppShell';
 import { PublicLayout, RequireSignedIn } from './shell/layouts';
-import { AcceptInvitationPage, OrganizationsPage, SecurityPage } from './pages/account';
-import { ForgotPasswordPage, LoginPage, MfaPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/auth';
+import { AcceptInvitationPage, OrganizationsPage } from './pages/account';
+import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage } from './pages/auth';
 import { MembersPage } from './pages/work';
 
 const redirectSearch = (search: Record<string, unknown>): { redirect?: string | undefined } => {
@@ -24,12 +24,6 @@ const login = createRoute({
   validateSearch: redirectSearch,
   component: LoginPage,
 });
-const mfa = createRoute({
-  getParentRoute: () => publicLayout,
-  path: '/account/mfa',
-  validateSearch: redirectSearch,
-  component: MfaPage,
-});
 const signup = createRoute({ getParentRoute: () => publicLayout, path: '/account/signup', component: SignupPage });
 const verify = createRoute({
   getParentRoute: () => publicLayout,
@@ -47,7 +41,7 @@ const reset = createRoute({
   component: ResetPasswordPage,
 });
 
-// Signed in, no organization or MFA needed yet.
+// Signed in, no organization needed yet.
 const signedIn = createRoute({
   getParentRoute: () => root,
   id: 'signed-in',
@@ -62,7 +56,6 @@ const organizations = createRoute({
   path: '/organizations',
   component: OrganizationsPage,
 });
-const security = createRoute({ getParentRoute: () => signedIn, path: '/account/security', component: SecurityPage });
 const invitation = createRoute({
   getParentRoute: () => signedIn,
   path: '/invitations/accept',
@@ -70,7 +63,7 @@ const invitation = createRoute({
   component: AcceptInvitationPage,
 });
 
-// The application: signed in, organization bound, MFA satisfied.
+// The application: signed in, organization bound.
 const app = createRoute({ getParentRoute: () => root, id: 'app', component: AppShell });
 const HOME_VIEWS = ['owner', 'finance', 'operations', 'people', 'sales', 'account', 'project', 'member'] as const;
 const HOME_PERIODS = ['this_month', 'last_month', 'this_quarter', 'last_quarter', 'this_year'] as const;
@@ -352,8 +345,8 @@ const devCharts = createRoute({
 });
 
 const routeTree = root.addChildren([
-  publicLayout.addChildren([login, mfa, signup, verify, forgot, reset, decide]),
-  signedIn.addChildren([organizations, security, invitation]),
+  publicLayout.addChildren([login, signup, verify, forgot, reset, decide]),
+  signedIn.addChildren([organizations, invitation]),
   app.addChildren([
     home,
     clients,

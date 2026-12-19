@@ -1,6 +1,6 @@
 /**
- * Signs each test person in once through the real API (password, and a TOTP code where the role needs one), binds their
- * organization and saves the session. The Owner reads Nile Creative, which is behind the visual baselines; everyone else
+ * Signs each test person in once through the real API (e-mail and password), binds their organization and saves the
+ * session. The Owner reads Nile Creative, which is behind the visual baselines; everyone else
  * works in Delta Studio, where tests change data. Lotus Agency is the client portal's (its own agency, so the portal
  * changes no other screenshots). Papyrus Studio and Scarab Media were just created: the setup wizard's.
  */
@@ -27,11 +27,9 @@ import {
   WORKERS,
 } from './seed';
 import { forgetViolations } from './csp';
-import { totp } from './totp';
 
 interface Person {
   email: string;
-  totp_secret?: string;
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
@@ -52,9 +50,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     };
     await context.get('/_allauth/browser/v1/auth/session');
     const login = { email: person.email, password: data.password };
-    await post('/_allauth/browser/v1/auth/login', login, person.totp_secret ? 401 : 200); // 401: a code is awaited
-    if (person.totp_secret)
-      await post('/_allauth/browser/v1/auth/2fa/authenticate', { code: totp(person.totp_secret) }, 200);
+    await post('/_allauth/browser/v1/auth/login', login, 200);
     await post('/api/v1/session/organization', { organization_id: organization }, 200);
     await context.storageState({ path });
     await context.dispose();

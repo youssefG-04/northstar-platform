@@ -26,23 +26,18 @@ test.describe('sign-in flows (J1)', () => {
     await expect(page.getByRole('alert')).toHaveText('The email or password is not correct.');
   });
 
-  test('the owner passes the second factor with a recovery code and chooses an organization (Arabic)', async ({
+  test('the owner signs in with e-mail and password alone and chooses an organization (Arabic)', async ({
     page,
     browserName,
   }, info) => {
-    test.skip(
-      info.project.name !== 'desktop' || browserName !== 'chromium',
-      'one run is enough: recovery codes are single-use',
-    );
+    test.skip(info.project.name !== 'desktop' || browserName !== 'chromium', 'one run is enough');
     const data = seed();
     await prefer(page, 'ar', 'light');
     await page.goto('/account/login');
     await page.getByLabel('البريد الإلكتروني').fill(data.owner.email);
     await page.getByLabel('كلمة المرور').fill(data.password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
-    await expect(page).toHaveURL(/\/account\/mfa/);
-    await page.getByLabel('الرمز').fill(data.owner.recovery_codes[0] ?? '');
-    await page.getByRole('button', { name: 'تحقق' }).click();
+    // no second factor since S1.14: straight on to choosing an organization
     await expect(page.getByRole('heading', { name: 'اختر مؤسسة' })).toBeVisible();
     await page.getByRole('button', { name: 'Delta Studio' }).click();
     // The owner's home (S1.10b).

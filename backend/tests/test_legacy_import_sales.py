@@ -11,7 +11,6 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
-from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.test import Client
 
 from contexts.commercial.application import legacy as commercial_legacy
@@ -114,7 +113,6 @@ def test_FR_MIG_01_the_sales_book_is_imported_as_it_was(legacy: Legacy) -> None:
 def test_FR_MIG_01_imported_sales_records_read_like_any_other(legacy: Legacy) -> None:
     imported(legacy)
     owner = Identity.objects.get(email="owner@cairo.test")
-    TOTP.activate(owner, generate_totp_secret())
     client = sign_in(Client(), owner, uuid.UUID(legacy.m["owner"]), uuid.UUID(legacy.org))
     opportunities = client.get("/api/v1/opportunities").json()["items"]
     assert len(opportunities) == 3

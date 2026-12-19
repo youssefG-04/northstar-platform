@@ -1,7 +1,7 @@
 /**
  * django-allauth headless, browser client (ADR-0013). Hand-written because allauth's endpoints are not part of our
  * OpenAPI document; the same request policy applies. Responses follow allauth's envelope: {status, data, meta} on
- * success, {status, errors} on 400, and {status: 401, data: {flows}} while a flow (for example MFA) is pending.
+ * success, {status, errors} on 400, and {status: 401, data: {flows}} while a flow (for example e-mail verification) is pending.
  */
 import { applyPolicy } from './http';
 
@@ -51,15 +51,10 @@ export const allauth = {
   /** Also sets the CSRF cookie; call once when the app starts. */
   session: () => call('GET', '/auth/session'),
   login: (email: string, password: string) => call('POST', '/auth/login', { email, password }),
-  mfaAuthenticate: (code: string) => call('POST', '/auth/2fa/authenticate', { code }),
   logout: () => call('DELETE', '/auth/session'),
   signup: (email: string, password: string) => call('POST', '/auth/signup', { email, password }),
   verifyEmail: (key: string) => call('POST', '/auth/email/verify', { key }),
   requestPasswordReset: (email: string) => call('POST', '/auth/password/request', { email }),
   resetPassword: (key: string, password: string) => call('POST', '/auth/password/reset', { key, password }),
   reauthenticate: (password: string) => call('POST', '/auth/reauthenticate', { password }),
-  totp: () => call<{ secret?: string; totp_url?: string }>('GET', '/account/authenticators/totp'),
-  activateTotp: (code: string) => call('POST', '/account/authenticators/totp', { code }),
-  recoveryCodes: () => call<{ unused_codes?: string[] }>('GET', '/account/authenticators/recovery-codes'),
-  generateRecoveryCodes: () => call<{ unused_codes?: string[] }>('POST', '/account/authenticators/recovery-codes'),
 };

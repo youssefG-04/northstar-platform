@@ -11,8 +11,6 @@ from typing import Any
 
 import psycopg
 from allauth.account.models import EmailAddress
-from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
-from allauth.mfa.totp.internal.auth import TOTP
 from django.conf import settings
 from django.core.cache import cache
 from django.core.management import call_command
@@ -32,13 +30,6 @@ from contexts.org.application import commands as org
 from kernel.tenancy import tenant_context
 
 PASSWORD = "Nile-sunrise-2027!"  # noqa: S105 - fixed development-only credential for the e2e database
-TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"  # noqa: S105 - development-only
-HR_TOTP_SECRET = "NBZCA3LBNZQWOZLSEBSTEZJAN5XGY6JB"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta HR)
-FINANCE_TOTP_SECRET = "MFXGI33ON5XGKIDJNZ2WOZLTEBSTEZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta finance)
-LOTUS_TOTP_SECRET = "KRSXG5DTN5WGSZDJORSWY3DPEB2G6ZLM"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Lotus Agency owner)
-ADMIN_TOTP_SECRET = "KRUGS4ZANFZSA5DIMUQGC3DNNFXGIZJA"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Delta Studio admin)
-PAPYRUS_TOTP_SECRET = "OBQXA6LSOVZS243UOVSGS3ZNN53W4ZLS"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Papyrus Studio owner)
-SCARAB_TOTP_SECRET = "ONRWC4TBMIWW2ZLENFQS233XNZSXEIJB"  # noqa: S105  # gitleaks:allow - fixed e2e-only TOTP secret (Scarab Media owner)
 
 
 def identity(email: str) -> Identity:
@@ -95,7 +86,7 @@ def seed_crm(
 ) -> dict[str, str]:
     ids: dict[str, str] = {}
     with tenant_context(organization_id):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         seed_structure(actor, reps)
         owners = {"Nile Foods": reps[0].id, "Cairo Digital Bank": reps[1].id}
         for name_en, name_ar, lifecycle, industry, website, managed in COMPANIES:
@@ -137,7 +128,7 @@ def seed_pipeline(
 
     opportunities: dict[str, uuid.UUID] = {}
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 15, 10, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         stages = {s.name_en: s.id for s in crm_settings.list_pipelines()[0].stages}
         for name, client, stage, value, rep in OPPORTUNITIES:
             created = crm_opportunities.create_opportunity(
@@ -177,7 +168,7 @@ def seed_people(organization_id: Any, owner: Membership, colleagues: list[Member
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         creative = org.create_unit(actor, kind="department", name_en="Creative", name_ar="الإبداع", parent_id=None).id
         design = org.create_unit(actor, kind="team", name_en="Design", name_ar="التصميم", parent_id=creative).id
         video = org.create_unit(actor, kind="team", name_en="Video", name_ar="الفيديو", parent_id=creative).id
@@ -239,7 +230,7 @@ def seed_leave(organization_id: Any, requester: Membership) -> None:
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        actor = load_actor(requester, mfa_enabled=False)
+        actor = load_actor(requester)
         annual = next(t for t in leave.list_types() if t.code == "annual")
         leave.request_leave(actor, {"leave_type_id": str(annual.id), "start_date": "2026-12-06",
                                     "end_date": "2026-12-07", "units": "2", "reason": "Family visit"})  # fmt: skip
@@ -302,7 +293,7 @@ def seed_commercial(organization_id: Any, owner: Membership, opportunities: dict
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         ids = seed_finance_and_catalogue(actor, "Nile")
         lines: list[dict[str, Any]] = [
             {"service_id": str(ids["design"]), "quantity": "12", "tax_code_id": str(ids["vat"]), "discount_bp": 1000,
@@ -326,8 +317,8 @@ def seed_delta_commercial(organization_id: Any, owner: Membership, rep: Membersh
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        ids = seed_finance_and_catalogue(load_actor(owner, mfa_enabled=True), "Delta")
-        actor = load_actor(rep, mfa_enabled=False)
+        ids = seed_finance_and_catalogue(load_actor(owner), "Delta")
+        actor = load_actor(rep)
         company = companies.create_company(actor, {"name_en": "Atlas Foods", "name_ar": "أطلس للأغذية"})
         opportunity = crm_opportunities.create_opportunity(
             actor, {"name": "Atlas launch", "currency": "EGP", "value_minor": 6_000_000}, company_id=company.id
@@ -389,7 +380,7 @@ def seed_delivery(organization_id: Any, owner: Membership, colleagues: list[Memb
 
     designer, lead_design, editor = colleagues[9], colleagues[5], colleagues[7]
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         template, post = _delivery_setup(actor)
         project = projects.create_project(actor, {
             "name": "Ramadan launch", "company_id": str(client_id), "template_id": str(template.id),
@@ -432,7 +423,7 @@ def seed_delta_delivery(organization_id: Any, owner: Membership) -> None:
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        _delivery_setup(load_actor(owner, mfa_enabled=True))
+        _delivery_setup(load_actor(owner))
 
 
 def seed_time(organization_id: Any, designer: Membership) -> None:
@@ -444,7 +435,7 @@ def seed_time(organization_id: Any, designer: Membership) -> None:
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 15, tzinfo=UTC))):
-        actor = load_actor(designer, mfa_enabled=False)
+        actor = load_actor(designer)
         design = next(t for t in tasks.list_tasks(actor) if t.title == "Design posts")
         for day, minutes in ((15, 360), (16, 450), (17, 300), (18, 390)):
             note = "Countdown post drafts" if day == 15 else ""
@@ -465,7 +456,7 @@ def seed_schedule(organization_id: Any, owner: Membership, designer: Membership,
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 16, 9, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         project = facts.open_projects(actor)[0].id
         deal = next(iter(crm.deal_refs(actor).values())).id
         role = next(r.id for r in catalogue.list_job_roles() if not r.archived)
@@ -494,7 +485,7 @@ def seed_delta_time(organization_id: Any, owner: Membership, pm: Membership, rep
     from kernel import clock
 
     with tenant_context(organization_id):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         project = projects.create_project(actor, {
             "name": "Delta brand book", "start_date": clock.now().date().isoformat(), "manager_id": str(pm.id),
         })  # fmt: skip
@@ -548,7 +539,7 @@ def seed_billing(organization_id: Any, owner: Membership, editor: Membership, cl
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 9, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         vat, entity = finance.list_tax_codes()[0].id, finance.active_entity(None).id
         _agreement(actor, client_id, "Social media retainer", "retainer", _terms(
             vat, "Design hours", 40_000, start_date="2026-11-01", retainer_fee_minor=4_500_000,
@@ -612,7 +603,7 @@ def seed_expenses(organization_id: Any, owner: Membership, editor: Membership) -
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 9, tzinfo=UTC))):
-        approver, spender = load_actor(owner, mfa_enabled=True), load_actor(editor, mfa_enabled=False)
+        approver, spender = load_actor(owner), load_actor(editor)
         project = next(p.id for p in delivery.own_projects(editor.id) if p.name == "Website care")
 
         def spend(actor: Any, day: int, description: str, category: str, amount: int, **extra: Any) -> Any:
@@ -649,7 +640,7 @@ def seed_analytics(organization_id: Any, owner: Membership, editor: Membership) 
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(2026, 11, 19, 15, tzinfo=UTC))):
-        approver, worker = load_actor(owner, mfa_enabled=True), load_actor(editor, mfa_enabled=False)
+        approver, worker = load_actor(owner), load_actor(editor)
         roles = {r.name_en: r.id for r in catalogue.list_job_roles()}
         for role, cost in (("Designer", 35_000), ("Video editor", 42_000)):
             catalogue.save_cost_rate(approver, {"job_role_id": roles[role], "currency": "EGP", "cost_minor": cost,
@@ -724,7 +715,7 @@ def seed_portal(organization_id: Any, owner: Membership, language: str = "en") -
     from kernel import clock
 
     with tenant_context(organization_id), clock.use_clock(clock.FrozenClock(datetime(*SEED_DAY, tzinfo=UTC))):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         ids = seed_finance_and_catalogue(actor, "Lotus")
         _, post = _delivery_setup(actor)
         PortalBrand(accent="#0f766e").save(force_insert=True)
@@ -804,7 +795,7 @@ def seed_delta_billing(organization_id: Any, owner: Membership) -> None:
     from kernel import clock
 
     with tenant_context(organization_id):
-        actor = load_actor(owner, mfa_enabled=True)
+        actor = load_actor(owner)
         client = companies.create_company(actor, {
             "name_en": "Cedar Bank", "name_ar": "بنك الأرز", "tax_id": "311-204-778",
         })  # fmt: skip
@@ -856,22 +847,19 @@ def seed_delta(name: str, owner_identity: Identity, suffix: str) -> tuple[Any, d
     in both languages. Returns the organization and what the tests need of it."""
     delta, delta_owner = bootstrap_organization(name, owner_identity)
 
-    def person(role_name: str, role: str, secret: str = "") -> tuple[Membership, dict[str, str]]:
+    def person(role_name: str, role: str) -> tuple[Membership, dict[str, str]]:
         email = f"{role_name}{suffix}@e2e.test"
-        who = identity(email)
-        if secret:
-            TOTP.activate(who, secret)
-        return member(delta.id, who, role), {"email": email, **({"totp_secret": secret} if secret else {})}
+        return member(delta.id, identity(email), role), {"email": email}
 
     rep, sales = person("sales", "sales_rep")
-    _, admin = person("admin", "agency_admin", ADMIN_TOTP_SECRET)  # changes the sales structure in tests
+    _, admin = person("admin", "agency_admin")  # changes the sales structure in tests
     commercial = seed_delta_commercial(delta.id, delta_owner, rep)
-    hr_member, hr = person("hr", "hr_manager", HR_TOTP_SECRET)  # edits profiles in tests (personal data, PERS)
+    hr_member, hr = person("hr", "hr_manager")  # edits profiles in tests (personal data, PERS)
     seed_delta_delivery(delta.id, delta_owner)
     pm_member, pm = person("pm", "project_manager")  # creates and closes projects
     seed_delta_time(delta.id, delta_owner, pm_member, rep)
     seed_delta_billing(delta.id, delta_owner)
-    _, finance = person("finance", "finance_manager", FINANCE_TOTP_SECRET)  # runs and issues invoices in tests
+    _, finance = person("finance", "finance_manager")  # runs and issues invoices in tests
     with tenant_context(delta.id):  # HR is the rep's line manager: the first step of the rep's leave chain
         from contexts.people.application.profiles import ensure_profiles
         from contexts.people.models import EmployeeProfile
@@ -889,21 +877,19 @@ def seed_lotus(name: str, suffix: str, language: str) -> tuple[Any, dict[str, An
     from contexts.iam import support
 
     owner = identity(f"lotus{suffix}@e2e.test")
-    TOTP.activate(owner, LOTUS_TOTP_SECRET)
     lotus, admin = bootstrap_organization(name, owner)
     portal = seed_portal(lotus.id, admin, language)
     oasis = f"oasis{suffix}@e2e.test"
     client_user(lotus.id, oasis, "كريم فتحي" if language == "ar" else "Karim Fathy", portal["oasis_water"])
     finance = identity(f"lotus.finance{suffix}@e2e.test")
-    TOTP.activate(finance, FINANCE_TOTP_SECRET)
     member(lotus.id, finance, "finance_manager")  # approves change orders the owner prepares (J8)
     reason = {"en": "Lotus's invoice PDFs have failed to render since Monday.",
               "ar": "ملفات PDF لفواتير لوتس لا تظهر منذ يوم الاثنين."}[language]  # fmt: skip
     with tenant_context(lotus.id):
         support.request("support@e2e.test", reason, 24)
     return lotus, {
-        "email": owner.email, "totp_secret": LOTUS_TOTP_SECRET, "organization": str(lotus.id),
-        "finance": {"email": finance.email, "totp_secret": FINANCE_TOTP_SECRET}, "oasis": oasis, "portal": portal,
+        "email": owner.email, "organization": str(lotus.id),
+        "finance": {"email": finance.email}, "oasis": oasis, "portal": portal,
         "support_reason": reason,
     }  # fmt: skip
 
@@ -921,8 +907,6 @@ class Command(BaseCommand):
         recreate_database(name)
 
         owner_identity = identity("owner@e2e.test")
-        TOTP.activate(owner_identity, TOTP_SECRET)
-        recovery = RecoveryCodes.activate(owner_identity).get_unused_codes()
         nile, nile_owner = bootstrap_organization("Nile Creative", owner_identity)
         member(nile.id, identity("member@e2e.test"), "team_member")
         roles = ["sales_rep", "project_manager", "account_manager", "team_member", "finance_staff", "team_lead"]
@@ -963,15 +947,13 @@ class Command(BaseCommand):
         # Two organizations just created, each by its own Owner (onboarding.spec.ts): Papyrus Studio is only looked at
         # (the wizard's screenshots); Scarab Media goes through the wizard, applying a pack and finishing.
         papyrus_owner = identity("papyrus@e2e.test")
-        TOTP.activate(papyrus_owner, PAPYRUS_TOTP_SECRET)
         papyrus, _ = bootstrap_organization("Papyrus Studio", papyrus_owner)
         scarab_owner = identity("scarab@e2e.test")
-        TOTP.activate(scarab_owner, SCARAB_TOTP_SECRET)
         scarab, _ = bootstrap_organization("Scarab Media", scarab_owner)
 
         seed = {
             "password": PASSWORD,
-            "owner": {"email": "owner@e2e.test", "totp_secret": TOTP_SECRET, "recovery_codes": recovery},
+            "owner": {"email": "owner@e2e.test"},
             "member": {"email": "member@e2e.test"},
             **delta_seed["people"],
             "account": {"email": "colleague03@e2e.test"},  # Nile's account manager (home baselines)
@@ -985,12 +967,8 @@ class Command(BaseCommand):
             "lotus_ar": lotus_ar_seed,
             "clients": {"sun": "client@e2e.test", "oasis": lotus_seed["oasis"]},
             "portal": lotus_seed["portal"],
-            "papyrus": {
-                "email": "papyrus@e2e.test",
-                "totp_secret": PAPYRUS_TOTP_SECRET,
-                "organization": str(papyrus.id),
-            },
-            "scarab": {"email": "scarab@e2e.test", "totp_secret": SCARAB_TOTP_SECRET, "organization": str(scarab.id)},
+            "papyrus": {"email": "papyrus@e2e.test", "organization": str(papyrus.id)},
+            "scarab": {"email": "scarab@e2e.test", "organization": str(scarab.id)},
         }
         out = Path(options["out"])
         out.parent.mkdir(parents=True, exist_ok=True)

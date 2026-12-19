@@ -6,7 +6,6 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core import mail
 from django.core.cache import cache
@@ -42,7 +41,7 @@ def test_production_hashing_is_argon2id() -> None:
 
 
 def test_ST_AUTHN_01_failed_logins_are_rate_limited_in_valkey() -> None:
-    identity = make_identity(mfa=False)
+    identity = make_identity()
     client = Client()
     for _ in range(5):
         assert login(client, identity.email, "wrong-password-123").status_code == 400
@@ -58,33 +57,20 @@ def test_ST_AUTHN_01_failed_logins_are_rate_limited_in_valkey() -> None:
 # ST-AUTHN-02 -------------------------------------------------------------------------------------------------------
 
 
-def test_ST_AUTHN_02_mfa_required_for_privileged_roles_and_class_holders() -> None:
+def test_ST_AUTHN_02_email_and_password_alone_sign_in_every_role() -> None:
+    """Since S1.14 there is no second factor: a privileged role signs in with its e-mail and password and works."""
     world = build_world("A")
-    without_mfa, _ = sign_in_as(world, "hr_manager", mfa=False)
-    response = without_mfa.get("/api/v1/memberships")
-    assert (response.status_code, response.json()["code"]) == (403, "auth.mfa_required")
-    me = without_mfa.get("/api/v1/me")
-    assert me.status_code == 200
-    assert me.json()["mfa_required"] is True
-    ordinary, _ = sign_in_as(world, "team_member", mfa=False)
-    assert ordinary.get("/api/v1/me").json()["mfa_required"] is False
-    assert ordinary.get("/api/v1/isolation/widgets").status_code == 200
-
-
-def test_ST_AUTHN_02_login_requires_second_factor_and_recovery_codes_are_single_use() -> None:
-    identity = make_identity(mfa=True)
-    code = RecoveryCodes.activate(identity).get_unused_codes()[0]
+    hr, _ = add_member(world.organization_id, "hr_manager")
     client = Client()
-    first = login(client, identity.email)
-    assert first.status_code == 401
-    assert any(f["id"] == "mfa_authenticate" and f.get("is_pending") for f in first.json()["data"]["flows"])
-    assert client.get("/api/v1/me").status_code == 401  # password alone is not a session
-    assert post(client, f"{AUTH}/auth/2fa/authenticate", {"code": code}).status_code == 200
-    assert client.get("/api/v1/me").status_code == 200
-    client.delete(f"{AUTH}/auth/session")
-    assert login(client, identity.email).status_code == 401
-    reused = post(client, f"{AUTH}/auth/2fa/authenticate", {"code": code})
-    assert reused.status_code == 400
+    assert login(client, hr.email).status_code == 200
+    me = client.get("/api/v1/me")
+    assert me.status_code == 200
+    assert "mfa_required" not in me.json()
+    assert "mfa_enabled" not in me.json()["identity"]
+    signed_in, _ = sign_in_as(world, "hr_manager")
+    assert signed_in.get("/api/v1/memberships").status_code == 200
+    assert post(client, f"{AUTH}/auth/2fa/authenticate", {"code": "123456"}).status_code == 404
+    assert client.get(f"{AUTH}/account/authenticators/totp").status_code == 404
 
 
 # ST-AUTHN-03 -------------------------------------------------------------------------------------------------------
@@ -97,7 +83,7 @@ def _reset_key() -> str:
 
 
 def test_ST_AUTHN_03_reset_request_does_not_reveal_accounts() -> None:
-    identity = make_identity(mfa=False)
+    identity = make_identity()
     known = post(Client(), f"{AUTH}/auth/password/request", {"email": identity.email})
     sent_for_known = len(mail.outbox)
     unknown = post(Client(), f"{AUTH}/auth/password/request", {"email": "nobody@example.test"})
@@ -107,7 +93,7 @@ def test_ST_AUTHN_03_reset_request_does_not_reveal_accounts() -> None:
 
 
 def test_ST_AUTHN_03_reset_key_is_single_use() -> None:
-    identity = make_identity(mfa=False)
+    identity = make_identity()
     post(Client(), f"{AUTH}/auth/password/request", {"email": identity.email})
     key = _reset_key()
     new_password = "Delta-blossom-2028!"
@@ -120,7 +106,7 @@ def test_ST_AUTHN_03_reset_key_is_single_use() -> None:
 
 
 def test_ST_AUTHN_03_reset_key_expires(monkeypatch: pytest.MonkeyPatch, settings: Any) -> None:
-    identity = make_identity(mfa=False)
+    identity = make_identity()
     post(Client(), f"{AUTH}/auth/password/request", {"email": identity.email})
     key = _reset_key()
     later = PasswordResetTokenGenerator()._now() + timedelta(seconds=settings.PASSWORD_RESET_TIMEOUT + 60)
@@ -157,7 +143,7 @@ def test_ST_AUTHN_04_check_uses_k_anonymity_and_fails_open() -> None:
 
 
 def test_ST_AUTHN_06_session_rotates_on_login_and_on_binding() -> None:
-    identity = make_identity(mfa=False)
+    identity = make_identity()
     client = Client()
     client.get(f"{AUTH}/auth/session")
     before = client.cookies.get("sessionid")
@@ -221,7 +207,7 @@ def test_ST_AUTHN_06_absolute_timeout_is_twelve_hours() -> None:
 
 def test_ST_AUTHN_06_csrf_enforced_on_unsafe_methods() -> None:
     world = build_world("A")
-    _, membership_id = add_member(world.organization_id, "team_member", mfa=False)
+    _, membership_id = add_member(world.organization_id, "team_member")
     with tenant_context(world.organization_id):
         identity = Membership.objects.get(id=membership_id).identity
     client = sign_in(Client(enforce_csrf_checks=True), identity, membership_id, world.organization_id)

@@ -111,7 +111,7 @@ Filters, sort and view live in the query string (FRONTEND_ARCHITECTURE §3), so 
 | **Notifications** | Mentions, assignments, status changes, alerts (budget, retainer, e-invoice rejection). Grouped and digestible |
 | **AI panel** | Opens beside any page with the page context (record type and ID). Answers cite sources; proposals appear as cards |
 | **Org switcher** | Lists memberships; switching clears caches; a tenant in another cell redirects |
-| **Me** | Profile, language (العربية / English), digits style, theme (light, dark, system), notifications, security (MFA, sessions) |
+| **Me** | Profile, language (العربية / English), digits style, theme (light, dark, system), notifications, security (sessions) |
 
 ## 6. Client portal IA
 

@@ -18,7 +18,6 @@ DEBUG = os.environ.get("NS_DEBUG", "1") == "1"  # the load tests run with it off
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", *(h for h in os.environ.get("NS_DEV_EXTRA_HOSTS", "").split(",") if h)]
 SESSION_COOKIE_SECURE = False  # plain http on localhost only
 CSRF_COOKIE_SECURE = False
-MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True
 
 from .base import INSTALLED_APPS  # noqa: E402
 

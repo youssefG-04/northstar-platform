@@ -54,7 +54,7 @@ Boundaries:
 | --- | --- | --- | --- | --- |
 | T1 | **Cross-tenant data access** (I) through IDOR, a missed filter, a cache, a job, export, search or AI | All | Membership-bound context; row-level security that fails closed (S1.1); composite FKs (S1.8/S1.9); policy `scope_filter`; per-tenant cache keys; tenant-bound tokens | Isolation suite (MULTI_TENANCY §9); runtime empty-context monitor |
 | T2 | Privilege escalation inside a tenant (E). For example the legacy hole where HR could create an Owner account (TD-04) | IAM | SOD-2 (only an Owner grants privileged roles; a second Owner confirms); SOD-3 (cannot grant what you don't hold); step-up re-authentication; notifications to all Owners | Negative tests per SOD rule; matrix tests |
-| T3 | Account takeover (S) | Authentication | Argon2id hashing; breached-password check; MFA mandatory for privileged roles; rate limits and lockout with backoff; session revocation; new-device alerts | Auth test suite; penetration test |
+| T3 | Account takeover (S) | Authentication | Argon2id hashing; breached-password check; no MFA (ADR-0058: an accepted risk); rate limits and lockout with backoff; session revocation; new-device alerts | Auth test suite; penetration test |
 | T4 | CSRF and XSS (T/E) | SPA and API | SameSite cookies plus CSRF header; strict CSP with Trusted Types; no raw HTML except the sanitizer; output encoding | DAST, CSP violation reporting |
 | T5 | Tampering with financial records (T) | Finance | Immutable issued documents (trigger plus domain); credit notes only; gap-free numbering under lock; append-only audit; idempotency | Rule tests L-13, L-14; database trigger tests |
 | T6 | Repudiation of approvals (R) | Approvals and portal | Decisions bound to the exact version; actor, time, IP and user agent stored; append-only audit; client approvals stored with identity | Audit completeness tests |
@@ -70,13 +70,9 @@ Boundaries:
 ## 4. Authentication and session security
 
 - **Mechanism:** django-allauth (ADR-0013); Argon2id; breached-password check (k-anonymity range API or an offline list).
-- **MFA:** TOTP or passkeys; recovery codes.
-- **MFA is mandatory for:**
-  - Owner, Admin, Finance Manager and HR Manager (FR-IAM-01);
-  - any membership holding `COMP` or `HLTH`;
-  - vendor operators.
+- **No second factor** (ADR-0058, 19 Dec 2026, the product owner's decision): everyone signs in with e-mail and password. Until then MFA was mandatory for privileged roles, `COMP` and `HLTH` holders and vendor operators; those keep the shorter idle session below.
 - **Sessions:**
-  - Server-side, idle timeout 30 min for privileged roles (configurable) and 8 h otherwise; absolute 12 h.
+  - Server-side, idle timeout 30 min for privileged roles, `COMP` and `HLTH` holders and support (configurable) and 8 h otherwise; absolute 12 h.
   - Rotated on login and privilege change; revoked on role change or suspension (as the legacy did).
 - **Step-up re-authentication** (within 5 min) for: privileged grants, data export, break-glass approval, API-token creation, ownership transfer and bank or payment settings.
 - **API tokens:** random at least 32 bytes, shown once, hashed (SHA-256 with server pepper), scoped, expiring at most 1 year, revocable, with usage logged.
@@ -153,7 +149,7 @@ Boundaries:
 
 ## 10. Logging, monitoring and incident response
 
-- **Security events** (FR-AUD-02): logins, MFA changes, failed authorization bursts, privileged grants, break-glass, maintenance-role use, API-token creation, export requests, empty-tenant-context statements. These stream to alerting.
+- **Security events** (FR-AUD-02): logins, failed authorization bursts, privileged grants, break-glass, maintenance-role use, API-token creation, export requests, empty-tenant-context statements. These stream to alerting.
 - **Detection rules:**
   - impossible travel and new-device logins for privileged users;
   - mass export;
@@ -176,7 +172,7 @@ Boundaries:
 | TD-01 No tenancy; start-up data mutation | Cells, row-level security, composite FKs; migrations only in CI/CD |
 | TD-03 Whole-table authorization filtering | `scope_filter` in SQL; query budgets (S2.1–S2.5) |
 | TD-04 HR could create Owner accounts | SOD-2, SOD-3, step-up, Owner notifications |
-| TD-05 No password change, reset or MFA; in-memory throttle; sessions never purged | allauth flows, MFA, Valkey rate limits, session expiry and cleanup jobs |
+| TD-05 No password change, reset or MFA; in-memory throttle; sessions never purged | allauth flows (MFA added, then removed by ADR-0058), Valkey rate limits, session expiry and cleanup jobs |
 | TD-06 Hard-coded roles | Role templates, permissions, scopes; matrix tests |
 | TD-07 Sales could edit prices | `services` and `rate_cards` writable only by Admin, Owner and Finance Manager (USER_ROLES §6) |
 | TD-08 Identity tied to employment | Identity, membership and employee profile separated; client and contractor memberships |

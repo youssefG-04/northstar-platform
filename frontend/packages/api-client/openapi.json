@@ -7117,16 +7117,12 @@
             "title": "Locale",
             "type": "string"
           },
-          "mfa_enabled": {
-            "title": "Mfa Enabled",
-            "type": "boolean"
-          },
           "name": {
             "title": "Name",
             "type": "string"
           }
         },
-        "required": ["id", "email", "name", "locale", "mfa_enabled"],
+        "required": ["id", "email", "name", "locale"],
         "title": "IdentityOut",
         "type": "object"
       },
@@ -9372,10 +9368,6 @@
               }
             ]
           },
-          "mfa_required": {
-            "title": "Mfa Required",
-            "type": "boolean"
-          },
           "organization": {
             "anyOf": [
               {
@@ -9399,7 +9391,7 @@
             "title": "Support Ends At"
           }
         },
-        "required": ["identity", "organization", "membership", "capabilities", "mfa_required"],
+        "required": ["identity", "organization", "membership", "capabilities"],
         "title": "MeOut",
         "type": "object"
       },
@@ -24813,7 +24805,7 @@
     },
     "/api/v1/me": {
       "get": {
-        "description": "Identity, bound organization and effective capabilities. Allowed before MFA enrolment so the UI can prompt.",
+        "description": "Identity, bound organization and effective capabilities. Allowed before an organization is chosen.",
         "operationId": "contexts_iam_api_me",
         "parameters": [],
         "responses": {

@@ -19,7 +19,7 @@ This is the summary of [TECHNOLOGY_STACK_EVALUATION.md](TECHNOLOGY_STACK_EVALUAT
 | Files | **S3** with tenant prefixes, KMS, malware scanning and short-lived signed URLs | Secure document and media handling | 0009 |
 | Search | **PostgreSQL full-text search** (Arabic and English) + `pg_trgm`; `pgvector` later if needed | Scoped search with no extra isolation surface | 0016 |
 | Analytics | **Read models in PostgreSQL**, maintained by events, with nightly reconciliation | Fast, explainable dashboards | 0017 |
-| Identity | **Django auth + django-allauth**: Argon2id, MFA (authenticator apps, passkeys), invitations, reset; SSO through SAML/OIDC or WorkOS in R3 | Memberships stay in our domain; no per-user identity-provider cost for portal users | 0013 |
+| Identity | **Django auth + django-allauth**: Argon2id, e-mail and password (no MFA, ADR-0058), invitations, reset; SSO through SAML/OIDC or WorkOS in R3 | Memberships stay in our domain; no per-user identity-provider cost for portal users | 0013 |
 | Authorization | **In-process policy module** (`can`, `scope_filter`, `visible_fields`, `sod_check`) used by every endpoint, AI tool and export, plus row-level security for tenants | One enforcement point; tested as a matrix | 0014 |
 | AI | **Provider abstraction**. Default **Anthropic Claude** (current family) via Bedrock or the Anthropic API; OpenAI and Gemini adapters. Tools are policy-checked services; writes are proposals | Governed AI; no model lock-in; per-tenant opt-in because of cross-border processing | 0015 |
 | PDF | **HTML templates → WeasyPrint** (HarfBuzz Arabic shaping); headless Chromium as fallback | Bilingual invoices, proposals and reports | 0020 |

@@ -16,14 +16,14 @@ Scope follows [PRODUCT_VISION.md](PRODUCT_VISION.md) (HR-lite), [DOMAIN_MODEL.md
 | FR-TEN-03 | Subscription plans, seats, entitlements and usage counters (AI, storage, connectors) enforced at the API | R1 | M | Disabled feature returns an explicit "not in plan" error, never partial data |
 | FR-TEN-04 | Versioned tenant policies (work week, holidays, leave, approval thresholds, retention) with effective dates | R1 | M | Recalculating a past period uses the policy in force then |
 | FR-TEN-05 | Tenant data export (all records and files, machine-readable) and tenant closure with a retention countdown | R1 | M | Export completes for a 100-user tenant (NFR-PERF-04); closure purges after the retention period |
-| FR-IAM-01 | Global identity; email/password with breach-password check; **MFA (TOTP) required for privileged roles** | R0 | M | MFA cannot be skipped by Owner, Admin, Finance Manager or HR Manager |
+| FR-IAM-01 | Global identity; email/password with breach-password check; **sign-in with e-mail and password only, no second factor** (ADR-0058, 19 Dec 2026) | R0 | M | Every role signs in with e-mail and password; step-up re-enters the password |
 | FR-IAM-02 | Self-service password change and reset; invitations; session list and revocation | R0 | M | Fixes legacy TD-05 |
 | FR-IAM-03 | Membership types Staff, Contractor and Client; multiple role templates per membership; scopes; sensitive classes | R0 | M | Matrix tests generated from USER_ROLES §6 |
 | FR-IAM-04 | Role template editor within the guardrails (USER_ROLES §5) | R1 | S | Privileged permissions are grantable only by an Owner (SOD-2) |
 | FR-IAM-05 | SSO (SAML/OIDC) and SCIM provisioning | R3 | S | Enterprise tier |
 | FR-IAM-06 | Break-glass support access (SOD-7) | R1 | M | Tenant sees every support read in its audit log |
 | FR-AUD-01 | Immutable audit of every create, update, approve, export, permission change and AI execution, with sensitive values redacted | R0 | M | Audit cannot be edited by any role; queries respect scope |
-| FR-AUD-02 | Separate security event log (logins, MFA, failed access, privileged grants) visible to Owners | R0 | M | — |
+| FR-AUD-02 | Separate security event log (logins, failed access, privileged grants) visible to Owners | R0 | M | — |
 
 ## 2. CRM and commercial
 
@@ -138,7 +138,7 @@ Scope follows [PRODUCT_VISION.md](PRODUCT_VISION.md) (HR-lite), [DOMAIN_MODEL.md
 | ID | Area | Requirement (initial targets; finalize at Gate 4 and 5) |
 | --- | --- | --- |
 | NFR-SEC-01 | Tenant isolation | Enforced in the data layer, not only in application code. Automated cross-tenant tests on every endpoint, export, search, file, AI tool and analytics query |
-| NFR-SEC-02 | Authentication | MFA for privileged roles; session idle and absolute timeouts; credential-stuffing protection; distributed rate limits |
+| NFR-SEC-02 | Authentication | E-mail and password only (no MFA, ADR-0058); session idle and absolute timeouts; credential-stuffing protection; distributed rate limits |
 | NFR-SEC-03 | Data protection | TLS 1.2+ in transit; encryption at rest for databases, backups and files; secrets in a managed vault; field-level protection for `COMP`, `PERS` and `HLTH` |
 | NFR-SEC-04 | Application security | OWASP ASVS L2 target; dependency and container scanning in CI; annual third-party penetration test before GA |
 | NFR-SEC-05 | Privacy | Egypt PDPL and KSA PDPL readiness; GDPR for EU clients' data; DPA template; subprocessor list including the AI provider; data residency options evaluated at Gate 4 |

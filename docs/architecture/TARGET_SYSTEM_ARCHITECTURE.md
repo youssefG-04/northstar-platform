@@ -20,7 +20,7 @@ The decisions are in [../adr/](../adr/). The evidence is in [SPIKE_RESULTS.md](S
 | Correctness of money and approvals (DATA-01, SOD-*) | Explicit state machines with command endpoints. Immutable financial documents with new-version or credit-note corrections. Database constraints. Idempotency keys. Transactional outbox |
 | Performance (PERF-01…04) | SQL-level scoping. Keyset pagination. Query budgets in CI. Read models for dashboards. Separate worker pools for heavy jobs. CDN for static assets |
 | Availability and recovery (REL-01) | Multi-availability-zone database with point-in-time recovery. Stateless API and worker tasks. Queue retries and dead-letter queues. Restore drills. Each cell is an independent failure domain |
-| Security (SEC-02…05) | MFA. Least privilege. Sensitive-data classes. Encryption at rest and in transit. Secrets vault. Strict CSP. Malware scanning. Audit and security event logs |
+| Security (SEC-02…05) | E-mail and password sign-in (no MFA, ADR-0058). Least privilege. Sensitive-data classes. Encryption at rest and in transit. Secrets vault. Strict CSP. Malware scanning. Audit and security event logs |
 | Localization (I18N-01) | ICU messages. Logical CSS. Bilingual content fields. Arabic PDF pipeline (spike 3) |
 | Maintainability (MAINT-01) | Modular monolith with enforced boundaries. Typed contracts (OpenAPI → TypeScript). Rule-ID tests. ADR discipline |
 | AI governance (AI-01) | Tools only through application services and the policy layer. Proposals that a human confirms. Metering, caps and evaluation datasets. Per-tenant opt-in |

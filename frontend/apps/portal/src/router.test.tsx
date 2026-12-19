@@ -14,11 +14,10 @@ function respond(status: number, body: unknown) {
 
 function me(type: 'client' | 'employee') {
   return {
-    identity: { id: 'i', email: 'client@example.com', name: 'Client', locale: 'en', mfa_enabled: false },
+    identity: { id: 'i', email: 'client@example.com', name: 'Client', locale: 'en' },
     organization: { id: 'o', name: 'Nile Creative', slug: 'nile' },
     membership: { id: 'm', type, role: type === 'client' ? 'client_user' : 'owner', status: 'active' },
     capabilities: {},
-    mfa_required: false,
   };
 }
 

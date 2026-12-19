@@ -8,7 +8,7 @@ This is the index from the brief's Phase Eight requirements to controls, enforce
 
 | Brief requirement | Control ID | Control | Enforcement point | Verified by | Rel | Threats |
 | --- | --- | --- | --- | --- | --- | --- |
-| Secure authentication | SC-01 | Argon2id; breached-password check; MFA (TOTP, passkeys) mandatory for privileged roles and class holders; step-up for sensitive actions; accessible authentication (no CAPTCHA puzzles) | django-allauth + policy | ST-AUTHN-01..05 | R0 | TM-09 |
+| Secure authentication | SC-01 | Argon2id; breached-password check; e-mail and password only, no MFA (ADR-0058); step-up for sensitive actions; accessible authentication (no CAPTCHA puzzles) | django-allauth + policy | ST-AUTHN-01..04, 06 | R0 | TM-09 |
 | Session management | SC-02 | Server-side sessions; HttpOnly, Secure, SameSite=Lax; rotation; idle and absolute timeouts; revoke on role change; session list | Auth middleware | ST-AUTHN-06 | R0 | TM-10 |
 | Role-based access control | SC-03 | Role templates, permissions, scopes, sensitive classes; SOD-1…9 invariants; guarded template editing | Policy module (`can`, `scope_filter`, `visible_fields`, `sod_check`) | ST-AUTHZ-01..05 | R0/R1 | TM-05/06/07 |
 | Tenant isolation | SC-04 | Membership-bound tenant context; transaction-local `set_config`; row-level security forced and failing closed | Middleware, worker base task, PostgreSQL | ST-ISO-01..03/05/06 | R0 | TM-01/02/03 |

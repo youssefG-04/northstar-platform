@@ -8,7 +8,7 @@ Northstar R1 lets an agency sell, deliver, bill and see its margin in one place,
 
 **Your agency and its people**
 - Set up your organization, legal entity, work week and public holidays, and your teams and departments.
-- Invite your staff with one of 17 roles, and your clients to their portal; each person sees only what their role allows. Owners, admins, sales directors, finance managers, HR managers and anyone who can see pay or health details sign in with two-factor authentication.
+- Invite your staff with one of 17 roles, and your clients to their portal; each person sees only what their role allows. Everyone signs in with their e-mail address and password.
 - Keep each person's profile, position, seniority and skills. Pay, personal and health details are visible only to those allowed to see them.
 - Ask for leave and approve it. Balances are kept for every person and year, and approved leave shows in the schedule straight away.
 
@@ -48,7 +48,7 @@ Northstar R1 lets an agency sell, deliver, bill and see its margin in one place,
 
 **Moving from the previous Northstar**
 - Your agency's people, leave, clients, proposals, agreements, projects, tasks, time, invoices and payments are moved for you, and checked figure by figure before you start. Records with no place yet in R1 are kept, not lost.
-- Your old password is not carried over. The first time, use "Forgot password", choose a new one, and confirm your e-mail address. Roles that need two-factor authentication set it up then.
+- Your old password is not carried over. The first time, use "Forgot password", choose a new one, and confirm your e-mail address.
 
 ## Not in R1 yet
 

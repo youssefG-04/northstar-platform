@@ -14,11 +14,6 @@ TITLES: dict[str, tuple[int, str, str]] = {
     "auth.unauthenticated": (401, "Sign in to continue.", "سجّل الدخول للمتابعة."),
     "auth.no_organization": (401, "Choose an organization to continue.", "اختر مؤسسة للمتابعة."),
     "auth.session_expired": (401, "Your session has expired. Sign in again.", "انتهت جلستك. سجّل الدخول مرة أخرى."),
-    "auth.mfa_required": (
-        403,
-        "Set up two-factor authentication to continue.",
-        "فعّل التحقق بخطوتين للمتابعة.",
-    ),
     "auth.step_up_required": (403, "Confirm it is you to continue.", "أكّد هويتك للمتابعة."),
     "auth.csrf_failed": (
         403,

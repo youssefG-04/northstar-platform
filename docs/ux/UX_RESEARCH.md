@@ -59,7 +59,7 @@ WCAG 2.2 became a W3C Recommendation on 5 Oct 2023. It added criteria that direc
 | **2.4.11 Focus Not Obscured (Minimum)** | The focused element is not fully hidden by sticky headers or footers | Sticky grid headers, bottom action bars, chat panel |
 | **2.5.7 Dragging Movements** | Every drag has a single-pointer alternative | Kanban board, scheduler bookings, Gantt bars, grid column reorder |
 | **2.5.8 Target Size (Minimum)** | At least 24×24 CSS px targets (with exceptions) | Dense grids, icon buttons, timesheet cells |
-| **3.3.8 Accessible Authentication (Minimum)** | No cognitive-function tests at login | Login and MFA: passkeys and paste allowed; no CAPTCHA puzzles |
+| **3.3.8 Accessible Authentication (Minimum)** | No cognitive-function tests at login | Login: paste allowed; no CAPTCHA puzzles |
 | 4.1.1 Parsing | Removed in 2.2 | — |
 
 ## 4. Legacy Northstar UX evidence (Gate 1 and earlier sessions)

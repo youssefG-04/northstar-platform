@@ -3,7 +3,7 @@ loaded as they were into a new organization. The importer (contexts.migration) c
 tenant context and audits what it loads.
 
 No password is carried over (ENTITY_AND_FIELD_MAPPING §1): a new identity has no usable password and an unverified
-address, so each person sets a password through "Forgot password" and enrols MFA when their role needs it. Someone
+address, so each person sets a password through "Forgot password" and signs in with it. Someone
 who already has a Northstar identity keeps it, with their own password.
 """
 

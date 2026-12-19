@@ -42,7 +42,7 @@ class Fresh:
         self.client = sign_in(Client(), self.identity, membership.id, organization.id)
 
     def actor(self) -> Actor:
-        return load_actor(Membership.objects.get(id=self.membership_id), mfa_enabled=True)
+        return load_actor(Membership.objects.get(id=self.membership_id))
 
 
 @pytest.fixture

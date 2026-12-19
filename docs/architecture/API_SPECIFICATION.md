@@ -14,7 +14,7 @@
 
 | Client | Mechanism |
 | --- | --- |
-| Staff and portal SPAs | Session cookie (HttpOnly, Secure, SameSite=Lax) + CSRF header on unsafe methods; MFA per role; step-up for privileged commands (`403` with `code=auth.step_up_required`) |
+| Staff and portal SPAs | Session cookie (HttpOnly, Secure, SameSite=Lax) + CSRF header on unsafe methods; e-mail and password, no MFA (ADR-0058); step-up for privileged commands (`403` with `code=auth.step_up_required`) |
 | Public API / MCP | `Authorization: Bearer <token>`. Tokens are bound to one tenant and one membership-equivalent permission set, have expiry, and are hashed at rest |
 | Webhooks (outbound) | We sign with an `X-Northstar-Signature: t=<ts>,v1=<hmac-sha256>` header; the receiver verifies |
 
@@ -56,7 +56,7 @@ Stable `code` families:
 
 | Family | Example codes |
 | --- | --- |
-| `auth.*` | `unauthenticated`, `step_up_required`, `mfa_required` |
+| `auth.*` | `unauthenticated`, `step_up_required` (`mfa_required` removed, ADR-0058) |
 | `policy.*` | `forbidden`, `sod_violation`, `class_required` |
 | `validation.*` | — |
 | `state.*` | `invalid_transition` |

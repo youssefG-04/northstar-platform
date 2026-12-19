@@ -102,8 +102,6 @@ class ActorMiddleware:
         request.actor = None  # type: ignore[attr-defined]
         membership_id = request.session.get(MEMBERSHIP) if request.user.is_authenticated else None
         if membership_id and is_api(request):
-            from allauth.mfa.utils import is_mfa_enabled
-
             from .models import Membership
             from .policy import load_actor
 
@@ -124,10 +122,10 @@ class ActorMiddleware:
                 if access is None:
                     logout(request)
                     return problem_response(request, Problem("auth.session_expired"))
-            actor = load_actor(membership, mfa_enabled=is_mfa_enabled(request.user))
+            actor = load_actor(membership)
             request.actor = actor  # type: ignore[attr-defined]
             limit = (
-                settings.NS_SESSION_IDLE_SECONDS_PRIVILEGED if actor.requires_mfa else settings.NS_SESSION_IDLE_SECONDS
+                settings.NS_SESSION_IDLE_SECONDS_PRIVILEGED if actor.privileged else settings.NS_SESSION_IDLE_SECONDS
             )
             if request.session.get(IDLE_LIMIT) != limit:
                 request.session[IDLE_LIMIT] = limit

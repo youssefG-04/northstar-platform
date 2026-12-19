@@ -3,8 +3,8 @@
 PT-3 needs thousands of people signed in, and allauth lets one address sign in 30 times a minute: through the API that
 would take hours. Here each person is signed in within the process, through the same session and organization code
 the API runs (Django's test client: the session is created as a sign-in creates it, then the organization is chosen
-with the real endpoint), without the password check. Only staff without two-factor are signed in this way; people who
-need a TOTP code sign in through the API (tools/perf/signin.py). Refuses to run unless the database ends in "_perf".
+with the real endpoint), without the password check. The other people of the dataset sign in through the API
+(tools/perf/signin.py). Refuses to run unless the database ends in "_perf".
 """
 
 import json

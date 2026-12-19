@@ -496,7 +496,7 @@ def test_the_home_tool_reports_restricted_and_unknown_figures(world: World) -> N
     from contexts.iam.policy import load_actor
 
     with tenant_context(world.organization_id):
-        actor = load_actor(Membership.objects.get(id=world.owner_membership_id), mfa_enabled=True)
+        actor = load_actor(Membership.objects.get(id=world.owner_membership_id))
         result, outcome, _ = tools.execute(
             actor, ToolCall("1", "home_figures", {"view": "owner", "from": "", "to": ""})
         )

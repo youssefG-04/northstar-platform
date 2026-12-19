@@ -11,7 +11,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.test import Client
 
 from contexts.delivery.models import (
@@ -152,7 +151,6 @@ def test_FR_MIG_01_delivery_and_time_are_imported_as_they_were(legacy: Legacy) -
 def test_FR_MIG_01_imported_work_reads_like_any_other(legacy: Legacy) -> None:
     imported(legacy)
     owner = Identity.objects.get(email="owner@cairo.test")
-    TOTP.activate(owner, generate_totp_secret())
     client = sign_in(Client(), owner, uuid.UUID(legacy.m["owner"]), uuid.UUID(legacy.org))
     w = legacy.w
     assert len(client.get("/api/v1/projects").json()) == 3

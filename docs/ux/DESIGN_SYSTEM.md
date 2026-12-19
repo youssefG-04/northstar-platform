@@ -249,7 +249,7 @@ These are produced with the data-visualization method. The palette is the valida
 - Every drag has a single-pointer and keyboard alternative: a "Move to…" menu and arrow keys (2.5.7).
 - Targets are at least 24 × 24 px (2.5.8).
 - Forms: visible labels (no placeholder-only fields); errors linked with `aria-describedby`; an error summary on submit.
-- Authentication: passkeys and password managers supported, paste allowed, no cognitive tests (3.3.8).
+- Authentication: password managers supported, paste allowed, no cognitive tests (3.3.8).
 - Status messages use `aria-live` regions. Toasts don't steal focus.
 - Language: `lang` on the root and on mixed-language fragments; `dir` set correctly.
 

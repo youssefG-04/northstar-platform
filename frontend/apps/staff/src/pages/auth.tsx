@@ -1,4 +1,4 @@
-/** Sign-in, second factor, sign-up, e-mail verification and password reset (allauth headless; ADR-0013). */
+/** Sign-in (e-mail and password), sign-up, e-mail verification and password reset (allauth headless; ADR-0013). */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { allauth } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -15,7 +15,6 @@ const credentials = z.object({ email: z.email('email'), password: z.string().min
 const newAccount = z.object({ email: z.email('email'), password: z.string().min(12, 'password') });
 const emailOnly = z.object({ email: z.email('email') });
 const newPassword = z.object({ password: z.string().min(12, 'password') });
-const codeOnly = z.object({ code: z.string().trim().min(1, 'required') });
 
 function useFieldMessage() {
   const { t } = useI18n();
@@ -61,7 +60,6 @@ export function LoginPage() {
     setFailure(null);
     const result = await signIn(email, password);
     if (result === 'done') await navigate({ to: search.redirect ?? '/' });
-    else if (result === 'mfa') await navigate({ to: '/account/mfa', search: { redirect: search.redirect } });
     else if (result === 'too_many_login_attempts') setFailure(t('auth.login.locked'));
     else if (result === 'flow.verify_email') setFailure(t('auth.login.unverified'));
     else setFailure(t('auth.login.failed'));
@@ -103,43 +101,6 @@ export function LoginPage() {
           {t('auth.login.signup')}
         </Link>
       </div>
-    </>
-  );
-}
-
-export function MfaPage() {
-  const { t } = useI18n();
-  const { completeMfa } = useAuth();
-  const navigate = useNavigate();
-  const search = useSearch({ from: '/public/account/mfa' });
-  const [failure, setFailure] = useState(false);
-  const form = useForm({ resolver: zodResolver(codeOnly), defaultValues: { code: '' } });
-  const submit = form.handleSubmit(async ({ code }) => {
-    const result = await completeMfa(code.replace(/\s/g, ''));
-    if (result === 'done') await navigate({ to: search.redirect ?? '/' });
-    else setFailure(true);
-  });
-  return (
-    <>
-      <Heading>{t('auth.mfa.title')}</Heading>
-      <p className="mb-4 text-ink-secondary">{t('auth.mfa.body')}</p>
-      {failure ? <Notice tone="danger">{t('auth.mfa.invalid')}</Notice> : null}
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <TextField
-          id="code"
-          label={t('auth.mfa.code')}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          dir="ltr"
-          required
-          error={form.formState.errors.code ? t('form.required') : undefined}
-          {...form.register('code')}
-        />
-        <Button type="submit" variant="primary" busy={form.formState.isSubmitting}>
-          {t('auth.mfa.submit')}
-        </Button>
-      </form>
-      <BackToLogin />
     </>
   );
 }

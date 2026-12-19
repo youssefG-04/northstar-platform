@@ -11,7 +11,6 @@ from typing import Any, Literal
 
 import psycopg
 from allauth.account.models import EmailAddress
-from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.conf import settings
 from django.db import connections
 from django.http import HttpRequest
@@ -177,17 +176,15 @@ def header_resolver(request: HttpRequest) -> uuid.UUID | None:
     return uuid.UUID(value) if value else None
 
 
-def make_identity(email: str | None = None, *, mfa: bool = True, password: str = PASSWORD) -> Identity:
+def make_identity(email: str | None = None, *, password: str = PASSWORD) -> Identity:
     email = email or f"user-{uuid.uuid4().hex[:12]}@example.test"
     identity = Identity.objects.create_user(email, password)
     EmailAddress.objects.create(user=identity, email=identity.email, verified=True, primary=True)
-    if mfa:
-        TOTP.activate(identity, generate_totp_secret())
     return identity
 
 
-def add_member(organization_id: uuid.UUID, role: str | None, *, mfa: bool = True) -> tuple[Identity, uuid.UUID]:
-    identity = make_identity(mfa=mfa)
+def add_member(organization_id: uuid.UUID, role: str | None) -> tuple[Identity, uuid.UUID]:
+    identity = make_identity()
     with tenant_context(organization_id):
         member_type = ROLES[role].member_type if role else "staff"
         membership = Membership.objects.create(identity=identity, type=member_type)
@@ -294,7 +291,7 @@ def build_world(name: str) -> World:
     _, co_owner_id = add_member(org, "owner")
     member, member_id = add_member(org, "team_member")
     with tenant_context(org):
-        actor = load_actor(owner_membership, mfa_enabled=True)
+        actor = load_actor(owner_membership)
         widget = Widget.objects.create(name=f"{name} widget", owner_membership_id=owner_membership.id)
         gadget = Gadget.objects.create(widget=widget, label=f"{name} gadget")
         spare = Widget.objects.create(name=f"{name} spare widget", owner_membership_id=owner_membership.id)
@@ -410,7 +407,7 @@ def _leave(member_id: uuid.UUID) -> dict[str, Any]:
     from contexts.approvals.application import engine
     from contexts.people.application import leave
 
-    member = load_actor(Membership.objects.get(id=member_id), mfa_enabled=True)
+    member = load_actor(Membership.objects.get(id=member_id))
     annual = next(t for t in leave.list_types() if t.code == "annual")
     start, end = next_working_days(2)
     request_id = leave.request_leave(member, {"leave_type_id": str(annual.id), "start_date": start.isoformat(),
@@ -651,7 +648,7 @@ def _commercial(actor: Any, approver_id: uuid.UUID, marker: str) -> dict[str, An
         lock=agreement.lock,
     )  # fmt: skip
     agreement = agreements.submit(actor, agreement.id, lock=agreement.lock)
-    approver = load_actor(Membership.objects.get(id=approver_id), mfa_enabled=True)
+    approver = load_actor(Membership.objects.get(id=approver_id))
     agreement = agreements.review(approver, agreement.id, decision="approve", comment="", lock=agreement.lock)
     change = agreements.create_change_order(actor, agreement.id, title=f"Extra hours {marker}", reason="Scope")
     return {
@@ -687,12 +684,12 @@ def sign_in(
     return client
 
 
-def sign_in_as(world: World, role: str, *, mfa: bool = True, authenticated_ago: float = 0) -> tuple[Client, uuid.UUID]:
+def sign_in_as(world: World, role: str, *, authenticated_ago: float = 0) -> tuple[Client, uuid.UUID]:
     """A fresh client signed in to the world's organization with one role ("owner" reuses the world's Owner)."""
     if role == "owner":
         identity, membership_id = world.owner, world.owner_membership_id
     else:
-        identity, membership_id = add_member(world.organization_id, role, mfa=mfa)
+        identity, membership_id = add_member(world.organization_id, role)
         if role == "client_user":
             join_client(world.organization_id, world.client_id, membership_id)
     client = sign_in(Client(), identity, membership_id, world.organization_id, authenticated_ago=authenticated_ago)

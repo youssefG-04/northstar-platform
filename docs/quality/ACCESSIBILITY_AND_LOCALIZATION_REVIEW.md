@@ -13,7 +13,7 @@ The review ACCEPTANCE_CRITERIA §3 asks for before a release, done in S1.13 part
 
 ## 1. Every route (`frontend/e2e/tests/sweep.spec.ts`)
 
-60 of the 62 routes, 54 of the staff app's 56 and the client portal's 6, each opened as someone who may open it: signed out (sign-in, sign-up, password reset, e-mail confirmation, invitations, a proposal's decision link), Nile Creative's owner (everything their navigation shows), its designer (their week), a new organization's owner (onboarding), and Sun Hotels' portal user. Each in three runs: desktop in English and light, desktop in Arabic and dark, phone in Arabic and light. Each must show its level-1 heading, finish loading, set the language and direction, pass axe (WCAG 2.0, 2.1 and 2.2 A and AA, colour contrast included) and never scroll sideways. A route added to either router and not to the sweep fails the sweep. Two routes are not swept: `/account/mfa` (reached only half signed in; `auth.spec.ts` and `keyboard.spec.ts` sign in through it) and `/dev/charts` (not in production builds).
+59 of the 60 routes, 53 of the staff app's 54 and the client portal's 6, each opened as someone who may open it: signed out (sign-in, sign-up, password reset, e-mail confirmation, invitations, a proposal's decision link), Nile Creative's owner (everything their navigation shows), its designer (their week), a new organization's owner (onboarding), and Sun Hotels' portal user. Each in three runs: desktop in English and light, desktop in Arabic and dark, phone in Arabic and light. Each must show its level-1 heading, finish loading, set the language and direction, pass axe (WCAG 2.0, 2.1 and 2.2 A and AA, colour contrast included) and never scroll sideways. A route added to either router and not to the sweep fails the sweep. One route is not swept: `/dev/charts` (not in production builds). The two-factor pages went with ADR-0058 (S1.14).
 
 **Found and fixed:** the portal's invitation page had no heading when its link was missing or used (only the error), so screen-reader users landed on a page without a title.
 
@@ -23,7 +23,7 @@ No click and no mouse: each control is reached with Tab or Shift+Tab in the page
 
 | Journey (USER_JOURNEYS) | With the keyboard | EN | AR |
 | --- | --- | --- | --- |
-| J1 Signing in | E-mail, password, Enter; the second factor; the organization | ✓ | ✓ |
+| J1 Signing in | E-mail, password, Enter; the organization | ✓ | ✓ |
 | Every page | The skip link is the first Tab and takes the focus to the content; back to the navigation and to another page | ✓ | ✓ |
 | J5 A team member's day | The week's navigation and the tasks of the week (typing a day's time: `time.spec.ts`) | ✓ | ✓ |
 | J12 and J6 Leave | The rep asks for a day off from the leave page's dialog; HR approves it in the inbox | | ✓ |

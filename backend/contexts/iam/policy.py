@@ -2,7 +2,7 @@
 
 Every API operation is wrapped by exactly one of the decorators at the bottom of this file; the architecture tests
 fail CI otherwise, and the matrix tests read the declared permission. Order of checks for a protected operation:
-authenticated -> organization bound -> MFA enrolled when required -> permission held -> step-up (when declared).
+authenticated -> organization bound -> permission held -> step-up (when declared).
 All of them run before any record is looked up, so the status never depends on whether a record exists.
 """
 
@@ -20,7 +20,7 @@ from django.http import HttpRequest
 from kernel import entitlements
 from kernel.problems import Problem
 
-from .catalogue import MFA_CLASSES, PRIVILEGED_ROLES
+from .catalogue import PRIVILEGED_ROLES, SENSITIVE_CLASSES
 
 STEP_UP_SECONDS = 300  # SECURITY_ARCHITECTURE §4: re-authentication within 5 minutes
 ACTOR_CACHE_SECONDS = 300
@@ -36,7 +36,6 @@ class Actor:
     grants: dict[str, frozenset[str]]  # permission -> scopes
     classes: frozenset[str]
     authz_version: int
-    mfa_enabled: bool = False
     extras: dict[str, Any] = field(default_factory=dict, compare=False)
 
     @property
@@ -44,9 +43,10 @@ class Actor:
         return "owner" in self.roles
 
     @property
-    def requires_mfa(self) -> bool:
-        support = self.member_type == "support"  # SOD-7: a Northstar operator always signs in with MFA
-        return support or bool(self.roles & PRIVILEGED_ROLES) or bool(self.classes & MFA_CLASSES)
+    def privileged(self) -> bool:
+        """Has the shorter idle session (SECURITY_ARCHITECTURE §4): a privileged role, a sensitive class or support."""
+        support = self.member_type == "support"  # SOD-7
+        return support or bool(self.roles & PRIVILEGED_ROLES) or bool(self.classes & SENSITIVE_CLASSES)
 
     def scopes(self, permission: str) -> frozenset[str]:
         return self.grants.get(permission, frozenset())
@@ -57,7 +57,7 @@ def actor_cache_key(organization_id: uuid.UUID, membership_id: uuid.UUID, authz_
     return f"ns:{organization_id}:actor:{membership_id}:v{authz_version}"
 
 
-def load_actor(membership: Any, *, mfa_enabled: bool) -> Actor:
+def load_actor(membership: Any) -> Actor:
     from .models import MembershipClassGrant, MembershipRole, RoleTemplateGrant
 
     if membership.type == "support":  # SOD-7: fixed read-only grants, no role, no class
@@ -72,7 +72,6 @@ def load_actor(membership: Any, *, mfa_enabled: bool) -> Actor:
             grants=dict(SUPPORT_GRANTS),
             classes=frozenset(),
             authz_version=membership.authz_version,
-            mfa_enabled=mfa_enabled,
         )
     key = actor_cache_key(membership.organization_id, membership.id, membership.authz_version)
     cached = cache.get(key)
@@ -106,7 +105,6 @@ def load_actor(membership: Any, *, mfa_enabled: bool) -> Actor:
         grants={p: frozenset(s) for p, s in cached["grants"].items()},
         classes=frozenset(cached["classes"]),
         authz_version=membership.authz_version,
-        mfa_enabled=mfa_enabled,
     )
 
 
@@ -224,8 +222,6 @@ def current_actor(request: HttpRequest) -> Actor:
     actor: Actor | None = getattr(request, "actor", None)
     if actor is None:
         raise Problem("auth.no_organization")
-    if actor.requires_mfa and not actor.mfa_enabled:
-        raise Problem("auth.mfa_required")
     return actor
 
 
