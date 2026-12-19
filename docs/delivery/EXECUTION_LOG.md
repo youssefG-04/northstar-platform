@@ -53,7 +53,8 @@ The persistent record of where the build stands, so work can resume exactly afte
 | S1.11 AI v1 and automations | **pushed**: parts 1 (the assistant), 2a (proposals), 2b (evaluation suite), 3 (receipt reading) and 4 (built-in automations); decisions 1 to 20 confirmed by the user on 10 Dec 2026 | `7f8a9ee`, `8794fb6`, `1ef132e`, `b3dafc4`, part 4 (this commit) | [S1.11](slices/S1.11.md) |
 | S1.12 Tenant lifecycle and onboarding | **pushed**: parts 1 (subscription and entitlements), 2 (the organization's export), 3 (break-glass support access), 4 (the onboarding wizard and template packs), 5a (the legacy importer: the organization and its people), 5b (CRM and commercial records), 5c (delivery and time) and 5d (invoices, payments, billing schedules and the final reconciliation report) | `9fd8e12`, `ce1a531`, `60bec19`, `7af1a8d`, `6a008ed`, `e1502cf`, `96fe76c`, `0038ba5` | [S1.12](slices/S1.12.md) |
 | S1.13 Pilot hardening | **in progress**: parts 1 (security acceptance), 2 (scans), 3a to 3c (performance), 4 (restore drill and runbooks), 5a (pilot rehearsal) and 5b (accessibility and localization review) pushed; 5c (release notes, acceptance pack), 5d-1 (J2 to J5 in Arabic) and 5d-2 (J7, J8, J9, J11, J14, J15 in Arabic) pushed; decisions 1 to 76 confirmed by the user (12 to 19 Dec 2026) | `909b6c8`, `615ef23`, `91d11e0`, `327ba6a`, `cd5cd72`, `0f5e701`, `b2305ee`, `04ad87c`, `db4a2bf`, `d5628da`, `a4aa03a` | [S1.13](slices/S1.13.md) |
-| S1.14 Sign-in without two-factor | **pushed**: the product owner's request of 19 Dec 2026 (ADR-0058); decisions 77 to 82 confirmed by the user on 19 Dec 2026 | this commit | [S1.14](slices/S1.14.md) |
+| S1.14 Sign-in without two-factor | **pushed**: the product owner's request of 19 Dec 2026 (ADR-0058); decisions 77 to 82 confirmed by the user on 19 Dec 2026 | `6792cc1` | [S1.14](slices/S1.14.md) |
+| S1.15 Demo agency | **on its branch** (`s1.15-demo-agency`), waiting for `make gate` on mains power before main: `make demo` builds an agency three months into Northstar; decisions 83 to 86 to be confirmed | — | [S1.15](slices/S1.15.md) |
 | R2, R3 | planned (re-planned at the R1 review) | — | — |
 
 ## S1.6a result
@@ -426,6 +427,13 @@ Still open, for when hosting is approved: `SECURE_HSTS_PRELOAD` (a long-term com
 - Kept: sign-in limits, the breached-password check, reset without enumeration, e-mail confirmation, step-up with the password, and the 30-minute idle session for privileged roles, `COMP` and `HLTH` holders and support (`Actor.privileged`). THREAT_MODEL TM-09's residual risk is now high, accepted by the product owner.
 - Gate: `make gate` passed (backend 1,398 tests, 79 import contracts, rule coverage 65 of 65, audit coverage, dependency audits, semgrep, `iac-scan`, 874 browser tests on macOS and on Linux, 218 skipped). No screen changed.
 - Decisions 68 to 76 (S1.13.md) and 77 to 82 (S1.14.md) were confirmed by the user on 19 Dec 2026.
+
+## S1.15: a demo agency three months into Northstar (19 Dec 2026)
+
+- The product owner asked for three months of demo data for every role, "acts like live agency gets this product 3 months ago". `make demo` now runs `demo_agency`. It builds Horus Creative, 26 people in every staff role plus three portal clients, and replays thirteen weeks of work, sales, approvals, billing, leave and expenses through the use cases with the clock frozen at each moment (LOCAL_DEVELOPMENT, Demo data).
+- Found while building it, both as designed: a contractor cannot hold project tasks in R1 (staff only), and an account manager cannot see a sales rep's proposal (the rep turns it into the agreement).
+- Gate: not yet run. The battery was at 38%, so the gate waits for mains power. The branch is pushed; main is not.
+- Decisions 83 to 86 (S1.15.md) wait for the user's confirmation.
 
 ## How to resume
 

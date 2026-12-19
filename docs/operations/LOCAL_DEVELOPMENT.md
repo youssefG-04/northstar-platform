@@ -59,14 +59,41 @@ Signing in takes only the e-mail address and the password (no two-factor code si
 
 ## Demo data
 
-The demo is a separate database, `northstar_demo`, with three agencies. Nile Creative has clients, deals, proposals, projects, time, invoices, expenses and Insights. Lotus Agency has portal clients.
+The demo is a separate database, `northstar_demo`, holding **Horus Creative**, a Cairo agency of 26 people that went live on Northstar thirteen weeks before the day `make demo` runs. Its three months are replayed day by day through the product's own use cases, with the clock set to each moment, so every record, approval, audit entry and notification carries the day it happened (`devtools/management/commands/demo_agency.py`):
+
+- **Set-up week:** departments and teams, people with positions and managers, the catalogue, rate card and cost rates, a project template, and three clients with running agreements (Cleopatra Cosmetics and PayNile on retainers, Luxor Hotels hourly).
+- **Every working day:** time logged on the tasks people were given; work handed in, reviewed and sent to the client's portal, where it is approved; sales calls; leads moving on; payments received.
+- **Every week and month:** timesheets handed in on Thursday and approved on Sunday (one sent back once); the retainers' content planned and the invoice run issued at each month's start (one invoice left overdue, one part-paid).
+- **Now and then:** leave (one refused), expenses (one refused), two deals won through proposals (one with a discount the sales director approved), one lost, a change order the client accepted in the portal, a campaign, the schedule for the weeks ahead.
+- **Today:** this week's timesheets wait for approval (one designer has not handed in), a post waits for the client, concepts wait for review, a leave request and two expenses wait for a decision, a proposal waits for the client, and this week's notifications are unread.
 
 ```bash
-make demo               # (re)creates the demo database; your own data is not touched
+make demo               # (re)creates the demo database; your own data is not touched (about a minute)
 make dev DEMO=1         # run everything against the demo database
 ```
 
-Sign in at http://localhost:5173 as `owner@e2e.test`. The password is in `.local/demo-seed.json`.
+Sign in to the staff app at http://localhost:5173 with any of these, and the password in `.local/demo-seed.json` (the same for everyone):
+
+| Who | E-mail | Role |
+| --- | --- | --- |
+| Karim Mansour | `karim@horus.example` | Owner |
+| Dina Farouk | `dina@horus.example` | Agency Admin |
+| Hesham Aly | `hesham@horus.example` | Executive |
+| Rania Samir | `rania@horus.example` | Operations Manager |
+| Tarek Nabil, Yasmin Adel, Mostafa Hamdy | `tarek@`, `yasmin@`, `mostafa@horus.example` | Sales Director, Sales Manager, Sales Team Lead |
+| Nour El-Din Saad, Laila Mahmoud | `nour@`, `laila@horus.example` | Sales Reps |
+| Heba Fathy, Amr Gamal | `heba@`, `amr@horus.example` | Account Managers |
+| Sherif Mounir, Mariam Saeed | `sherif@`, `mariam@horus.example` | Project Managers |
+| Ahmed Ragab | `ahmed@horus.example` | Department Head (Creative) |
+| Mai Hassan, Khaled Ibrahim | `mai@`, `khaled@horus.example` | Team Leads (Design, Video) |
+| Omar, Salma, Fady, Hana, Bassem, Reem | `omar@`, `salma@`, `fady@`, `hana@`, `bassem@`, `reem@horus.example` | Team Members (designers, editors, copywriter) |
+| Samia Lotfy, Walid Shawky | `samia@`, `walid@horus.example` | Finance Manager, Finance Staff |
+| Noha Zaki | `noha@horus.example` | HR Manager |
+| Youssef Ezz | `youssef@horus.example` | Contractor (no project work: R1 gives tasks to staff only) |
+
+Clients sign in to the portal at http://localhost:5174 as `nadine@cleopatra.example`, `sara@paynile.example` or `ingy@mansoura.example`, with the same password.
+
+The browser tests' agencies (Nile Creative, Lotus Agency and their twins) are seeded by `e2e_reset` into the test database, not the demo one.
 
 ## Backups
 

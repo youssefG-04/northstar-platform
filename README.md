@@ -34,7 +34,7 @@ make dev                # API, worker, relay, scheduler, staff app and portal in
 | API docs | http://127.0.0.1:8001/api/v1/docs |
 | E-mail (Mailpit; nothing leaves the Mac) | http://127.0.0.1:8025 |
 
-For demo data, run `make demo`, then `make dev DEMO=1`. Sign in as `owner@e2e.test`; the password is in `.local/demo-seed.json`. Signing in takes only the e-mail and the password. To start from your own data instead, sign up at `/account/signup` and confirm the e-mail in Mailpit.
+For demo data, run `make demo`, then `make dev DEMO=1`: Horus Creative, an agency of 26 people that has used Northstar for three months. Sign in as `karim@horus.example` (the Owner) or anyone listed in `.local/demo-seed.json`, with the password given there. Signing in takes only the e-mail and the password. To start from your own data instead, sign up at `/account/signup` and confirm the e-mail in Mailpit.
 
 ```bash
 make quick              # while working: lint, types, tests

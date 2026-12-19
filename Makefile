@@ -41,11 +41,11 @@ relay:         ## outbox relay: committed domain events -> broker (safe to run s
 	cd backend && $(DEV_ENV) $(UV) run python manage.py run_outbox_relay
 beat:          ## scheduler for the daily jobs (analytics reconciliation, overdue-approval reminders); run one only
 	cd backend && $(DEV_ENV) $(UV) run celery -A northstar beat -l info -s .venv/celerybeat-schedule
-demo:          ## a separate demo database (northstar_demo) with three agencies; then `make dev DEMO=1`
+demo:          ## a separate demo database (northstar_demo): an agency three months into Northstar; then `make dev DEMO=1`
 	mkdir -p .local
 	cd backend && DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_demo NS_CACHE_URL=redis://127.0.0.1:6379/1 \
-		$(UV) run python manage.py e2e_reset --out $(DEMO_SEED)
-	@echo "Sign in at http://localhost:5173 as owner@e2e.test; password in $(DEMO_SEED)"
+		$(UV) run python manage.py demo_agency --out $(DEMO_SEED)
+	@echo "Sign in at http://localhost:5173 as karim@horus.example (Owner) or anyone in $(DEMO_SEED); same password"
 EVAL_ENV = DJANGO_SETTINGS_MODULE=northstar.settings.dev NS_DB_NAME=northstar_eval_e2e NS_CACHE_URL=redis://127.0.0.1:6379/12
 PROVIDER ?= local
 ai-eval:       ## the AI evaluation suite on its own seeded database (PROVIDER=local|claude|rehearsal; EVAL_ARGS=--only facts)
