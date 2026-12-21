@@ -6,8 +6,11 @@
 - **A monthly cap.** Questions are counted per organization and month. The cap is the fair-use allowance (questions
   per seat times active staff) unless the Owner sets a lower or higher one; at the cap, asking stops with a clear
   message and the date it resets.
+- **Answered by a worker.** Asking saves the question as a pending turn and returns; a worker on the `ai` queue asks
+  the model and saves the answer (`answer`), and the panel reads the conversation until the turn is answered. No web
+  request, and no database transaction, stays open while a model works.
 - **A few at once.** An organization's questions are answered at most NS_AI_AT_ONCE at a time (module `answering`):
-  one organization cannot hold every thread of the API while a model works.
+  one organization cannot hold every worker while a model works.
 - **Answers only from tools.** The model reads through the person's own tools, and what it may show is checked by the
   answer envelope (domain/answer.py). When the provider cannot be reached the answer is "unavailable", never made up.
 - **Metering.** Every question records the model, the tokens and the time, with no content (AI_GOVERNANCE §2).
@@ -21,8 +24,9 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
+from celery import shared_task
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q, Sum
@@ -31,7 +35,9 @@ from django.db.models.functions import TruncMonth
 from contexts.iam import directory
 from contexts.iam.policy import Actor
 from kernel import audit, clock, outbox
+from kernel.jobs import send_after_commit
 from kernel.problems import Problem
+from kernel.tenancy import statement_timeout, tenant_context
 
 from ..domain import answer as envelope
 from ..domain import loop
@@ -54,6 +60,8 @@ RETENTION_DAYS = 365  # AI_GOVERNANCE §6: conversations are kept 12 months
 MAX_QUESTION = 2000
 COUNTED = ("answered", "refused", "limit", "too_long", "unanswered")  # not "unavailable": no model answered
 MAX_PROPOSALS = 5
+PENDING = "pending"  # a turn saved and waiting for the worker's answer
+BUSY_WAIT_SECONDS = 5  # a worker that finds every slot taken asks again after this long
 
 SYSTEM = """You are the assistant inside Northstar, the system an agency uses to run its clients, projects, people \
 and money. You answer questions from the person signed in, using only the results of the tools you are given. The \
@@ -265,12 +273,19 @@ class ConversationView:
     turns: list[TurnView]
 
 
+def _outcome(t: Turn) -> str:
+    """A turn still pending after the longest an answer can take was lost (its worker died): it shows as unavailable."""
+    if t.outcome == PENDING and clock.now() - t.created_at > timedelta(seconds=answering.hold_seconds()):
+        return "unavailable"
+    return t.outcome
+
+
 def _turn_view(t: Turn) -> TurnView:
     return TurnView(
         id=t.id,
         conversation_id=t.conversation_id,
         question=t.question,
-        outcome=t.outcome,
+        outcome=_outcome(t),
         answer=t.answer,
         sources=[SourceView(id=k, tool=v.get("tool", ""), link=v.get("link", "")) for k, v in t.sources.items()],
         proposals=[proposal_view(p) for p in t.proposals.order_by("created_at", "id")],
@@ -352,6 +367,13 @@ def _framed(question: str, language: Language, page: str) -> str:
 def ask(
     actor: Actor, *, question: str, language: Language, page: str = "", conversation_id: uuid.UUID | None = None
 ) -> TurnView:
+    """Save the question as a pending turn; a worker on the `ai` queue answers it (`answer`), and the panel asks for
+    the conversation until the turn is no longer pending.
+
+    The request never waits for the model. A model may take minutes, while the edge, the load balancer and
+    PostgreSQL's idle-in-transaction limit end a request or an open transaction after 60 seconds; and a question
+    answered in the request held one of the API's threads, and its database connection, for all that time.
+    """
     question = question.strip()
     if not question or len(question) > MAX_QUESTION:
         raise Problem("validation.invalid", errors=[{"field": "question", "code": "invalid"}])
@@ -360,23 +382,60 @@ def ask(
         raise Problem("ai.off")
     if state.state == "over_cap":
         raise Problem("ai.over_cap", f"The monthly limit of {state.cap} questions is reached until {state.resets_on}.")
-    with answering.slot():  # at most NS_AI_AT_ONCE of the organization's questions at once
-        return _answer(actor, question, language, page, conversation_id)
-
-
-def _answer(actor: Actor, question: str, language: Language, page: str, conversation_id: uuid.UUID | None) -> TurnView:
+    if not answering.has_room(actor.organization_id):  # at most NS_AI_AT_ONCE of the organization's questions at once
+        raise Problem("ai.busy")
     c = (
         _mine(actor, conversation_id)
         if conversation_id
         else Conversation(membership_id=actor.membership_id, title=question[:200])
     )
-    history = _history(c) if conversation_id else ()
     c.updated_at = clock.now()
     c.save()
     chosen = _settings().provider
-    started = time.monotonic()
-    logs: list[ToolCallLog] = []
+    turn = Turn.objects.create(
+        conversation=c, question=question, language=language, outcome=PENDING, provider=chosen,
+        model=_model_of(chosen)[:100],
+    )  # fmt: skip
+    _send(turn, page)
+    return _turn_view(turn)
 
+
+def _send(turn: Turn, page: str) -> None:
+    """Have the turn answered once the question is committed (so the worker finds it)."""
+    if settings.NS_AI_ANSWER_INLINE:  # the browser tests run no worker
+        args, organization = [str(turn.id), page], str(turn.organization_id)
+        transaction.on_commit(lambda: answer_question.apply(args=args, kwargs={"organization_id": organization}))
+    else:
+        send_after_commit(answer_question, str(turn.id), page, organization_id=turn.organization_id)
+
+
+class _Busy(Exception):
+    """Every slot of the organization is taken (another question started first): ask again shortly."""
+
+
+def answer(turn_id: uuid.UUID, page: str, organization_id: uuid.UUID) -> str:
+    """Worker side: work out the answer to a pending turn, as the person who asked, and save it. Answers with the
+    turn's outcome.
+
+    Runs outside any transaction. Each database step (reading the turn, each tool, saving the answer) is its own short
+    tenant transaction, so nothing is held open while the model works.
+    """
+    started = time.monotonic()
+    with tenant_context(organization_id):
+        statement_timeout(settings.NS_JOB_STATEMENT_TIMEOUT_MS)
+        turn = Turn.objects.select_related("conversation").filter(id=turn_id).first()
+        if turn is None or turn.outcome != PENDING:
+            return turn.outcome if turn else "forgotten"  # forgotten, or answered by an earlier delivery
+        membership_id = turn.conversation.membership_id
+        actor = directory.actor_for(membership_id)
+        if actor is None:  # no longer a member who may ask: nothing is asked of the model
+            _give_up(turn_id, organization_id)
+            return "unavailable"
+        question, language, chosen = turn.question, turn.language, turn.provider
+        history = _history(turn.conversation)
+        offered = tuple(t.spec() for t in tools.offered(actor))
+
+    logs: list[ToolCallLog] = []
     drafts: list[tools.Draft] = []
 
     def run_tool(call: ToolCall) -> loop.ToolResult:
@@ -384,7 +443,8 @@ def _answer(actor: Actor, question: str, language: Language, page: str, conversa
         if tool is not None and tool.writes and len(drafts) >= MAX_PROPOSALS:
             result, outcome, took = loop.ToolResult(ok=False, error="limit: no more proposals now"), "invalid", 0
         else:
-            with transaction.atomic():  # a failing query rolls back to here, not the whole request
+            with tenant_context(organization_id):  # a failing query rolls back this tool only
+                statement_timeout(settings.NS_JOB_STATEMENT_TIMEOUT_MS)
                 result, outcome, took = tools.execute(actor, call)
         if result.proposal is not None:
             drafts.append(result.proposal)
@@ -395,23 +455,27 @@ def _answer(actor: Actor, question: str, language: Language, page: str, conversa
         )
         return result
 
-    offered = tuple(t.spec() for t in tools.offered(actor))
     shown: dict[str, Any] = {}
     sources: dict[str, dict[str, str]] = {}
     model = _model_of(chosen)
     try:
-        provider = providers.provider(chosen)
-        model = provider.model
-        outcome = loop.run(
-            provider,
-            system=SYSTEM,
-            history=history,
-            question=_framed(question, language, page),
-            tools=offered,
-            answer_schema=envelope.ANSWER_SCHEMA,
-            effort="medium",
-            execute=run_tool,
-        )
+        with answering.slot(organization_id):
+            provider = providers.provider(chosen)
+            model = provider.model
+            outcome = loop.run(
+                provider,
+                system=SYSTEM,
+                history=history,
+                question=_framed(question, cast(Language, language), page),
+                tools=offered,
+                answer_schema=envelope.ANSWER_SCHEMA,
+                effort="medium",
+                execute=run_tool,
+            )
+    except Problem as problem:
+        if problem.code == "ai.busy":
+            raise _Busy from problem
+        raise
     except ProviderUnavailable:
         outcome = loop.Outcome(ending="answered")
         ending = "unavailable"
@@ -426,49 +490,78 @@ def _answer(actor: Actor, question: str, language: Language, page: str, conversa
                 shown = _shown(built)
                 cited = _cited(shown)
                 sources = {s.source: tools.source_of(s.call.name) for s in outcome.steps if s.source in cited}
-    turn = Turn.objects.create(
-        conversation=c,
-        question=question,
-        language=language,
-        answer=shown,
-        sources=sources,
-        outcome=ending,
-        provider=chosen,
-        model=model[:100],
-    )
-    for i, log in enumerate(logs):
-        log.turn, log.source = turn, (outcome.steps[i].source if i < len(outcome.steps) else "")
-    ToolCallLog.objects.bulk_create(logs)
-    if ending != "unavailable":
-        Proposal.objects.bulk_create(
-            Proposal(
-                turn=turn,
-                membership_id=actor.membership_id,
-                tool=d.tool,
-                subject=d.subject,
-                arguments=d.arguments,
-                changes=d.changes,
-                lock=d.lock,
-            )
-            for d in drafts
+
+    with tenant_context(organization_id):
+        statement_timeout(settings.NS_JOB_STATEMENT_TIMEOUT_MS)
+        turn = Turn.objects.select_for_update().filter(id=turn_id, outcome=PENDING).first()
+        if turn is not None:  # None: the conversation was forgotten while the model worked
+            turn.answer, turn.sources, turn.outcome, turn.model = shown, sources, ending, model[:100]
+            turn.save(update_fields=["answer", "sources", "outcome", "model"])
+            for i, log in enumerate(logs):
+                log.turn, log.source = turn, (outcome.steps[i].source if i < len(outcome.steps) else "")
+            ToolCallLog.objects.bulk_create(logs)
+            if ending != "unavailable":
+                Proposal.objects.bulk_create(
+                    Proposal(
+                        turn=turn,
+                        membership_id=membership_id,
+                        tool=d.tool,
+                        subject=d.subject,
+                        arguments=d.arguments,
+                        changes=d.changes,
+                        lock=d.lock,
+                    )
+                    for d in drafts
+                )
+        u = outcome.usage
+        Usage.objects.create(  # metered even when the answer is no longer wanted: the model did the work
+            membership_id=membership_id,
+            provider=chosen,
+            model=model[:100],
+            calls=outcome.calls,
+            input_tokens=u.input_tokens,
+            output_tokens=u.output_tokens,
+            cache_read_tokens=u.cache_read_tokens,
+            cache_write_tokens=u.cache_write_tokens,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            outcome=ending,
+            refusal_category=outcome.refusal_category[:40],
         )
-    u = outcome.usage
-    Usage.objects.create(
-        membership_id=actor.membership_id,
-        provider=chosen,
-        model=model[:100],
-        calls=outcome.calls,
-        input_tokens=u.input_tokens,
-        output_tokens=u.output_tokens,
-        cache_read_tokens=u.cache_read_tokens,
-        cache_write_tokens=u.cache_write_tokens,
-        duration_ms=int((time.monotonic() - started) * 1000),
-        outcome=ending,
-        refusal_category=outcome.refusal_category[:40],
-    )
-    if ending in COUNTED:
-        watch_cap()
-    return _turn_view(turn)
+        if ending in COUNTED:
+            watch_cap()
+    return ending
+
+
+def ask_now(actor: Actor, *, question: str, language: Language, page: str = "") -> TurnView:
+    """Ask and have it answered in this process, inside the caller's transaction: for the evaluation harness, which
+    grades answers and rolls everything back. The product always goes through the worker (`ask`)."""
+    pending = ask(actor, question=question, language=language, page=page)
+    answer(pending.id, page, actor.organization_id)
+    with tenant_context(actor.organization_id):
+        return _turn_view(Turn.objects.get(id=pending.id))
+
+
+def _give_up(turn_id: uuid.UUID, organization_id: uuid.UUID) -> None:
+    """The turn will not be answered: it says so ("unavailable") instead of staying pending."""
+    with tenant_context(organization_id):
+        Turn.objects.filter(id=turn_id, outcome=PENDING).update(outcome="unavailable")
+
+
+@shared_task(name="ai.answer", bind=True, max_retries=None)
+def answer_question(task: Any, turn_id: str, page: str = "", *, organization_id: str) -> str:
+    """The worker's job for one question (queue `ai`). Not retried on failure: asking the model again costs, and the
+    person can ask again. A failure leaves the turn "unavailable" and is kept with the jobs that gave up."""
+    turn, organization = uuid.UUID(turn_id), uuid.UUID(organization_id)
+    try:
+        return answer(turn, page, organization)
+    except _Busy:
+        if task.request.retries * BUSY_WAIT_SECONDS >= answering.hold_seconds():
+            _give_up(turn, organization)
+            return "unavailable"
+        raise task.retry(countdown=BUSY_WAIT_SECONDS) from None
+    except Exception:
+        _give_up(turn, organization)
+        raise
 
 
 # proposals ------------------------------------------------------------------------------------------------------------

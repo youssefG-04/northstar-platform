@@ -1515,7 +1515,7 @@
             "type": "string"
           },
           "outcome": {
-            "enum": ["answered", "refused", "limit", "too_long", "unavailable", "unanswered"],
+            "enum": ["answered", "refused", "limit", "too_long", "unavailable", "unanswered", "pending"],
             "title": "Outcome",
             "type": "string"
           },
@@ -17400,7 +17400,7 @@
         "tags": ["ai"]
       },
       "post": {
-        "description": "A new conversation with its first question, answered.",
+        "description": "A new conversation with its first question, pending: a worker answers it, and the conversation shows it.",
         "operationId": "contexts_ai_api_routes_start_conversation",
         "parameters": [],
         "requestBody": {
@@ -17414,7 +17414,7 @@
           "required": true
         },
         "responses": {
-          "201": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -17422,7 +17422,7 @@
                 }
               }
             },
-            "description": "Created"
+            "description": "Accepted"
           }
         },
         "security": [
@@ -17499,6 +17499,7 @@
     },
     "/api/v1/ai/conversations/{conversation_id}/messages": {
       "post": {
+        "description": "Another question in the conversation, pending as the first one is.",
         "operationId": "contexts_ai_api_routes_ask_again",
         "parameters": [
           {
@@ -17523,7 +17524,7 @@
           "required": true
         },
         "responses": {
-          "201": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -17531,7 +17532,7 @@
                 }
               }
             },
-            "description": "Created"
+            "description": "Accepted"
           }
         },
         "security": [

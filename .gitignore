@@ -29,3 +29,4 @@ coverage/
 backend.hcl
 # local-only data: the demo seed and database backups (make demo, make db-backup)
 .local/
+dev.ps1

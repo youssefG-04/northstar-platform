@@ -1,7 +1,7 @@
 # Celery's queues over SQS (ADR-0007), each with a dead-letter queue. Names carry the prefix the app is given
 # (NS_QUEUE_PREFIX), so "default" is ns-staging-default.
 locals {
-  queues = toset(["default", "notify", "files", "einvoice"])
+  queues = toset(["default", "notify", "files", "einvoice", "ai"])
 }
 
 resource "aws_sqs_queue" "dead" {

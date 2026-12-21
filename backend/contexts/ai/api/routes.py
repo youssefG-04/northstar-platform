@@ -120,7 +120,8 @@ class AiTurnOut(Schema):
     id: uuid.UUID
     conversation_id: uuid.UUID
     question: str
-    outcome: Literal["answered", "refused", "limit", "too_long", "unavailable", "unanswered"]
+    # pending: saved and being answered by a worker; read the conversation again until it is not pending
+    outcome: Literal["answered", "refused", "limit", "too_long", "unavailable", "unanswered", "pending"]
     answer: AiAnswerOut
     sources: list[AiSourceOut]
     proposals: list[AiProposalOut]
@@ -182,12 +183,12 @@ def list_conversations(request: HttpRequest) -> Any:
     return [asdict(c) for c in assistant.conversations(policy.current_actor(request))]
 
 
-@router.post("/ai/conversations", response={201: AiTurnOut})
+@router.post("/ai/conversations", response={202: AiTurnOut})
 @policy.permission(USE, feature="ai")
 def start_conversation(request: HttpRequest, payload: AiQuestionIn) -> Status[AiTurnOut]:
-    """A new conversation with its first question, answered."""
+    """A new conversation with its first question, pending: a worker answers it, and the conversation shows it."""
     view = assistant.ask(policy.current_actor(request), **payload.model_dump())
-    return Status(201, _turn(view))
+    return Status(202, _turn(view))
 
 
 @router.get("/ai/conversations/{conversation_id}", response=AiConversationOut)
@@ -196,11 +197,12 @@ def get_conversation(request: HttpRequest, conversation_id: uuid.UUID) -> Any:
     return asdict(assistant.conversation(policy.current_actor(request), conversation_id))
 
 
-@router.post("/ai/conversations/{conversation_id}/messages", response={201: AiTurnOut})
+@router.post("/ai/conversations/{conversation_id}/messages", response={202: AiTurnOut})
 @policy.permission(USE, feature="ai")
 def ask_again(request: HttpRequest, conversation_id: uuid.UUID, payload: AiQuestionIn) -> Status[AiTurnOut]:
+    """Another question in the conversation, pending as the first one is."""
     view = assistant.ask(policy.current_actor(request), conversation_id=conversation_id, **payload.model_dump())
-    return Status(201, _turn(view))
+    return Status(202, _turn(view))
 
 
 @router.delete("/ai/conversations/{conversation_id}", response={204: None})

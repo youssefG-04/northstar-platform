@@ -29,6 +29,7 @@
   "auth.login.signup": "Create an account",
   "auth.login.failed": "The email or password is not correct.",
   "auth.login.locked": "Too many attempts. Wait a few minutes, then try again.",
+  "auth.login.unavailable": "Northstar can't be reached right now. Try again in a minute.",
   "auth.login.unverified": "Confirm your email address first. We have sent you a link.",
   "auth.signup.title": "Create your account",
   "auth.signup.submit": "Create account",

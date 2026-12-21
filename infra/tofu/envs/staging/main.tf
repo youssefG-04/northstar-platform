@@ -53,5 +53,6 @@ module "cell" {
     default = { queues = "default,einvoice", cpu = 512, memory = 1024, count = 1, concurrency = 2 }
     notify  = { queues = "notify", cpu = 256, memory = 512, count = 1, concurrency = 2 }
     files   = { queues = "files", cpu = 256, memory = 512, count = 1, concurrency = 1 }
+    ai      = { queues = "ai", cpu = 256, memory = 512, count = 1, concurrency = 2 }
   }
 }

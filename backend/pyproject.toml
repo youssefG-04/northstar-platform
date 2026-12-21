@@ -117,7 +117,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = [
     "kernel.events", "kernel.mail", "kernel.jobs", "kernel.schedule", "contexts.files.tasks", "contexts.lifecycle.tasks",
-    "tests.test_worker",
+    "tests.test_worker", "kernel.failures", "contexts.ai.application.assistant", "tests.test_failed_jobs",
 ]
 disallow_untyped_decorators = false  # Celery's task decorators are untyped
 

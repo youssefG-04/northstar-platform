@@ -174,7 +174,7 @@ export interface paths {
         put?: never;
         /**
          * Start Conversation
-         * @description A new conversation with its first question, answered.
+         * @description A new conversation with its first question, pending: a worker answers it, and the conversation shows it.
          */
         post: operations["contexts_ai_api_routes_start_conversation"];
         delete?: never;
@@ -210,7 +210,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask Again */
+        /**
+         * Ask Again
+         * @description Another question in the conversation, pending as the first one is.
+         */
         post: operations["contexts_ai_api_routes_ask_again"];
         delete?: never;
         options?: never;
@@ -5301,7 +5304,7 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "answered" | "refused" | "limit" | "too_long" | "unavailable" | "unanswered";
+            outcome: "answered" | "refused" | "limit" | "too_long" | "unavailable" | "unanswered" | "pending";
             /** Proposals */
             proposals: components["schemas"]["AiProposalOut"][];
             /** Question */
@@ -12072,8 +12075,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
-            201: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12140,8 +12143,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
-            201: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

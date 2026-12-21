@@ -7,6 +7,9 @@
  * Part 2: changes the assistant prepared (proposals) appear under its answer with what they would change. Nothing
  * changes until the person confirms; confirming runs it with their rights, and a refusal says why. Earlier
  * conversations are listed when the panel is empty: open one to carry on, or forget it.
+ *
+ * A question is answered by a worker, not by the request that asks it: asking returns the turn as "pending", and the
+ * panel reads the conversation again until the answer is there (`answered`).
  */
 import { $api, api, type Schemas } from '@northstar/api-client';
 import { useAuth } from '@northstar/auth';
@@ -144,7 +147,26 @@ const OUTCOME: Record<Turn['outcome'], MessageKey | null> = {
   too_long: 'ai.outcome.too_long',
   unavailable: 'ai.outcome.unavailable',
   unanswered: 'ai.outcome.unanswered',
+  pending: 'ai.thinking', // an earlier conversation opened while its last question is still being answered
 };
+
+const POLL_MS = 1500;
+const GIVE_UP_MS = 12 * 60 * 1000; // past the longest an answer can take (backend answering.hold_seconds)
+
+/** The turn once a worker has answered it: the conversation is read again until it is no longer pending. */
+async function answered(turn: Turn): Promise<Turn> {
+  const until = Date.now() + GIVE_UP_MS;
+  let current = turn;
+  while (current.outcome === 'pending') {
+    if (Date.now() > until) throw new Error('timeout');
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    const { data } = await api.GET('/api/v1/ai/conversations/{conversation_id}', {
+      params: { path: { conversation_id: turn.conversation_id } },
+    });
+    current = data?.turns.find((t) => t.id === turn.id) ?? current;
+  }
+  return current;
+}
 
 function SourceChips({ ids, sources }: { ids: string[]; sources: Source[] }) {
   const { t } = useI18n();
@@ -570,7 +592,10 @@ function AiPanel({ open, onOpenChange, draft }: { open: boolean; onOpenChange: (
             body,
           })
         : await api.POST('/api/v1/ai/conversations', { body });
-      if (data) setTurns((prev) => [...prev, data]);
+      if (data) {
+        const turn = await answered(data);
+        setTurns((prev) => [...prev, turn]);
+      }
     } catch (error) {
       setQuestion(text);
       setFailure(problemMessage(error, t('state.error.title')));

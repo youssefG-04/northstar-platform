@@ -3,7 +3,8 @@
 - Types with dated entitlement policies; defaults from Egypt's Labour Law No. 14 of 2025, flagged for legal review.
   Sick leave has no seeded entitlement: the organization sets it.
 - The balance is a ledger (accrual, carryover, usage, adjustment, reversal), append-only, per person, balance type
-  and year. The yearly grant and carryover are posted on first use of a year (idempotent).
+  and year. The yearly grant and carryover are posted on first use of a year (idempotent). A later change to a year
+  (leave approved or cancelled, a balance adjusted) corrects the carryover of every later year already opened.
 - A request covers counted working days (calendar days for maternity) and must state exactly that many (A-7); it may
   not overlap the person's pending or approved leave; casual leave draws on annual leave with its own caps.
 - The approval chain comes from the approvals engine (versioned policy). Only the final approval posts usage, split
@@ -28,7 +29,14 @@ from kernel import audit, clock, outbox
 from kernel.problems import Problem
 
 from ..domain.leave import LeaveError, Tier, completed_years, counted_days, entitlement, overlaps, prorate, total
-from ..infrastructure.models import EmployeeProfile, LeaveLedgerEntry, LeavePolicy, LeaveRequest, LeaveType
+from ..infrastructure.models import (
+    GRANTED_KINDS,
+    EmployeeProfile,
+    LeaveLedgerEntry,
+    LeavePolicy,
+    LeaveRequest,
+    LeaveType,
+)
 from . import calendar
 from .taxonomy import invalid
 
@@ -241,8 +249,66 @@ def _balance(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> Deci
     return Decimal(value or 0)
 
 
+def _carried(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> Decimal:
+    value = LeaveLedgerEntry.objects.filter(
+        membership_id=membership_id, leave_type=leave_type, year=year, kind__in=("carryover", "carry_fix")
+    ).aggregate(s=Sum("units"))["s"]
+    return Decimal(value or 0)
+
+
+def _carry_target(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> Decimal:
+    """What `year` should hold from the year before: its balance as it stands now, within the policy's cap."""
+    policy = _policy_on(leave_type, date(year, 1, 1)) or _policy_on(leave_type, date(year, 12, 31))
+    if policy is None or policy.carryover_cap <= 0:
+        return Decimal(0)
+    return min(max(_balance(membership_id, leave_type, year - 1), Decimal(0)), policy.carryover_cap)
+
+
+def _opened(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> bool:
+    return LeaveLedgerEntry.objects.filter(
+        membership_id=membership_id, leave_type=leave_type, year=year, kind="accrual"
+    ).exists()
+
+
+def _reconcile_carry(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> bool:
+    """Bring the carryover into `year` in line with the year before. The first posting is the carryover; any later
+    change (leave approved, cancelled or adjusted in the year before once this one has opened) is a carry_fix entry
+    for the difference. Returns whether anything was posted."""
+    if _carry_target(membership_id, leave_type, year) == _carried(membership_id, leave_type, year):
+        return False
+    # Serialize per person: two corrections computed at once would each post the same difference.
+    EmployeeProfile.objects.select_for_update().filter(membership_id=membership_id).first()
+    difference = _carry_target(membership_id, leave_type, year) - _carried(membership_id, leave_type, year)
+    if difference == 0:
+        return False
+    first = not LeaveLedgerEntry.objects.filter(
+        membership_id=membership_id, leave_type=leave_type, year=year, kind="carryover"
+    ).exists()
+    entry = LeaveLedgerEntry(membership_id=membership_id, leave_type=leave_type, year=year,
+                             kind="carryover" if first else "carry_fix", units=difference,
+                             note=f"from {year - 1}" if first else f"{year - 1} changed")  # fmt: skip
+    try:
+        with transaction.atomic():
+            entry.save(force_insert=True)
+    except IntegrityError:
+        return False  # the first carryover was posted concurrently
+    return True
+
+
+def carry_forward(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> None:
+    """After an entry posted to `year`: correct the carryover of every later year already opened, in turn (a change
+    to one year's carryover changes that year's balance, and so the next carryover)."""
+    if not leave_type.needs_balance or leave_type.deducts_from_id:
+        return
+    following = year + 1
+    while _opened(membership_id, leave_type, following):
+        _reconcile_carry(membership_id, leave_type, following)
+        following += 1
+
+
 def ensure_year(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> None:
-    """Post the yearly grant (pro-rated in the year of joining) and the carryover from the year before, once."""
+    """Post the yearly grant (pro-rated in the year of joining) once, and keep the carryover from the year before in
+    line with that year's balance."""
     if not leave_type.needs_balance or leave_type.deducts_from_id:
         return
     profile = _profile(membership_id)
@@ -259,23 +325,13 @@ def ensure_year(membership_id: uuid.UUID, leave_type: LeaveType, year: int) -> N
         days = prorate(entitlement(tiers, service_years=service, age=age), profile.start_date, year)
         entries.append(LeaveLedgerEntry(membership_id=membership_id, leave_type=leave_type, year=year, kind="accrual",
                                         units=days, note=f"{year} entitlement"))  # fmt: skip
-    if (
-        policy.carryover_cap > 0
-        and not LeaveLedgerEntry.objects.filter(
-            membership_id=membership_id, leave_type=leave_type, year=year, kind="carryover"
-        ).exists()
-    ):
-        previous = _balance(membership_id, leave_type, year - 1)
-        carried = min(previous, policy.carryover_cap)
-        if carried > 0:
-            entries.append(LeaveLedgerEntry(membership_id=membership_id, leave_type=leave_type, year=year,
-                                            kind="carryover", units=carried, note=f"from {year - 1}"))  # fmt: skip
     for entry in entries:
         try:
             with transaction.atomic():
                 entry.save(force_insert=True)
         except IntegrityError:
-            pass  # posted concurrently (one grant and one carryover per year)
+            pass  # posted concurrently (one grant per year)
+    _reconcile_carry(membership_id, leave_type, year)
 
 
 def _balance_type(leave_type: LeaveType) -> LeaveType:
@@ -305,10 +361,8 @@ def balances(actor: Actor, membership_id: uuid.UUID | None, year: int | None) ->
     for t in LeaveType.objects.filter(needs_balance=True, deducts_from__isnull=True, archived_at__isnull=True):
         ensure_year(person, t, on)
         rows = LeaveLedgerEntry.objects.filter(membership_id=person, leave_type=t, year=on)
-        # Granted: the yearly grant, carryover and adjustments; used: usage net of reversals (N-13).
-        granted = Decimal(
-            rows.filter(kind__in=("accrual", "carryover", "adjustment")).aggregate(s=Sum("units"))["s"] or 0
-        )
+        # Granted: the yearly grant, carryover (with its corrections) and adjustments; used: usage net of reversals.
+        granted = Decimal(rows.filter(kind__in=GRANTED_KINDS).aggregate(s=Sum("units"))["s"] or 0)
         used = -Decimal(rows.filter(kind__in=("usage", "reversal")).aggregate(s=Sum("units"))["s"] or 0)
         pending = _pending_units(person, t, on)
         out.append(
@@ -495,6 +549,7 @@ def on_decided(actor: Actor, request_id: uuid.UUID, decision: str, comment: str)
                              units=-Decimal(units), request=row, created_by_id=actor.membership_id,
                              note=f"{leave_type.code} {row.start_date.isoformat()}",
                              ).save(force_insert=True)  # fmt: skip
+            carry_forward(row.membership_id, balance_type, int(year))  # leave taken late in a year already closed
     row.status, row.decided_at = "approved", now
     row.version += 1
     row.save()
@@ -530,6 +585,7 @@ def cancel(actor: Actor, request_id: uuid.UUID, reason: str) -> None:
             LeaveLedgerEntry(membership_id=row.membership_id, leave_type_id=entry.leave_type_id, year=entry.year,
                              kind="reversal", units=-entry.units, request=row, created_by_id=actor.membership_id,
                              note=f"cancelled: {reason.strip()[:200]}").save(force_insert=True)  # fmt: skip
+            carry_forward(row.membership_id, entry.leave_type, entry.year)
     row.status, row.cancelled_by_id, row.cancel_reason = "cancelled", actor.membership_id, reason.strip()[:500]
     row.version += 1
     row.save()
@@ -563,6 +619,7 @@ def adjust(actor: Actor, membership_id: uuid.UUID, data: Mapping[str, Any]) -> l
         raise invalid(("units" if units == 0 or units % Decimal("0.5") or abs(units) > 400 else "note", "invalid"))
     LeaveLedgerEntry(membership_id=membership_id, leave_type=leave_type, year=year, kind="adjustment", units=units,
                      note=note, created_by_id=actor.membership_id).save(force_insert=True)  # fmt: skip
+    carry_forward(membership_id, leave_type, year)
     audit.record("people.leave.adjusted", "leave_type", leave_type.id,
                  {"membership_id": str(membership_id), "year": year, "units": str(units), "note": note},
                  actor_id=actor.identity_id)  # fmt: skip

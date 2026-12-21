@@ -108,6 +108,8 @@ variable "workers" {
     default = { queues = "default,einvoice", cpu = 1024, memory = 2048, count = 1, concurrency = 4 }
     notify  = { queues = "notify", cpu = 512, memory = 1024, count = 1, concurrency = 4 }
     files   = { queues = "files", cpu = 512, memory = 1024, count = 1, concurrency = 2 }
+    # the assistant's answers (ADR-0045): minutes each, mostly waiting on the model, so kept off the other queues
+    ai = { queues = "ai", cpu = 512, memory = 1024, count = 1, concurrency = 4 }
   }
 }
 

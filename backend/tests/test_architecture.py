@@ -100,6 +100,10 @@ def test_application_role_is_restricted() -> None:
         ("kernel_outboxevent", "SELECT", False),
         ("kernel_outboxevent", "UPDATE", False),
         ("kernel_outboxevent", "DELETE", False),
+        ("kernel_failedjob", "SELECT", False),  # every organization's jobs, with their arguments: owner role only
+        ("kernel_failedjob", "INSERT", False),
+        ("kernel_failedjob", "UPDATE", False),
+        ("kernel_failedjob", "DELETE", False),
         ("isolation_app_widget", "TRUNCATE", False),
     ],
 )
@@ -132,6 +136,7 @@ GLOBAL_TABLES = {
     "account_emailconfirmation": "allauth: e-mail confirmation keys",
     "usersessions_usersession": "allauth: an identity's sessions, for listing and revocation",
     "tenancy_organization": "the tenant root itself; RLS on id (tested above)",
+    "kernel_failedjob": "jobs that gave up, of every organization; owner role only, no application-role access",
 }
 
 

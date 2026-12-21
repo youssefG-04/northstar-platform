@@ -33,6 +33,7 @@ export function LoginPage() {
     try {
       const result = await signIn(form.email.trim(), form.password);
       if (result === 'done') await done();
+      else if (result === 'unavailable') setFailure(t('login.unavailable'));
       else setFailure(t(result === 'too_many_login_attempts' ? 'login.locked' : 'login.failed'));
     } finally {
       setBusy(false);

@@ -328,6 +328,40 @@ def test_holidays_of_a_legal_entity_apply_to_its_people_only(world: World) -> No
     assert owner.get(path + "/capacity", window).json()["minutes"] == 0  # the Gulf entity's holiday
 
 
+def test_a_change_to_a_closed_year_corrects_the_carryover_of_the_years_after(world: World) -> None:
+    from contexts.people.models import LeavePolicy
+
+    with tenant_context(world.organization_id):
+        LeavePolicy.objects.filter(leave_type_id=world.leave_type_id).update(carryover_cap=Decimal(10))
+    hr, member = lead_client(world), member_client(world)
+    path = f"/api/v1/leave/adjustments/{world.member_membership_id}"
+
+    def adjust(year: int, units: Decimal, note: str) -> None:
+        body = {"leave_type_id": annual(world), "year": year, "units": str(units), "note": note}
+        assert send(hr, "POST", path, body).status_code == 201
+
+    def left(year: int) -> Decimal:  # what the year holds; pending requests are not carried, nor counted here
+        row = balance(member, year)
+        return Decimal(row["granted"]) - Decimal(row["used"])
+
+    adjust(2026, 4 - left(2026), "Four days left in 2026")
+    assert left(2027) > 4  # opening 2027 carries the four days
+    adjust(2027, 4 - left(2027), "Only the carried days left in 2027")
+    assert left(2028) > 4  # opening 2028 carries those four days on
+    grant_2028 = left(2028) - 4
+
+    adjust(2026, Decimal(8), "Overtime compensation")  # 2026 corrected after 2027 and 2028 opened: 12 days
+    assert left(2027) == 10  # the cap
+    assert left(2028) == grant_2028 + 10  # 2027 now leaves ten, and that carries on in turn
+    with tenant_context(world.organization_id):
+        fixes = LeaveLedgerEntry.objects.filter(membership_id=world.member_membership_id, kind="carry_fix")
+        assert sorted((f.year, f.units) for f in fixes) == [(2027, 6), (2028, 6)]  # new entries, never edits
+
+    adjust(2026, Decimal(-12), "Recorded twice")
+    assert (left(2027), left(2028)) == (0, grant_2028)  # nothing left to carry, all the way down
+    assert (left(2027), left(2028)) == (0, grant_2028)  # and reading again posts nothing more
+
+
 def test_balance_adjustments_are_for_organization_wide_approvers_only(world: World) -> None:
     body = {"leave_type_id": annual(world), "year": 2026, "units": "2", "note": "Overtime compensation"}
     lead = lead_client(world)  # an Owner, so also an organization-wide approver

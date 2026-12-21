@@ -36,7 +36,7 @@ staff:         ## the staff app alone: http://localhost:5173
 portal:        ## the client portal alone: http://localhost:5174
 	cd frontend && $(PNPM) --filter @northstar/portal dev
 worker:        ## Celery worker for all queues (ADR-0007); e-mail lands in Mailpit: http://127.0.0.1:8025
-	cd backend && $(DEV_ENV) $(UV) run celery -A northstar worker -Q default,notify,files -l info
+	cd backend && $(DEV_ENV) $(UV) run celery -A northstar worker -Q default,notify,files,einvoice,ai -l info
 relay:         ## outbox relay: committed domain events -> broker (safe to run several)
 	cd backend && $(DEV_ENV) $(UV) run python manage.py run_outbox_relay
 beat:          ## scheduler for the daily jobs (analytics reconciliation, overdue-approval reminders); run one only
@@ -184,7 +184,7 @@ JOB ?= reconcile
 perf-job:      ## a scenario's job on the perf database (JOB=reconcile: PT-5, export: PT-6, numbering: after PT-2); in .local/perf
 	cd backend && $(PERF_ENV) $(UV) run python manage.py perf_jobs $(JOB) --seed $(PERF_SEED) --out $(CURDIR)/.local/perf
 perf-worker:   ## the perf database's worker, as a cell runs it (4 at once): builds PT-4's exports
-	cd backend && $(PERF_ENV) $(UV) run celery -A northstar worker -Q default,notify,files --concurrency 4 -l warning
+	cd backend && $(PERF_ENV) $(UV) run celery -A northstar worker -Q default,notify,files,einvoice,ai --concurrency 4 -l warning
 ORG_IN_FLIGHT ?= 4
 ORG_WAITING ?= 8
 WORKERS ?= 3

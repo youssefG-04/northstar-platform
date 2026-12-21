@@ -8,6 +8,6 @@ class KernelConfig(AppConfig):
     name = "kernel"
 
     def ready(self) -> None:
-        # the kernel's tasks and the outbox handler that sends waiting jobs, in every process (a worker's pool may
-        # start fresh)
-        from . import jobs, tasks  # noqa: F401
+        # the kernel's tasks, the outbox handler that sends waiting jobs, and the record of jobs that gave up, in every
+        # process (a worker's pool may start fresh)
+        from . import failures, jobs, tasks  # noqa: F401

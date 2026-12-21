@@ -200,6 +200,9 @@ NS_AI_QUESTIONS_PER_SEAT = int(env("NS_AI_QUESTIONS_PER_SEAT", "40"))  # the mon
 NS_AI_AT_ONCE = int(env("NS_AI_AT_ONCE", "3"))  # ST-DOS-02: questions one organization may have answered at once
 NS_AI_REHEARSAL_SECONDS = float(env("NS_AI_REHEARSAL_SECONDS", "0"))  # how long each rehearsal reply takes (load tests)
 NS_AI_OFF = env("NS_AI_OFF", "0") == "1"
+# Answers are worked out by a worker on the `ai` queue (the request only saves the question). The browser tests run no
+# worker: NS_AI_ANSWER_INLINE=1 answers in the API process right after the question is committed.
+NS_AI_ANSWER_INLINE = env("NS_AI_ANSWER_INLINE", "0") == "1"
 
 # ST-SEC-02: every log line is scrubbed of personal data (kernel/logs.py); workers keep this configuration.
 LOGGING = {
@@ -222,9 +225,13 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {
     "polling_interval": 1,
 }
 CELERY_TASK_DEFAULT_QUEUE = "default"
-NS_QUEUES = ("default", "notify", "files")  # BACKEND_ARCHITECTURE §8 queues in use so far; `files` runs the scans
+# BACKEND_ARCHITECTURE §8: every queue a task is routed to. A worker started with `-Q` must list them all (Procfile.dev,
+# the Makefile, infra workers): a queue no worker reads keeps its jobs forever. `ai` holds the assistant's answers,
+# which take minutes, so they never wait behind (or hold up) e-mail and events.
+NS_QUEUES = ("default", "notify", "files", "einvoice", "ai")
 CELERY_TASK_ROUTES = {  # by task-name prefix
     "files.*": {"queue": "files"}, "notify.*": {"queue": "notify"}, "einvoice.*": {"queue": "einvoice"},
+    "ai.*": {"queue": "ai"},
 }  # fmt: skip
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]

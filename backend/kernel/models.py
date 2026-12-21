@@ -130,3 +130,30 @@ class ProcessedEvent(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.event_id} {self.handler}"
+
+
+class FailedJob(models.Model):
+    """A background job that gave up: every retry failed (ADR-0007, "retries and dead letters").
+
+    Celery acknowledges a task that raised once its retries are spent, so the broker's dead-letter queue never sees
+    it; this table is where it goes instead. A global table, reviewed (tests/test_architecture.py GLOBAL_TABLES): the
+    worker writes it as the owner role and only the owner role reads it (`manage.py failed_jobs`); the application role
+    has no access, because a job's arguments are kept so the job can be sent again.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    task = models.CharField(max_length=200)
+    task_id = models.CharField(max_length=64, blank=True, default="")
+    args = models.JSONField(default=list)
+    kwargs = models.JSONField(default=dict)
+    organization_ref = models.UUIDField(null=True, blank=True)  # not organization_id: not a tenant table
+    error = models.TextField(blank=True, default="")  # the exception's type and scrubbed message
+    failed_at = models.DateTimeField(default=clock.now)
+    retried_at = models.DateTimeField(null=True, blank=True)
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes: ClassVar[list[Any]] = [models.Index(fields=["failed_at"], name="kernel_failedjob_failed_at")]
+
+    def __str__(self) -> str:
+        return f"{self.task} {self.task_id}"

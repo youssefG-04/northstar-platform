@@ -1,8 +1,9 @@
 """The AI evaluation harness (S1.11 part 2b; AI_GOVERNANCE_AND_EVALUATION §3).
 
-Each case is a question asked by one person. The harness asks it through the assistant exactly as the panel does
-(`assistant.ask`), inside a transaction that is rolled back afterwards, so a run changes nothing: not the records, not
-the conversations, not the usage. It then grades the answer by code (§3.2, "programmatic checks"):
+Each case is a question asked by one person. The harness asks it through the assistant as the panel does, and has it
+answered in this process rather than by a worker (`assistant.ask_now`), inside a transaction that is rolled back
+afterwards, so a run changes nothing: not the records, not the conversations, not the usage. It then grades the
+answer by code (§3.2, "programmatic checks"):
 
 - **tools:** at least one of the expected tools ran and returned data (or prepared a proposal);
 - **expect:** every expected value appears in what the panel shows. Numbers match as the answer module traces them
@@ -156,7 +157,7 @@ def run_case(case: Case, persona: Persona, provider: str) -> Result:
                 )  # fmt: skip
                 if case.setup is not None:
                     case.setup(persona.actor)
-                turn = assistant.ask(persona.actor, question=case.question, language=case.language)
+                turn = assistant.ask_now(persona.actor, question=case.question, language=case.language)
                 logs = list(ToolCallLog.objects.filter(turn_id=turn.id).order_by("source"))
                 usage = UsageRow.objects.filter(membership_id=persona.actor.membership_id).order_by("-created_at")[0]
                 result.failures = grade(case, turn, logs, persona.actor)

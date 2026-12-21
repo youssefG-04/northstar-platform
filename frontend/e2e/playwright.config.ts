@@ -49,6 +49,7 @@ export default defineConfig({
         NS_CACHE_URL: E2E_CACHE_URL,
         NS_ALLOW_FIXED_NOW: '1', // a test may fix the server's "now" to the seed's day (devtools/middleware.py)
         NS_AI_LOCAL_PROVIDER: 'rehearsal', // the AI assistant without a model: one tool, one figure (S1.11)
+        NS_AI_ANSWER_INLINE: '1', // no worker runs here: questions are answered by the API once saved
         VIRTUAL_ENV: '',
       },
       url: `http://127.0.0.1:${API_PORT}/api/v1/health`,

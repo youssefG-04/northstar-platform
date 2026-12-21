@@ -4,10 +4,14 @@ other modules never import another module's models). Returns plain values, scope
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from kernel import clock
 
 from .models import Invitation, Membership, MembershipRole
+
+if TYPE_CHECKING:
+    from .policy import Actor
 
 
 @dataclass(frozen=True)
@@ -129,3 +133,20 @@ def anyone_invited() -> bool:
     """The onboarding wizard (S-02): someone besides the first Owner was invited or works here."""
     staff = Membership.objects.filter(type__in=(Membership.Type.STAFF, Membership.Type.CONTRACTOR)).count()
     return staff > 1 or Invitation.objects.exclude(member_type=Membership.Type.CLIENT).exists()
+
+
+def actor_for(membership_id: uuid.UUID) -> "Actor | None":
+    """The access of a membership that is still active, for work done later on its behalf (a background job acting as
+    the person who asked): the same Actor a request of theirs would get now, or None when they could no longer sign
+    in (removed, suspended, or a support access that has ended)."""
+    from .policy import load_actor
+
+    membership = Membership.objects.filter(id=membership_id).first()
+    if membership is None or membership.status != Membership.Status.ACTIVE:
+        return None
+    if membership.type == Membership.Type.SUPPORT:
+        from . import support
+
+        if support.current(membership.id) is None:
+            return None
+    return load_actor(membership)

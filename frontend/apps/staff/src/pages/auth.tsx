@@ -62,6 +62,7 @@ export function LoginPage() {
     if (result === 'done') await navigate({ to: search.redirect ?? '/' });
     else if (result === 'too_many_login_attempts') setFailure(t('auth.login.locked'));
     else if (result === 'flow.verify_email') setFailure(t('auth.login.unverified'));
+    else if (result === 'unavailable') setFailure(t('auth.login.unavailable'));
     else setFailure(t('auth.login.failed'));
   });
 

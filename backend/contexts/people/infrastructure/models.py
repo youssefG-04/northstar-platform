@@ -208,7 +208,9 @@ class Holiday(TenantModel):
 
 LEAVE_COUNTS = ("working", "calendar")  # maternity counts calendar days
 LEAVE_STATUSES = ("pending", "approved", "rejected", "returned", "cancelled")
-LEDGER_KINDS = ("accrual", "carryover", "usage", "adjustment", "reversal")
+# carry_fix: the carryover corrected after the year it came from changed (the ledger is never edited)
+LEDGER_KINDS = ("accrual", "carryover", "usage", "adjustment", "reversal", "carry_fix")
+GRANTED_KINDS = ("accrual", "carryover", "carry_fix", "adjustment")
 
 
 class LeaveType(TenantModel):

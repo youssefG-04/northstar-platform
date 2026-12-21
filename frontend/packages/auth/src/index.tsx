@@ -15,7 +15,7 @@ export type AuthState = { status: 'loading' } | { status: 'signed-out' } | { sta
 export interface AuthApi {
   state: AuthState;
   refresh: () => Promise<void>;
-  /** Returns 'done' or an allauth error code. */
+  /** Returns 'done', 'unavailable' (the server could not be reached or failed) or an allauth error code. */
   signIn: (email: string, password: string) => Promise<'done' | string>;
   signOut: () => Promise<void>;
   switchOrganization: (organizationId: string) => Promise<void>;
@@ -49,7 +49,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      const result = await allauth.login(email, password);
+      let result;
+      try {
+        result = await allauth.login(email, password);
+        if (result.status === 409) {
+          // allauth refuses to sign in over a session that is still signed in (for example one left in the browser by
+          // an earlier visit, or by the other app on the same host). End it, then sign in as the person who asked.
+          await allauth.logout();
+          result = await allauth.login(email, password);
+        }
+      } catch {
+        return 'unavailable' as const; // no answer at all: the network, or the server is not running
+      }
+      // The server (or the proxy in front of it) failed: say so, not that the password is wrong.
+      if (result.status >= 500) return 'unavailable' as const;
       if (result.status === 200) {
         await reset();
         return 'done' as const;

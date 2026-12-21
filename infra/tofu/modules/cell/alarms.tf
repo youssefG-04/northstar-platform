@@ -92,3 +92,33 @@ resource "aws_cloudwatch_metric_alarm" "not_running" {
   alarm_actions       = [aws_sns_topic.alarms.arn]
   ok_actions          = [aws_sns_topic.alarms.arn]
 }
+
+# A job that gave up: every retry failed (backend/kernel/failures.py). Celery acknowledges such a job, so the
+# dead-letter queues above never see it; the worker logs "job gave up" and keeps it for `manage.py failed_jobs`.
+resource "aws_cloudwatch_log_metric_filter" "job_gave_up" {
+  for_each       = { for k, _ in var.workers : k => aws_cloudwatch_log_group.this["worker-${k}"].name }
+  name           = "${local.name}-job-gave-up-${each.key}"
+  log_group_name = each.value
+  pattern        = "\"job gave up\""
+  metric_transformation {
+    name          = "JobsGaveUp"
+    namespace     = "Northstar/${local.name}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "job_gave_up" {
+  alarm_name          = "${local.name}-job-gave-up"
+  namespace           = "Northstar/${local.name}"
+  metric_name         = "JobsGaveUp"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+  ok_actions          = [aws_sns_topic.alarms.arn]
+  depends_on          = [aws_cloudwatch_log_metric_filter.job_gave_up]
+}

@@ -29,6 +29,7 @@
   "auth.login.signup": "إنشاء حساب",
   "auth.login.failed": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
   "auth.login.locked": "محاولات كثيرة جدًا. انتظر بضع دقائق ثم حاول مرة أخرى.",
+  "auth.login.unavailable": "تعذّر الوصول إلى Northstar الآن. حاول مرة أخرى بعد دقيقة.",
   "auth.login.unverified": "أكّد بريدك الإلكتروني أولًا. أرسلنا إليك رابطًا.",
   "auth.signup.title": "أنشئ حسابك",
   "auth.signup.submit": "إنشاء الحساب",

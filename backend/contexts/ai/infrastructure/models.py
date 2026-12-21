@@ -15,6 +15,7 @@ from kernel.models import TenantModel
 
 PROVIDERS = ("local", "claude")
 OUTCOMES = ("answered", "refused", "limit", "too_long", "unavailable", "unanswered")
+TURN_OUTCOMES = (*OUTCOMES, "pending")  # pending: saved, waiting for the worker's answer (assistant.answer)
 TOOL_OUTCOMES = ("ok", "proposed", "forbidden", "invalid", "not_found", "failed", "unknown_tool")
 PROPOSAL_STATUSES = ("proposed", "done", "failed", "dismissed")  # "expired" is worked out: 24 hours unconfirmed
 
@@ -65,7 +66,7 @@ class Turn(TenantModel):
     language = models.CharField(max_length=5, default="en")
     answer = models.JSONField(default=dict)
     sources = models.JSONField(default=dict)  # {"S1": {"tool", "link"}}: where each cited source can be seen
-    outcome = models.CharField(max_length=20, choices=_choices(OUTCOMES))
+    outcome = models.CharField(max_length=20, choices=_choices(TURN_OUTCOMES))
     provider = models.CharField(max_length=20)
     model = models.CharField(max_length=100)
     created_at = models.DateTimeField(default=clock.now)
